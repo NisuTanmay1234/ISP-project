@@ -5,15 +5,14 @@ Triage, Drafter, Checker) are stood in for by code in agents/demo.py until they
 are built.
 """
 
-from datetime import date, datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, timezone
 
 import streamlit as st
 
 from agents import demo, prechecks, tracker
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
-IST = ZoneInfo("Asia/Kolkata")
+IST = timezone(timedelta(hours=5, minutes=30), "IST")  # India has no daylight saving
 STEPS = ["Act now", "What happened", "Add proof", "Is this right?", "Call 1930", "Your documents", "Your case"]
 DEMO_NOW = datetime(2027, 1, 5, 15, 10)
 
