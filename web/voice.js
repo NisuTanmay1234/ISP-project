@@ -282,6 +282,26 @@
     return data.client_secret;
   }
 
+  // Turn OpenAI's refusal into plain words, keeping its own explanation when it gives one.
+  async function refusalText(res) {
+    let detail = "", code = "";
+    try {
+      const body = await res.text();
+      const j = JSON.parse(body);
+      detail = (j.error && j.error.message) || "";
+      code = (j.error && (j.error.code || j.error.type)) || "";
+    } catch (e) { /* not JSON */ }
+    if (res.status === 429 && /quota|billing|credit/i.test(`${code} ${detail}`)) {
+      return "The OpenAI account has no credit left. Add credit under Billing on platform.openai.com, wait a few minutes, then try again.";
+    }
+    if (res.status === 429) {
+      return `OpenAI is limiting requests (429)${detail ? `: ${detail}` : ""}. If this is a new account, add credit under Billing on platform.openai.com. Otherwise wait a minute and try again.`;
+    }
+    if (res.status === 401 || res.status === 403) return `OpenAI refused the session key (${res.status})${detail ? `: ${detail}` : ""}. Restart the server and try again.`;
+    if (res.status === 404 || /model/i.test(`${code} ${detail}`)) return `OpenAI couldn't find the voice model (${res.status})${detail ? `: ${detail}` : ""}. Set OPENAI_REALTIME_MODEL in .env (for example gpt-realtime-2.1-mini) and restart the server.`;
+    return `The voice service refused the connection (${res.status})${detail ? `: ${detail}` : ""}.`;
+  }
+
   function micErrorText(e) {
     const n = e && e.name;
     if (n === "NotAllowedError" || n === "SecurityError") return "Microphone access was blocked. Allow it in the browser's address bar (or System Settings → Privacy → Microphone on a Mac), then try again. You can also type instead.";
@@ -340,7 +360,7 @@
         body: offer.sdp,
         headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/sdp" },
       });
-      if (!res.ok) throw Object.assign(new Error(`The voice service refused the connection (${res.status}).`), { kind: "server" });
+      if (!res.ok) throw Object.assign(new Error(await refusalText(res)), { kind: "server" });
       const answer = await res.text();
       if (!pc) return; // ended while connecting
       await pc.setRemoteDescription({ type: "answer", sdp: answer });

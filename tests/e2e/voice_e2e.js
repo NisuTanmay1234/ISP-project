@@ -31,6 +31,7 @@ const FAKE_OPENAI = () => {
   window.fetch = async (url, opts = {}) => {
     if (String(url).startsWith("https://api.openai.com/v1/realtime/calls")) {
       F.auth.push(opts.headers && opts.headers.Authorization);
+      if (F.refuse) return new Response(JSON.stringify(F.refuse.body), { status: F.refuse.status, headers: { "Content-Type": "application/json" } });
       const peer = new RTCPeerConnection();
       F.peers.push(peer);
       const ac = new AudioContext();
@@ -203,6 +204,18 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await p2.waitForFunction(() => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && !m.partial), null, { timeout: 8000 });
   ok(true, "text mode works without a microphone (answers as text and audio)");
   await ctx2.close();
+
+  // ---------- OpenAI refuses: account has no credit (429) ----------
+  const ctx4 = await browser.newContext({ permissions: ["microphone"] });
+  const p4 = await ctx4.newPage();
+  await ctx4.addInitScript(FAKE_OPENAI);
+  await mockServer(p4);
+  await p4.goto(BASE + "/"); await p4.waitForSelector("#primary");
+  await p4.evaluate(() => { window.__fake.refuse = { status: 429, body: { error: { message: "You exceeded your current quota, please check your plan and billing details.", code: "insufficient_quota" } } }; });
+  await p4.click("#vdock [data-v=start]"); await p4.click("#vdock [data-v=go-voice]");
+  await p4.waitForFunction(() => window.__paisaBodyguard.state().status === "error", null, { timeout: 8000 });
+  ok(/no credit/.test(await p4.textContent("#vdock .v-status")), "429 with no quota is explained as 'no credit'");
+  await ctx4.close();
 
   // ---------- not configured ----------
   const ctx3 = await browser.newContext();

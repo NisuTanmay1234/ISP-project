@@ -89,3 +89,14 @@ def test_dotenv_loader(tmp_path, monkeypatch):
     voice.load_dotenv(env)
     import os
     assert os.environ["GHA_TEST_VAR"] == "hello"
+
+
+def test_no_credit_is_explained(key):
+    body = json.dumps({"error": {"message": "You exceeded your current quota, please check your plan and billing details.",
+                                 "code": "insufficient_quota"}}).encode()
+
+    def opener(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(body))
+    with pytest.raises(voice.VoiceError) as e:
+        voice.mint_client_secret(opener)
+    assert "no credit" in e.value.message

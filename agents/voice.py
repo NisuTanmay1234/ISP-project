@@ -205,7 +205,11 @@ def mint_client_secret(opener=urllib.request.urlopen) -> dict:
         if e.code == 401:
             raise VoiceError(502, "OpenAI rejected the API key in .env. Check OPENAI_API_KEY.")
         if e.code == 429:
-            raise VoiceError(503, "The voice service is busy or out of credit. Please try again in a minute.")
+            if any(w in detail.lower() for w in ("quota", "billing", "credit")):
+                raise VoiceError(503, "The OpenAI account has no credit left. Add credit under Billing on "
+                                      "platform.openai.com, wait a few minutes, then try again.")
+            raise VoiceError(503, "OpenAI is limiting requests right now. If this is a new account, add credit "
+                                  "under Billing on platform.openai.com; otherwise try again in a minute.")
         raise VoiceError(502, f"OpenAI could not start a voice session ({e.code}). {detail}".strip())
     except (urllib.error.URLError, TimeoutError, OSError):
         raise VoiceError(502, "Couldn't reach OpenAI. Check this computer's internet connection.")
