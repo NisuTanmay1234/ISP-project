@@ -1,4 +1,4 @@
-/* Saathi: the voice assistant dock (OpenAI Realtime over WebRTC).
+/* PaisaBodyguard: the voice assistant dock (OpenAI Realtime over WebRTC).
  *
  * Flow: the person taps the mic → we ask for the microphone → the server mints a short-lived
  * client secret (POST /api/voice/session; the permanent key never reaches the browser) → we send
@@ -22,7 +22,7 @@
   /* ---------- words ---------- */
   const W = {
     en: {
-      name: "Saathi", role: "Voice assistant",
+      name: "PaisaBodyguard", role: "Voice assistant",
       idle: "Ask about any step, in English or हिंदी", off: "Voice assistant is off on this computer",
       talk: "Talk", connecting: "Connecting…", listening: "Listening. Go ahead.", hearing: "Hearing you…",
       thinking: "Thinking…", speaking: "Speaking", muted: "Microphone muted", ended: "Conversation ended",
@@ -30,15 +30,15 @@
       mute: "Mute microphone", unmute: "Unmute microphone", end: "End conversation", expand: "Show conversation",
       collapse: "Hide conversation", send: "Send", placeholder: "Type a message…", again: "Start again",
       resume: "Continue the conversation", retry: "Try again", typeInstead: "Type instead",
-      consentTitle: "Talk to Saathi",
-      consent: "Saathi listens and answers out loud, in English or Hindi. It helps you with these steps. It can't fill them in for you, and it never asks for codes or bank numbers.",
-      privacy: "Your voice goes to OpenAI so Saathi can answer. Never say your OTP, PIN, password, card or account number.",
+      consentTitle: "Talk to PaisaBodyguard",
+      consent: "PaisaBodyguard listens and answers out loud, in English or Hindi. It helps you with these steps. It can't fill them in for you, and it never asks for codes or bank numbers.",
+      privacy: "Your voice goes to OpenAI so PaisaBodyguard can answer. Never say your OTP, PIN, password, card or account number.",
       startMic: "Start with microphone", notNow: "Not now",
-      sensitive: "Please don't say codes, card or account numbers. Saathi never needs them. We hid the digits here.",
-      empty: "Saathi will greet you. Ask anything: “What is a UTR?”, “What do I do on this screen?”, “मुझे 1930 पर क्या बोलना है?”",
+      sensitive: "Please don't say codes, card or account numbers. PaisaBodyguard never needs them. We hid the digits here.",
+      empty: "PaisaBodyguard will greet you. Ask anything: “What is a UTR?”, “What do I do on this screen?”, “मुझे 1930 पर क्या बोलना है?”",
     },
     hi: {
-      name: "साथी", role: "वॉइस असिस्टेंट",
+      name: "PaisaBodyguard", role: "वॉइस असिस्टेंट",
       idle: "किसी भी चरण के बारे में पूछें, हिंदी या English में", off: "इस कंप्यूटर पर वॉइस असिस्टेंट बंद है",
       talk: "बोलें", connecting: "जुड़ रहा है…", listening: "सुन रहा है। बोलिए।", hearing: "आपको सुन रहा है…",
       thinking: "सोच रहा है…", speaking: "बोल रहा है", muted: "माइक बंद है", ended: "बातचीत खत्म",
@@ -46,12 +46,12 @@
       mute: "माइक बंद करें", unmute: "माइक चालू करें", end: "बातचीत खत्म करें", expand: "बातचीत दिखाएँ",
       collapse: "बातचीत छिपाएँ", send: "भेजें", placeholder: "संदेश लिखें…", again: "फिर से शुरू करें",
       resume: "बातचीत जारी रखें", retry: "फिर कोशिश करें", typeInstead: "लिखकर पूछें",
-      consentTitle: "साथी से बात करें",
-      consent: "साथी सुनता है और बोलकर जवाब देता है, हिंदी या English में। यह इन चरणों में आपकी मदद करता है, आपकी जगह भरता नहीं, और कभी कोड या बैंक नंबर नहीं माँगता।",
+      consentTitle: "PaisaBodyguard से बात करें",
+      consent: "PaisaBodyguard सुनता है और बोलकर जवाब देता है, हिंदी या English में। यह इन चरणों में आपकी मदद करता है, आपकी जगह भरता नहीं, और कभी कोड या बैंक नंबर नहीं माँगता।",
       privacy: "जवाब देने के लिए आपकी आवाज़ OpenAI को जाती है। अपना OTP, PIN, पासवर्ड, कार्ड या खाता नंबर कभी न बोलें।",
       startMic: "माइक से शुरू करें", notNow: "अभी नहीं",
-      sensitive: "कृपया कोड, कार्ड या खाता नंबर न बोलें। साथी को इनकी ज़रूरत नहीं। हमने अंक छिपा दिए हैं।",
-      empty: "साथी आपका स्वागत करेगा। कुछ भी पूछें: “UTR क्या है?”, “इस स्क्रीन पर क्या करना है?”",
+      sensitive: "कृपया कोड, कार्ड या खाता नंबर न बोलें। PaisaBodyguard को इनकी ज़रूरत नहीं। हमने अंक छिपा दिए हैं।",
+      empty: "PaisaBodyguard आपका स्वागत करेगा। कुछ भी पूछें: “UTR क्या है?”, “इस स्क्रीन पर क्या करना है?”",
     },
   };
   const lang = () => (window.GHA && window.GHA.lang() === "hi" ? "hi" : "en");
@@ -117,7 +117,7 @@
       <div class="v-log" role="log" aria-live="polite" aria-relevant="additions"></div>
       <div class="v-alert" role="alert" hidden></div>
       <form class="v-form" autocomplete="off" hidden>
-        <label class="v-sr" for="v-text">Message to Saathi</label>
+        <label class="v-sr" for="v-text">Message to PaisaBodyguard</label>
         <input id="v-text" class="v-input" maxlength="500" />
         <button type="submit" class="v-icon v-send">${ICON.send}</button>
       </form>
@@ -228,7 +228,7 @@
     el.log.setAttribute("aria-busy", String(st.log.some((m) => m.partial)));
     el.log.innerHTML = st.log.map((m) => m.role === "note"
       ? `<p class="v-msg v-note-msg">${esc(m.text)}</p>`
-      : `<p class="v-msg v-${m.role}${m.partial ? " v-partial" : ""}"><span class="v-sr">${m.role === "user" ? "You" : "Saathi"}: </span>${esc(m.text || "…")}</p>`).join("");
+      : `<p class="v-msg v-${m.role}${m.partial ? " v-partial" : ""}"><span class="v-sr">${m.role === "user" ? "You" : "PaisaBodyguard"}: </span>${esc(m.text || "…")}</p>`).join("");
     el.log.scrollTop = el.log.scrollHeight;
   }
   function addNote(text) { st.log.push({ id: `n${Date.now()}${Math.random()}`, role: "note", text }); renderLog(); persist(); }
@@ -314,7 +314,7 @@
       pc.ontrack = (e) => {
         audioEl.srcObject = e.streams[0];
         const p = audioEl.play();
-        if (p && p.catch) p.catch(() => showAlert("Tap anywhere on the page to hear Saathi."));
+        if (p && p.catch) p.catch(() => showAlert("Tap anywhere on the page to hear PaisaBodyguard."));
         watchLevels(e.streams[0], "remote");
       };
       if (mic) {
@@ -357,7 +357,7 @@
     const earlier = st.log.filter((m) => !m.partial && m.role !== "note").slice(-12);
     if (earlier.length) {
       systemNote("The connection was restarted. Earlier in this conversation:\n"
-        + earlier.map((m) => `${m.role === "user" ? "Person" : "Saathi"}: ${m.text}`).join("\n"));
+        + earlier.map((m) => `${m.role === "user" ? "Person" : "PaisaBodyguard"}: ${m.text}`).join("\n"));
     }
     syncContext(true);
     if (!sentGreeting) {
@@ -392,7 +392,7 @@
         setText(ev.item_id, "user", (ev.transcript || "").trim() || "…", true);
         break;
       case "conversation.item.input_audio_transcription.failed":
-        setText(ev.item_id, "user", "(Saathi couldn't catch that)", true);
+        setText(ev.item_id, "user", "(PaisaBodyguard couldn't catch that)", true);
         break;
       case "response.created":
         responding = true;
@@ -432,7 +432,7 @@
         else if (st.status === "thinking") backToListening();
         if (ev.response && ev.response.status === "failed") {
           const d = ev.response.status_details && ev.response.status_details.error;
-          addNote(`Saathi couldn't answer that${d && d.message ? `: ${d.message}` : ""}.`);
+          addNote(`PaisaBodyguard couldn't answer that${d && d.message ? `: ${d.message}` : ""}.`);
         }
         break;
       case "error": {
@@ -615,5 +615,5 @@
   renderLog();
 
   // For tests: read-only view of the dock's state.
-  window.__saathi = { state: () => ({ status: st.status, mode: st.mode, muted: st.muted, log: st.log.map((m) => ({ role: m.role, text: m.text, partial: m.partial })) }) };
+  window.__paisaBodyguard = { state: () => ({ status: st.status, mode: st.mode, muted: st.muted, log: st.log.map((m) => ({ role: m.role, text: m.text, partial: m.partial })) }) };
 })();

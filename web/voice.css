@@ -1,4 +1,4 @@
-/* Saathi voice dock. Uses the app's colour variables (web/styles.css), which match the website. */
+/* PaisaBodyguard voice dock. Uses the app's colour variables (web/styles.css), which match the website. */
 
 .vdock {
   position: sticky; bottom: 0; z-index: 20;
@@ -37,13 +37,13 @@
 @keyframes v-spin { to { transform: rotate(360deg); } }
 
 .v-who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.v-name { font-size: .95rem; }
+.v-name { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v-name small { font-weight: 400; color: var(--muted); font-size: .78rem; margin-left: 4px; }
 .v-status { font-size: .8rem; color: var(--paper-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v-status.v-bad { color: var(--urgent-ink); white-space: normal; }
 .vdock[data-state="error"] .v-name small { display: none; }
 
-/* waves while Saathi speaks (heights follow the real audio level) */
+/* waves while PaisaBodyguard speaks (heights follow the real audio level) */
 .v-waves { display: flex; align-items: center; gap: 3px; height: 28px; width: 34px; opacity: 0; transition: opacity .25s; }
 .v-waves.on { opacity: 1; }
 .v-waves i { flex: 1; height: 100%; border-radius: 3px; background: linear-gradient(180deg, #ffd29a, var(--amber)); transform: scaleY(.12); transform-origin: center; transition: transform .07s linear; }
@@ -99,9 +99,17 @@
 .v-point { outline: 3px solid var(--amber) !important; outline-offset: 4px; animation: v-point 1s ease-in-out 3; border-radius: 12px; }
 @keyframes v-point { 50% { outline-color: rgba(240, 162, 74, .25); } }
 
+@media (max-width: 440px) {
+  .v-name small { display: none; }
+}
 @media (max-width: 400px) {
-  .vdock { margin: 0 8px 8px; padding: 8px 10px; }
-  .v-waves { width: 26px; }
+  .vdock { margin: 0 8px 8px; padding: 8px 8px 8px 10px; }
+  .v-head { gap: 6px; }
+  .v-avatar { width: 40px; height: 40px; flex-basis: 40px; }
+  .v-ctl { gap: 4px; }
+  .v-icon { width: 38px; height: 38px; }
+  .v-waves { width: 20px; gap: 2px; }
+  .v-name { font-size: .9rem; }
   .v-btn { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) {

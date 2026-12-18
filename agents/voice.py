@@ -1,4 +1,4 @@
-"""Voice assistant ("Saathi"): server side of the OpenAI Realtime connection.
+"""Voice assistant ("PaisaBodyguard"): server side of the OpenAI Realtime connection.
 
 The browser talks to OpenAI over WebRTC, but never sees the permanent API key. It asks this
 server for a short-lived client secret (ek_...), which the server mints with the key from

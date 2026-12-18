@@ -19,7 +19,7 @@ python3 server.py
 
 Then open **http://localhost:8000** for the app and **http://localhost:8000/booth/** for the booth website. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
 
-### Voice assistant (Saathi)
+### Voice assistant (PaisaBodyguard)
 
 A voice assistant you can talk to in English or Hindi sits at the bottom of every step. It explains
 terms, says what each screen needs, and highlights the right button. It **never** fills anything in,

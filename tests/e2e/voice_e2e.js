@@ -1,4 +1,4 @@
-/* End-to-end test of the Saathi voice dock, with no OpenAI key and no real microphone.
+/* End-to-end test of the PaisaBodyguard voice dock, with no OpenAI key and no real microphone.
  *
  *   python3 server.py          (in one terminal)
  *   node tests/e2e/voice_e2e.js (needs Node and Playwright with Chromium)
@@ -43,7 +43,7 @@ const FAKE_OPENAI = () => {
         F.ch.onmessage = (m) => {
           const ev = JSON.parse(m.data);
           F.received.push(ev);
-          if (ev.type === "response.create") speak(F.received.filter((x) => x.type === "response.create").length === 1 ? "Hello! I'm Saathi. Have you called 1930 yet?" : F.reply);
+          if (ev.type === "response.create") speak(F.received.filter((x) => x.type === "response.create").length === 1 ? "Hello! I'm PaisaBodyguard. Have you called 1930 yet?" : F.reply);
         };
       };
       await peer.setRemoteDescription({ type: "offer", sdp: opts.body });
@@ -59,7 +59,7 @@ async function mockServer(page, { configured = true } = {}) {
   await page.route("**/api/voice/status", (r) => r.fulfill({ json: { configured, model: "gpt-realtime-2.1", voice: "marin" } }));
   await page.route("**/api/voice/session", (r) => r.fulfill({ json: { client_secret: "ek_test_ephemeral", expires_at: 9999999999 } }));
 }
-const vstate = (page) => page.evaluate(() => window.__saathi.state());
+const vstate = (page) => page.evaluate(() => window.__paisaBodyguard.state());
 const received = (page) => page.evaluate(() => window.__fake.received);
 const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn, arg, { timeout });
 
@@ -84,12 +84,12 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   ok(await page.isVisible(".v-consent"), "consent notice before the microphone starts");
   ok(/OpenAI/.test(await page.textContent(".v-consent")) && /OTP/.test(await page.textContent(".v-consent")), "notice says voice goes to OpenAI and warns about OTP");
   await page.click("#vdock [data-v=go-voice]");
-  await waitFor(page, () => ["listening", "speaking", "thinking"].includes(window.__saathi.state().status));
+  await waitFor(page, () => ["listening", "speaking", "thinking"].includes(window.__paisaBodyguard.state().status));
   ok(true, "connected over WebRTC with the microphone");
   ok((await page.evaluate(() => window.__fake.auth[0])) === "Bearer ek_test_ephemeral", "SDP offer sent with the ephemeral key only");
   ok(!(await page.content()).includes("sk-"), "no permanent key anywhere in the page");
 
-  await waitFor(page, () => window.__saathi.state().log.some((m) => m.role === "assistant" && /Saathi/.test(m.text) && !m.partial));
+  await waitFor(page, () => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && /PaisaBodyguard/.test(m.text) && !m.partial));
   ok(true, "greeting arrives as a live transcript");
   await waitFor(page, () => document.querySelector("#vdock").dataset.state === "speaking", null, 3000).then(() => ok(true, "speaking state shown with waves"), () => ok(false, "speaking state shown with waves"));
   const audio = await page.evaluate(() => new Promise((r) => { const a = document.querySelector(".v-audio"); const t0 = a.currentTime; setTimeout(() => r({ has: !!a.srcObject, paused: a.paused, moved: a.currentTime > t0 }), 700); }));
@@ -140,13 +140,13 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
     f.emit({ type: "input_audio_buffer.speech_started", item_id: "u1" });
     f.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "u1", delta: "What is a U" });
   });
-  await waitFor(page, () => window.__saathi.state().log.some((m) => m.role === "user" && m.partial && /What is a U/.test(m.text)));
+  await waitFor(page, () => window.__paisaBodyguard.state().log.some((m) => m.role === "user" && m.partial && /What is a U/.test(m.text)));
   ok(true, "live partial transcript of the person's speech");
   await page.evaluate(() => {
     const f = window.__fake;
     f.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "u1", transcript: "What is a UTR? Also my OTP is 482913" });
   });
-  await waitFor(page, () => window.__saathi.state().log.some((m) => m.role === "user" && /OTP/.test(m.text) && !m.partial));
+  await waitFor(page, () => window.__paisaBodyguard.state().log.some((m) => m.role === "user" && /OTP/.test(m.text) && !m.partial));
   const utext = (await vstate(page)).log.find((m) => m.role === "user" && /OTP/.test(m.text)).text;
   ok(!utext.includes("482913") && utext.includes("••••"), "an OTP said aloud is hidden in the transcript");
   ok(await page.isVisible("#vdock .v-alert"), "a warning not to say codes is shown");
@@ -170,12 +170,12 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
 
   // connection drops → resume with the earlier conversation
   await page.evaluate(() => window.__fake.peers[0].close());
-  await waitFor(page, () => window.__saathi.state().status === "error", null, 12000);
+  await waitFor(page, () => window.__paisaBodyguard.state().status === "error", null, 12000);
   ok(true, "dropped connection is reported");
   await page.click("#vdock [data-v=start]");
   await waitFor(page, () => window.__fake.peers.length === 2 && window.__fake.received.some((e) => e.item && e.item.content && e.item.role === "system" && /connection was restarted/.test(e.item.content[0].text)));
   const replay = (await received(page)).find((e) => e.item && e.item.content && /connection was restarted/.test(e.item.content[0].text)).item.content[0].text;
-  ok(/I'm Saathi/.test(replay) && !replay.includes("482913"), "reconnect replays the earlier conversation (without the OTP)");
+  ok(/I'm PaisaBodyguard/.test(replay) && !replay.includes("482913"), "reconnect replays the earlier conversation (without the OTP)");
 
   // end
   await page.click("#vdock [data-v=end]");
@@ -199,8 +199,8 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await p2.waitForSelector("#vdock .v-alert:not([hidden])");
   ok(/blocked/.test(await p2.textContent("#vdock .v-alert")), "blocked microphone explained");
   await p2.click("#vdock .v-alert [data-v=go-text]");
-  await p2.waitForFunction(() => window.__saathi.state().status === "textmode" || window.__saathi.state().status === "speaking" || window.__saathi.state().status === "thinking", null, { timeout: 8000 });
-  await p2.waitForFunction(() => window.__saathi.state().log.some((m) => m.role === "assistant" && !m.partial), null, { timeout: 8000 });
+  await p2.waitForFunction(() => window.__paisaBodyguard.state().status === "textmode" || window.__paisaBodyguard.state().status === "speaking" || window.__paisaBodyguard.state().status === "thinking", null, { timeout: 8000 });
+  await p2.waitForFunction(() => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && !m.partial), null, { timeout: 8000 });
   ok(true, "text mode works without a microphone (answers as text and audio)");
   await ctx2.close();
 
