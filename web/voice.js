@@ -584,7 +584,7 @@
     if (!b || b.disabled) return;
     const v = b.dataset.v;
     if (v === "start") {
-      if (st.configured === false) { st.expanded = true; st.everStarted = true; st.status = "error"; st.error = w("off"); paint(); showAlert("Ask the team to add OPENAI_API_KEY to the .env file and restart the server. The steps work without it."); return; }
+      if (st.configured === false) { recheckThenStart(); return; }
       if ((st.status === "ended" && st.log.length) || (st.status === "error" && st.everStarted && st.log.length)) return start(st.mode);
       setStatus("consent");
     } else if (v === "go-voice") start("voice");
@@ -594,6 +594,15 @@
     else if (v === "end") stop(false);
     else if (v === "toggle") { st.expanded = !st.expanded; paint(); renderLog(); persist(); }
   });
+  // Ask the server again: the key may have been added (and the server restarted) since the page loaded.
+  async function recheckThenStart() {
+    try { st.configured = Boolean((await (await fetch("/api/voice/status", { cache: "no-store" })).json()).configured); }
+    catch (e) { st.configured = false; }
+    if (st.configured) { showAlert(""); st.error = ""; setStatus("consent"); return; }
+    st.expanded = true; st.everStarted = true; st.status = "error"; st.error = w("off"); paint();
+    showAlert("The server has no OpenAI key. Add OPENAI_API_KEY to the .env file in the ISP-project folder, then stop the server (Ctrl+C) and start it again. The steps work without it.");
+  }
+
   el.form.addEventListener("submit", (e) => { e.preventDefault(); sendText(el.input.value); el.input.value = ""; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.status === "consent") setStatus(st.log.length ? "ended" : "idle"); });
   window.addEventListener("pagehide", () => stop(true));

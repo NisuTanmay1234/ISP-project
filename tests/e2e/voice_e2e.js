@@ -210,7 +210,14 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await mockServer(p3, { configured: false });
   await p3.goto(BASE + "/"); await p3.waitForSelector("#primary");
   await p3.click("#vdock [data-v=start]");
+  await p3.waitForSelector("#vdock .v-alert:not([hidden])", { timeout: 5000 });
   ok(/OPENAI_API_KEY/.test(await p3.textContent("#vdock")), "without a key, the dock explains how to switch it on");
+  // key added and server restarted while the page stays open: tapping again picks it up
+  await p3.unroute("**/api/voice/status");
+  await p3.route("**/api/voice/status", (r) => r.fulfill({ json: { configured: true } }));
+  await p3.click("#vdock [data-v=start]");
+  await p3.waitForSelector(".v-consent:not([hidden])", { timeout: 5000 });
+  ok(true, "after the key is added, tapping again works without reloading the page");
   ok(await p3.isVisible("#primary"), "the steps still work without voice");
   await ctx3.close();
 

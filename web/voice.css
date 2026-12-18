@@ -41,6 +41,7 @@
 .v-name small { font-weight: 400; color: var(--muted); font-size: .78rem; margin-left: 4px; }
 .v-status { font-size: .8rem; color: var(--paper-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v-status.v-bad { color: var(--urgent-ink); white-space: normal; }
+.vdock[data-state="error"] .v-name small { display: none; }
 
 /* waves while Saathi speaks (heights follow the real audio level) */
 .v-waves { display: flex; align-items: center; gap: 3px; height: 28px; width: 34px; opacity: 0; transition: opacity .25s; }
