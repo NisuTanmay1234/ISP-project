@@ -34,8 +34,9 @@ window.SITE_CONFIG = {
 
   // Supabase Auth: Project Settings → API in the Supabase dashboard.
   // The anon key is safe to publish; never put the service_role key here.
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  // The publishable key is meant to be public. Never put the secret / service_role key here.
+  supabaseUrl: "https://eirnjbeuplojikzkseuh.supabase.co",
+  supabaseAnonKey: "sb_publishable_cic4T5T_J25_tBi5Z1Etug_7PZyBiVG",
 
   // true: the live sandbox needs a sign-in; the recorded run stays open to all.
   requireLoginForSandbox: true,
