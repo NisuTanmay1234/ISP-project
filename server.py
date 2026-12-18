@@ -27,6 +27,7 @@ from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
+SITE = ROOT / "site"
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 DEMO_NOW = datetime(2027, 1, 6, 10, 30)
 MAX_BODY = 8 * 1024 * 1024  # screenshots are read in the browser; we only get a flag
@@ -364,7 +365,9 @@ def api_config() -> dict:
 
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
                 ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
-                ".ico": "image/x-icon"}
+                ".ico": "image/x-icon",
+                ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".pdf": "application/pdf",
+                ".jpg": "image/jpeg", ".json": "application/json"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -429,12 +432,41 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "Something in the request was not right.", "detail": str(e)[:200]})
 
     def serve_static(self, path: str) -> None:
-        rel = "index.html" if path in ("/", "") else path.lstrip("/")
-        target = (WEB / rel).resolve()
-        if WEB not in target.parents or not target.is_file():
-            target = WEB / "index.html"  # single-page app
+        if path == "/booth":
+            self.send_response(301)
+            self.send_header("Location", "/booth/")
+            self.end_headers()
+            return
+        if path.startswith("/booth/"):  # the booth website (site/)
+            rel = path[len("/booth/"):] or "index.html"
+            target = (SITE / rel).resolve()
+            if SITE not in target.parents or not target.is_file():
+                raise ApiError(404, "Not found.")
+        else:
+            rel = "index.html" if path in ("/", "") else path.lstrip("/")
+            target = (WEB / rel).resolve()
+            if WEB not in target.parents or not target.is_file():
+                target = WEB / "index.html"  # single-page app
         raw = target.read_bytes()
-        self.send_response(200)
+        rng = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if rng and (rng.group(1) or rng.group(2)):  # Safari needs ranges to play video
+            size = len(raw)
+            if rng.group(1):
+                start, end = int(rng.group(1)), int(rng.group(2) or size - 1)
+            else:
+                start, end = max(0, size - int(rng.group(2))), size - 1
+            end = min(end, size - 1)
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            raw = raw[start:end + 1]
+        else:
+            self.send_response(200)
+        self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Type", STATIC_TYPES.get(target.suffix, "application/octet-stream"))
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-cache")
@@ -462,7 +494,8 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     args = parser.parse_args()
     httpd = make_server(args.host, args.port)
-    print(f"\n  Golden Hour Assistant is running.\n  Open  http://localhost:{args.port}\n"
+    print(f"\n  Golden Hour Assistant is running.\n  App          http://localhost:{args.port}\n"
+          f"  Booth site   http://localhost:{args.port}/booth/\n"
           f"  Demo date: {now():%d %b %Y, %H:%M} · press Ctrl+C to stop.\n")
     try:
         httpd.serve_forever()

@@ -360,3 +360,98 @@ body[data-view="overview"] .foot { display: none; }
 
 /* utility, last so it wins over component margins */
 .mt-xl { margin-top: 72px !important; }
+
+/* ═══════════ Added: real app media, 3D tilt, live sandbox ═══════════ */
+
+/* 3D tilt that follows the pointer (main.js sets --rx/--ry/--gx/--gy) */
+.tilt {
+  --rx: 0deg; --ry: 0deg;
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.7s cubic-bezier(.2,.7,.2,1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt.is-tilting { transition: transform 0.12s linear; }
+
+/* Device frame around the real screen recording */
+.device {
+  position: relative; margin: 0; width: 300px; padding: 11px; border-radius: 44px;
+  background: linear-gradient(150deg, #3a3b41 0%, #17181c 45%, #26272c 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.09) inset,
+    0 0 0 2px #0a0a0c,
+    0 50px 90px -30px rgba(0,0,0,0.9),
+    0 0 80px -20px rgba(240,162,74,0.22);
+}
+.hero .device { --ry: -16deg; --rx: 5deg; }
+.device::before { /* side button */
+  content: ""; position: absolute; right: -3px; top: 120px; width: 3px; height: 64px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, #2a2b30, #4a4b52);
+}
+.device-screen { position: relative; border-radius: 34px; overflow: hidden; background: #fff; aspect-ratio: 390 / 844; }
+.device-screen video, .device-screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.device-glare {
+  position: absolute; inset: 11px; border-radius: 34px; pointer-events: none;
+  background: radial-gradient(600px 300px at var(--gx, 20%) var(--gy, 0%), rgba(255,255,255,0.16), transparent 45%);
+  mix-blend-mode: soft-light;
+}
+.device-lg { width: 340px; flex: none; }
+
+/* Strip of real screens */
+.screens {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; margin-top: 24px;
+  perspective: 1400px;
+}
+.shot { margin: 0; }
+.shot img {
+  display: block; width: 100%; height: auto; border-radius: 18px;
+  border: 1px solid var(--line-2); box-shadow: 0 24px 50px -24px rgba(0,0,0,0.9);
+}
+.shot figcaption { font: 500 11px var(--mono); letter-spacing: 0.06em; color: var(--muted); margin-top: 10px; text-align: center; }
+.screens .shot:nth-child(odd) { --rx: 3deg; --ry: 6deg; }
+.screens .shot:nth-child(even) { --rx: -2deg; --ry: -6deg; transform-origin: center 40%; }
+
+.key { font: 500 11px var(--mono); padding: 2px 8px; border-radius: 999px; border: 1px solid; }
+.key-human { color: var(--amber); border-color: rgba(240,162,74,0.5); }
+.key-ai { color: #a9c1ff; border-color: rgba(143,180,255,0.4); }
+.node .tag { text-transform: none; letter-spacing: 0.02em; }
+
+/* Try it */
+.try-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.try-bar .segmented { margin-bottom: 0; }
+.engine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--paper-2); font-size: 14.5px; max-width: none !important; }
+.pill-live { color: var(--green); border-color: rgba(127,191,142,0.5); }
+.samples { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; font-weight: 600; }
+.checks .ok { color: #2f6b3d; }
+.checks .no { color: #a32d1c; }
+details.doc summary { cursor: pointer; list-style: none; margin: 0; }
+details.doc summary::-webkit-details-marker { display: none; }
+details.doc[open] summary { margin-bottom: 10px; }
+.video-row { display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap; }
+.chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; flex: 1; min-width: 260px; max-width: 560px; }
+.chapters li { padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--paper-2); font-size: 15px; display: grid; grid-template-columns: 52px 1fr; }
+.chapters b { font: 500 13px var(--mono); color: var(--amber); padding-top: 2px; }
+
+/* Evidence */
+.three-col.four { grid-template-columns: repeat(4, 1fr); }
+.metric-v { font-size: clamp(30px, 3vw, 44px); }
+.metric-n { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+/* Team */
+.team-sub { margin: 14px 0 0; }
+.qr-card.qr-warn { outline: 2px dashed var(--amber-deep); outline-offset: 6px; }
+.qr-card #qr-note code { background: #e2dccf; border-color: #cfc6b5; color: var(--ink); }
+
+@media (max-width: 1100px) {
+  .screens { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .three-col.four { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 900px) {
+  .hero .device { --ry: 0deg; --rx: 0deg; width: 260px; }
+  .three-col.four { grid-template-columns: 1fr; }
+  .device-lg { width: min(320px, 100%); margin: 0 auto; }
+}
+@media (max-width: 560px) {
+  .screens { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}

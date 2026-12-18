@@ -17,7 +17,7 @@ pip install pydantic pytest
 python3 server.py
 ```
 
-Then open **http://localhost:8000**. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
+Then open **http://localhost:8000** for the app and **http://localhost:8000/booth/** for the booth website. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
 
 ### The seven steps
 

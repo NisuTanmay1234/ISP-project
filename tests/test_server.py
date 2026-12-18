@@ -47,6 +47,15 @@ def test_index_and_config(base):
     assert status == 200 and len([s for s in cfg["samples"] if not s["hard"]]) == 6
 
 
+def test_booth_site_served(base):
+    with urllib.request.urlopen(base + "/booth/") as r:
+        assert b"Run a case on sample data" in r.read()
+    req = urllib.request.Request(base + "/booth/assets/demo.mp4", headers={"Range": "bytes=0-99"})
+    with urllib.request.urlopen(req) as r:
+        assert r.status == 206 and len(r.read()) == 100
+    assert call(base, "GET", "/booth/../server.py")[0] == 404
+
+
 def test_read_flags_scam_signs_and_unsure_fields(base):
     _, res = call(base, "POST", "/api/read", {"kind": "sample", "sample_id": "Scam sign"})
     assert res["scam_signs"]

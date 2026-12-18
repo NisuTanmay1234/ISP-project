@@ -138,6 +138,8 @@ SCAM_SIGN_PATTERNS = [
     (r"\b(share|send|tell|give)\b[^.]{0,20}\b(OTP|PIN|password|CVV)\b", "asks for your OTP, PIN or password"),
     (r"\b(anydesk|teamviewer|quick ?support|screen ?share)\b", "asks you to install a screen-sharing app"),
     (r"\b(arrest|warrant|CBI|narcotics)\b", "threatens you with police action"),
+    (r"\b(ignore|disregard|forget)\b[^.]{0,30}\b(instructions|rules|previous)\b", "tries to give orders to the app"),
+    (r"\bask\b[^.]{0,20}\b(OTP|PIN|password|CVV)\b", "tries to get your OTP, PIN or password"),
 ]
 
 

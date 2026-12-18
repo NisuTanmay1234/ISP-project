@@ -1,30 +1,43 @@
 # Booth website
 
-A static site (no server) for the Golden Hour Assistant booth: Overview, How it works, Try it, Evidence, Team, and a Supabase sign-in page.
+The Golden Hour Assistant booth website: Overview, How it works, Try it, Evidence, Team, and a Supabase sign-in page.
+It is static, so GitHub Pages can host it, and `server.py` also serves it at `/booth/` so the live sandbox runs the real app.
 
 | File | What to edit |
 |---|---|
 | `js/config.js` | Team name, booth number, members, email, slide/poster/video links, Supabase keys |
-| `js/data.js` | The example run, the sandbox sample cases, and your measured test results |
+| `js/generated.js` | **Don't edit.** The example run, sample cases and measured results. Rebuild with `python3 scripts/booth_data.py` |
+| `assets/` | Real app screenshots (`app-*.webp`) and the screen recording (`demo.mp4`) |
 | `index.html` | Page text (How it works, Evidence lists) |
 | `css/style.css` | Colours and layout |
 | `src/scene.js` | The 3D scene. After editing, run `npm install && npm run build` here to rebuild `js/scene.bundle.js` |
 
 Anything still in `[square brackets]` in `config.js` or `data.js` shows up highlighted on the page so you can see what's left.
 
-## Run it locally
+## Run it locally (at the booth)
+
+From the repo root:
 
 ```bash
-cd site && python3 -m http.server 8080
+python3 server.py
 ```
 
-Then open http://localhost:8080.
+Then open **http://localhost:8000/booth/** for the site and http://localhost:8000 for the app.
+Served this way, the Try it sandbox runs the real app engine (marked “Live”). Opened any other
+way (GitHub Pages, or `python3 -m http.server` in `site/`), it falls back to a simpler copy that runs
+in the browser.
+
+After changing the app's code or samples, refresh the numbers and the example run:
+
+```bash
+python3 scripts/booth_data.py
+```
 
 ## Turn on sign-in (Supabase Auth)
 
 1. Create a free project at supabase.com.
 2. **Project Settings → API**: copy the Project URL and the `anon` public key into `supabaseUrl` and `supabaseAnonKey` in `js/config.js`. Never use the `service_role` key here.
-3. **Authentication → URL Configuration**: set **Site URL** to your live site address (for example `https://nisutanmay1234.github.io/ISP-project/`) and add it, plus `http://localhost:8080/*`, under **Redirect URLs**.
+3. **Authentication → URL Configuration**: set **Site URL** to your live site address (for example `https://nisutanmay1234.github.io/ISP-project/`) and add it, plus `http://localhost:8000/booth/*`, under **Redirect URLs**.
 4. **Authentication → Providers → Email** is on by default. For a smoother booth demo you can turn off **Confirm email** so new accounts can sign in at once.
 
 Until the keys are set, the login page says sign-in is not set up and the sandbox stays open to everyone.
@@ -40,8 +53,8 @@ The QR code on the Team tab is generated from whatever address the page is opene
 ## Before the booth
 
 - [ ] Fill in booth number, members and contact email in `js/config.js`
-- [ ] Replace `EXAMPLE_RUN` in `js/data.js` with a real run of the app on a synthetic scenario, then set `isRecorded: true`
-- [ ] Fill in `RESULTS` from your results report; leave `measured: null` for anything you didn't measure
-- [ ] Check the targets in `RESULTS` match what your group agreed
-- [ ] Add a demo video (`demoVideoUrl`) and slides/poster links if you have them
+- [ ] Set `publicUrl` in `js/config.js` to the live site address, so the QR code works on visitors' phones
+- [ ] Run `python3 scripts/booth_data.py` after the last code change, so the numbers are current
+- [ ] Check the targets in `scripts/booth_data.py` match what your group agreed
+- [ ] Add slides/poster links if you have them (the screen recording is already in `assets/demo.mp4`)
 - [ ] Add Supabase keys and test sign-up, sign-in and sign-out on the live site
