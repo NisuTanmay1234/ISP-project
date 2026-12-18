@@ -9,16 +9,17 @@ window.SITE_CONFIG = {
   pitch:
     "Golden Hour Assistant walks people in India who have just lost money to a UPI scam from the 1930 helpline call to a checked complaint, a bank letter and a deadline tracker, in seven steps they cannot skip.",
 
-  team: "ISP138 Group 4",
+  team: "ISP138 Group 3",
   course: "ISP138 project showcase, December 2026",
   booth: "[Booth no.]",
   contactEmail: "[team-email@ahduni.edu.in]",
 
+  // id = enrolment number. Add a role (e.g. role: "Extractor") to show it under the name.
   members: [
-    { name: "[Member 1]", role: "Extractor and accuracy tests" },
-    { name: "[Member 2]", role: "Triage and Drafter agents" },
-    { name: "[Member 3]", role: "Checker and safety tests" },
-    { name: "[Member 4]", role: "Case Tracker and app" },
+    { name: "Kritika Lunkad", id: "AU2320067" },
+    { name: "Hiya Shah", id: "AU2320026" },
+    { name: "Nisarg Patel", id: "AU2340127" },
+    { name: "Tanmay Ashiya", id: "AU2220079" },
   ],
 
   repoUrl: "https://github.com/NisuTanmay1234/ISP-project",

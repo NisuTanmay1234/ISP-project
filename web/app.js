@@ -341,7 +341,7 @@ function view1() {
     <div class="card center">
       ${ICON.phone}
       <div class="big-title">Call 1930 now</div>
-      <p style="color:var(--muted);margin:4px 0 14px">National cyber crime helpline. Calling first gives the best chance to stop the money.</p>
+      <p style="color:var(--paper-2);margin:4px 0 14px">National cyber crime helpline. Calling first gives the best chance to stop the money.</p>
       <a class="btn" href="tel:1930" data-act="dialled">${esc(t("call"))}</a>
       <p style="margin:12px 0 4px"><a href="https://cybercrime.gov.in" target="_blank" rel="noopener">Can't call? Report at cybercrime.gov.in</a></p>
       <div class="box blue" style="text-align:left"><b>What to say (fill in the blanks)</b><br>“I want to report a cyber fraud. I lost ₹___ by UPI on ___ at ___.”</div>
@@ -614,13 +614,13 @@ function view7() {
     <div class="card">
       <div class="doc-head"><h3>Restoration claim</h3>${pill("done", "Ready")}</div>
       <p class="sub" style="margin:6px 0 2px">Asks police to restore any money put on hold (${esc(v.summary.Amount)}).</p>
-      <p style="font-size:.88rem;margin:0 0 10px;color:var(--blue)">${esc(v.letters.restoration.rule)}</p>
+      <p style="font-size:.88rem;margin:0 0 10px;color:var(--amber)">${esc(v.letters.restoration.rule)}</p>
       <div class="row"><button class="btn secondary small" data-act="view-doc" data-doc="restoration">View</button><button class="btn small" data-act="approve" data-doc="restoration">Approve</button></div>
     </div>
     <div class="card">
       <div class="doc-head"><h3>Escalation letter</h3>${esc_.ready ? pill("done", "Ready") : pill("check", "From " + v.escalation_from_label)}</div>
       <p class="sub" style="margin:6px 0 2px">${esc_.ready ? `Ready: ${esc(v.bank_short)} has not resolved your complaint.` : `Ready on ${esc(v.escalation_from_label)} if ${esc(v.bank_short)} has not replied.`}</p>
-      <p style="font-size:.88rem;margin:0 0 10px;color:var(--blue)">${esc(esc_.rule)}</p>
+      <p style="font-size:.88rem;margin:0 0 10px;color:var(--amber)">${esc(esc_.rule)}</p>
       <div class="row"><button class="btn secondary small" data-act="view-doc" data-doc="escalation">View</button><button class="btn small" data-act="approve" data-doc="escalation" ${esc_.ready ? "" : "disabled"}>Approve</button></div>
       <p class="hint" style="margin-bottom:0">Approve downloads the letter. You send it yourself.</p>
     </div>

@@ -335,7 +335,9 @@ Please record this dispute, take action on the receiving account, and send me a 
     .join("");
 
   // ── Team ───────────────────────────────────────────────────
-  $("#members").innerHTML = cfg.members.map((m) => `<li><b>${fmt(m.name)}</b><span>${esc(m.role)}</span></li>`).join("");
+  $("#members").innerHTML = cfg.members
+    .map((m) => `<li><b>${fmt(m.name)}</b><span>${m.id ? `<span class="mono">${esc(m.id)}</span>` : ""}${m.role ? `<br>${esc(m.role)}` : ""}</span></li>`)
+    .join("");
   const link = (href, label) => (href ? `<a class="btn btn-ghost" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>` : "");
   $("#links").innerHTML =
     link(cfg.repoUrl, "Code on GitHub") + link(cfg.slidesUrl, "Slides") + link(cfg.posterUrl, "Poster") + link(cfg.wireframesUrl, "Wireframes (PDF)") +
