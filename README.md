@@ -19,6 +19,24 @@ python3 server.py
 
 Then open **http://localhost:8000** for the app and **http://localhost:8000/booth/** for the booth website. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
 
+### Voice assistant (Saathi)
+
+A voice assistant you can talk to in English or Hindi sits at the bottom of every step. It explains
+terms, says what each screen needs, and highlights the right button. It **never** fills anything in,
+skips a step or asks for an OTP, PIN or bank numbers. It uses the OpenAI Realtime API, so it needs an
+OpenAI API key. The steps work fine without one.
+
+```bash
+cp .env.example .env      # once
+open -e .env              # Mac: put your key after OPENAI_API_KEY=, save
+python3 server.py         # the start-up lines should say "Voice  on (gpt-realtime-2.1)"
+```
+
+Open http://localhost:8000, tap **Talk** at the bottom, read the notice, then tap **Start with
+microphone** and allow the microphone. The key stays on the server; the browser only gets a
+10-minute session key. Design: [docs/adr/011](docs/adr/011-voice-assistant-openai-realtime.md).
+Test without a key or microphone: `node tests/e2e/voice_e2e.js` (needs Node and Playwright).
+
 ### The seven steps
 
 The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`:

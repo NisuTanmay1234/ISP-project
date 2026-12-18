@@ -1,0 +1,215 @@
+"""Voice assistant ("Saathi"): server side of the OpenAI Realtime connection.
+
+The browser talks to OpenAI over WebRTC, but never sees the permanent API key. It asks this
+server for a short-lived client secret (ek_...), which the server mints with the key from
+.env. The session the secret is bound to carries the persona, the safety rules, the dated
+rulebook and the tools; the browser cannot change them. See docs/adr/011.
+
+Standard library only (urllib), so the app still needs nothing beyond pydantic.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PROMPT = ROOT / "prompts" / "voice_assistant.md"
+RULEBOOK = ROOT / "rules" / "rulebook.json"
+CLIENT_SECRETS_URL = "https://api.openai.com/v1/realtime/client_secrets"
+
+DEFAULT_MODEL = "gpt-realtime-2.1"
+DEFAULT_VOICE = "marin"
+DEFAULT_TRANSCRIBE = "gpt-transcribe"
+SECRET_TTL_SECONDS = 600  # the secret only has to last until the browser connects
+
+
+class VoiceError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status, self.message = status, message
+
+
+def load_dotenv(path: Path = ROOT / ".env") -> None:
+    """Read KEY=VALUE lines from .env into the environment (existing variables win)."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+
+
+def settings() -> dict:
+    load_dotenv()
+    return {
+        "api_key": os.environ.get("OPENAI_API_KEY", "").strip(),
+        "model": os.environ.get("OPENAI_REALTIME_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
+        "voice": os.environ.get("OPENAI_REALTIME_VOICE", DEFAULT_VOICE).strip() or DEFAULT_VOICE,
+        "transcribe": os.environ.get("OPENAI_TRANSCRIBE_MODEL", DEFAULT_TRANSCRIBE).strip() or DEFAULT_TRANSCRIBE,
+    }
+
+
+def status() -> dict:
+    s = settings()
+    return {"configured": bool(s["api_key"]), "model": s["model"], "voice": s["voice"]}
+
+
+def rules_text() -> str:
+    rules = json.loads(RULEBOOK.read_text(encoding="utf-8"))["rules"]
+    return "\n".join(
+        f"- {r['text']} (Source: {r['source']}; in force from {r['effective_date']}"
+        f"{'' if r.get('verified') else '; not yet verified'}.)"
+        for r in rules
+    )
+
+
+def instructions() -> str:
+    return PROMPT.read_text(encoding="utf-8").replace("{{RULES}}", rules_text())
+
+
+# Tools the assistant may call. They run in the browser (web/voice.js) and can only read the
+# person's progress, go BACK to a step already reached, highlight a control, or open the
+# help contacts. None of them can fill a field, tick a box or press Continue.
+STEP_TARGETS = ["continue", "called_checkbox", "call_1930", "scam_questions", "upload", "sms_box",
+                "type_instead", "highlighted_fields", "ack_number", "documents", "read_both_checkbox",
+                "deadlines", "help"]
+
+TOOLS = [
+    {
+        "type": "function",
+        "name": "get_progress",
+        "description": "Which of the seven steps the person is on, which steps they have reached, and what is "
+                       "still needed before Continue unlocks. Returns no personal or payment details.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "type": "function",
+        "name": "go_to_step",
+        "description": "Take the person back to a step they have already reached, for example to fix an answer. "
+                       "Moving forward is refused: they must finish the current step themselves.",
+        "parameters": {
+            "type": "object",
+            "properties": {"step": {"type": "integer", "minimum": 1, "maximum": 7}},
+            "required": ["step"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "type": "function",
+        "name": "point_to",
+        "description": "Scroll to and briefly highlight a control on the current screen, so the person can find it "
+                       "and use it themselves. It never presses or fills anything.",
+        "parameters": {
+            "type": "object",
+            "properties": {"target": {"type": "string", "enum": STEP_TARGETS}},
+            "required": ["target"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "type": "function",
+        "name": "open_help_contacts",
+        "description": "Open the help contacts: 1930, cybercrime.gov.in, the bank's fraud line, 112 and the RBI "
+                       "complaint portal. Use when they want a person or are in danger.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+]
+
+
+def session_config(s: dict | None = None) -> dict:
+    s = s or settings()
+    return {
+        "type": "realtime",
+        "model": s["model"],
+        "instructions": instructions(),
+        "output_modalities": ["audio"],  # the spoken answer also arrives as a transcript, shown as text
+        "audio": {
+            "input": {
+                "noise_reduction": {"type": "near_field"},
+                # Language left open on purpose: people speak English, Hindi or both.
+                "transcription": {"model": s["transcribe"]},
+                "turn_detection": {"type": "semantic_vad", "eagerness": "auto",
+                                   "create_response": True, "interrupt_response": True},
+            },
+            "output": {"voice": s["voice"]},
+        },
+        "tools": TOOLS,
+        "tool_choice": "auto",
+        "max_output_tokens": 1024,
+    }
+
+
+class RateLimiter:
+    """Small in-memory limit on minted secrets: per client and overall. Enough for a booth laptop."""
+
+    def __init__(self, per_client: int = 6, per_client_window: int = 60, total: int = 120, total_window: int = 3600):
+        self.per_client, self.per_client_window = per_client, per_client_window
+        self.total, self.total_window = total, total_window
+        self.hits: dict[str, list[float]] = {}
+        self.all: list[float] = []
+        self.lock = threading.Lock()
+
+    def allow(self, client: str, now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        with self.lock:
+            mine = [t for t in self.hits.get(client, []) if now - t < self.per_client_window]
+            self.all = [t for t in self.all if now - t < self.total_window]
+            if len(mine) >= self.per_client or len(self.all) >= self.total:
+                self.hits[client] = mine
+                return False
+            mine.append(now)
+            self.all.append(now)
+            self.hits[client] = mine
+            return True
+
+
+LIMITER = RateLimiter()
+
+
+def mint_client_secret(opener=urllib.request.urlopen) -> dict:
+    """Ask OpenAI for an ephemeral client secret bound to our session config.
+
+    Returns only what the browser needs. The permanent key never leaves this function.
+    """
+    s = settings()
+    if not s["api_key"]:
+        raise VoiceError(503, "The voice assistant isn't switched on yet: add OPENAI_API_KEY to the .env file "
+                              "and restart the server.")
+    body = json.dumps({
+        "expires_after": {"anchor": "created_at", "seconds": SECRET_TTL_SECONDS},
+        "session": session_config(s),
+    }).encode("utf-8")
+    req = urllib.request.Request(CLIENT_SECRETS_URL, data=body, method="POST", headers={
+        "Authorization": f"Bearer {s['api_key']}",
+        "Content-Type": "application/json",
+    })
+    try:
+        with opener(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
+        except Exception:  # noqa: BLE001 - the body is optional
+            pass
+        if e.code == 401:
+            raise VoiceError(502, "OpenAI rejected the API key in .env. Check OPENAI_API_KEY.")
+        if e.code == 429:
+            raise VoiceError(503, "The voice service is busy or out of credit. Please try again in a minute.")
+        raise VoiceError(502, f"OpenAI could not start a voice session ({e.code}). {detail}".strip())
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise VoiceError(502, "Couldn't reach OpenAI. Check this computer's internet connection.")
+    value = data.get("value") or (data.get("client_secret") or {}).get("value")
+    if not value:
+        raise VoiceError(502, "OpenAI answered without a session key.")
+    return {"client_secret": value, "expires_at": data.get("expires_at"), "model": s["model"]}

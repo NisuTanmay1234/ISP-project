@@ -47,6 +47,16 @@ def test_index_and_config(base):
     assert status == 200 and len([s for s in cfg["samples"] if not s["hard"]]) == 6
 
 
+def test_voice_endpoints_without_key(base, monkeypatch):
+    from agents import voice
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(voice, "load_dotenv", lambda *a, **k: None)
+    status, res = call(base, "GET", "/api/voice/status")
+    assert status == 200 and res["configured"] is False
+    status, res = call(base, "POST", "/api/voice/session", {})
+    assert status == 503 and "OPENAI_API_KEY" in res["error"]
+
+
 def test_booth_site_served(base):
     with urllib.request.urlopen(base + "/booth/") as r:
         assert b"Run a case on sample data" in r.read()

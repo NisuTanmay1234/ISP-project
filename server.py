@@ -22,7 +22,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from agents import demo, prechecks, tracker, validation
+from agents import demo, prechecks, tracker, validation, voice
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
@@ -410,6 +410,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, api_read(self.body()))
                 if method == "POST" and path == "/api/drafts":
                     return self.send_json(200, api_drafts(self.body()))
+                if method == "GET" and path == "/api/voice/status":
+                    return self.send_json(200, voice.status())
+                if method == "POST" and path == "/api/voice/session":
+                    if not voice.LIMITER.allow(self.client_address[0]):
+                        raise ApiError(429, "Too many voice sessions started. Please wait a minute.")
+                    try:
+                        return self.send_json(200, voice.mint_client_secret())
+                    except voice.VoiceError as e:
+                        raise ApiError(e.status, e.message)
                 if method == "POST" and path == "/api/ack":
                     return self.send_json(200, api_ack(self.body()))
                 if method == "POST" and path == "/api/case":
@@ -496,6 +505,7 @@ def main() -> None:
     httpd = make_server(args.host, args.port)
     print(f"\n  Golden Hour Assistant is running.\n  App          http://localhost:{args.port}\n"
           f"  Booth site   http://localhost:{args.port}/booth/\n"
+          f"  Voice        {'on (' + voice.status()['model'] + ')' if voice.status()['configured'] else 'off: add OPENAI_API_KEY to .env'}\n"
           f"  Demo date: {now():%d %b %Y, %H:%M} · press Ctrl+C to stop.\n")
     try:
         httpd.serve_forever()

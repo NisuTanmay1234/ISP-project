@@ -70,7 +70,7 @@ b, strong { font-weight: 600; }
 @media (min-width: 560px) {
   body { padding: 24px 0; }
   .phone {
-    min-height: calc(100vh - 48px); border-radius: 40px; overflow: hidden;
+    min-height: calc(100vh - 48px); border-radius: 40px; overflow: hidden; overflow: clip; /* clip keeps the voice dock sticky */
     border: 1px solid var(--line-2);
     box-shadow: 0 0 0 10px #17181c, 0 0 0 11px var(--line), 0 50px 90px -30px rgba(0,0,0,0.9), 0 0 80px -20px rgba(240,162,74,0.18);
   }

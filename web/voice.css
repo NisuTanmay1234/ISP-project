@@ -1,0 +1,108 @@
+/* Saathi voice dock. Uses the app's colour variables (web/styles.css), which match the website. */
+
+.vdock {
+  position: sticky; bottom: 0; z-index: 20;
+  margin: 0 12px 12px; padding: 10px 12px;
+  background: rgba(27, 28, 33, 0.94);
+  border: 1px solid var(--line-2); border-radius: 22px;
+  box-shadow: 0 -10px 30px -12px rgba(0, 0, 0, 0.8), 0 0 40px -18px rgba(240, 162, 74, 0.35);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+.vdock[data-state="error"] { border-color: var(--urgent-line); }
+.v-audio { display: none; }
+.vdock [hidden] { display: none !important; }
+.v-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.v-head { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+
+/* avatar: a friendly face that breathes when idle, glows green when hearing, amber when speaking */
+.v-avatar { --lvl: 0; position: relative; width: 46px; height: 46px; flex: 0 0 46px; }
+.v-face { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 10px rgba(240, 162, 74, 0.35)); }
+.v-ring {
+  position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent;
+  transform: scale(calc(1 + var(--lvl) * 0.22)); transition: border-color .25s, transform .08s linear;
+}
+.v-avatar[data-state="listening"] .v-ring, .v-avatar[data-state="hearing"] .v-ring { border-color: var(--green); }
+.v-avatar[data-state="speaking"] .v-ring { border-color: var(--amber); box-shadow: 0 0 18px rgba(240, 162, 74, .5); }
+.v-avatar[data-state="thinking"] .v-ring, .v-avatar[data-state="connecting"] .v-ring {
+  border-color: var(--amber) transparent var(--amber) transparent; animation: v-spin 1.1s linear infinite;
+}
+.v-avatar[data-state="error"] .v-ring { border-color: var(--red); }
+.v-avatar[data-state="idle"] .v-face, .v-avatar[data-state="ended"] .v-face { animation: v-breathe 4s ease-in-out infinite; }
+.v-avatar[data-state="speaking"] .v-mouth { animation: v-talk .32s ease-in-out infinite alternate; transform-origin: 32px 42px; }
+.v-eye { animation: v-blink 5s infinite; transform-origin: center 28px; transform-box: fill-box; }
+@keyframes v-breathe { 50% { transform: scale(1.04); } }
+@keyframes v-talk { from { transform: scaleY(.55); } to { transform: scaleY(1.25); } }
+@keyframes v-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes v-spin { to { transform: rotate(360deg); } }
+
+.v-who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.v-name { font-size: .95rem; }
+.v-name small { font-weight: 400; color: var(--muted); font-size: .78rem; margin-left: 4px; }
+.v-status { font-size: .8rem; color: var(--paper-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-status.v-bad { color: var(--urgent-ink); white-space: normal; }
+
+/* waves while Saathi speaks (heights follow the real audio level) */
+.v-waves { display: flex; align-items: center; gap: 3px; height: 28px; width: 34px; opacity: 0; transition: opacity .25s; }
+.v-waves.on { opacity: 1; }
+.v-waves i { flex: 1; height: 100%; border-radius: 3px; background: linear-gradient(180deg, #ffd29a, var(--amber)); transform: scaleY(.12); transform-origin: center; transition: transform .07s linear; }
+.v-css-waves .v-waves.on i { animation: v-wave .9s ease-in-out infinite; }
+.v-css-waves .v-waves.on i:nth-child(2) { animation-delay: -.2s; } .v-css-waves .v-waves.on i:nth-child(3) { animation-delay: -.4s; }
+.v-css-waves .v-waves.on i:nth-child(4) { animation-delay: -.6s; } .v-css-waves .v-waves.on i:nth-child(5) { animation-delay: -.8s; }
+@keyframes v-wave { 50% { transform: scaleY(1); } }
+
+.v-ctl { display: flex; gap: 6px; align-items: center; }
+.v-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; border: 1px solid var(--amber); background: var(--amber); color: var(--amber-ink);
+  font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.v-btn:hover { background: var(--amber-hover); }
+.v-btn:disabled { background: var(--ink-3); border-color: var(--line); color: #6f6b64; cursor: not-allowed; }
+.v-btn.v-ghost { background: transparent; color: var(--paper); border-color: var(--line-3); }
+.v-btn svg, .v-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v-icon {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-3); background: transparent; color: var(--paper);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.v-icon:hover { border-color: var(--paper-2); }
+.v-mute.is-on { background: var(--urgent-bg); border-color: var(--urgent-line); color: var(--urgent-ink); }
+.v-end { background: var(--red); border-color: var(--red); color: #fff; }
+.v-end svg { fill: currentColor; stroke: none; }
+
+.v-body { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.v-consent p { margin: 0 0 10px; color: var(--paper-2); font-size: .92rem; }
+.v-consent .v-privacy { color: var(--check-ink); background: var(--check-bg); border: 1px solid var(--check-line); border-radius: 12px; padding: 10px 12px; }
+.v-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.v-row .v-btn { flex: 1; }
+.v-note { font-size: .82rem; color: var(--muted); }
+.v-link { background: none; border: 0; color: var(--amber); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px 0 0; font: inherit; font-size: .9rem; }
+
+.v-log { max-height: min(38vh, 320px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 6px; scroll-behavior: smooth; }
+.v-empty { margin: 4px 0; color: var(--muted); font-size: .86rem; }
+.v-msg { margin: 0; padding: 9px 12px; border-radius: 16px; font-size: .92rem; line-height: 1.45; max-width: 88%; overflow-wrap: anywhere; }
+.v-user { align-self: flex-end; background: var(--ink-2); border: 1px solid var(--line-2); border-bottom-right-radius: 4px; }
+.v-assistant { align-self: flex-start; background: var(--amber-wash); border: 1px solid rgba(240, 162, 74, .35); border-bottom-left-radius: 4px; }
+.v-partial { opacity: .75; }
+.v-partial::after { content: "▍"; color: var(--amber); animation: v-blink-caret 1s steps(1) infinite; margin-left: 1px; }
+@keyframes v-blink-caret { 50% { opacity: 0; } }
+.v-note-msg { align-self: center; background: none; color: var(--muted); font-size: .8rem; padding: 2px 8px; }
+.v-alert { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; font-size: .86rem; background: var(--urgent-bg); border: 1px solid var(--urgent-line); color: var(--urgent-ink); }
+
+.v-form { display: flex; gap: 8px; margin-top: 8px; }
+.v-input { flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--ink-2); color: var(--paper); padding: 0 16px; font: inherit; }
+.v-input::placeholder { color: #6f6b64; }
+.v-send { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
+
+/* point_to: a pulsing amber outline on the control the person needs (they press it themselves) */
+.v-point { outline: 3px solid var(--amber) !important; outline-offset: 4px; animation: v-point 1s ease-in-out 3; border-radius: 12px; }
+@keyframes v-point { 50% { outline-color: rgba(240, 162, 74, .25); } }
+
+@media (max-width: 400px) {
+  .vdock { margin: 0 8px 8px; padding: 8px 10px; }
+  .v-waves { width: 26px; }
+  .v-btn { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-avatar *, .v-ring, .v-waves i, .v-point { animation: none !important; }
+}

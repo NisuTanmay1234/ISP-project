@@ -657,7 +657,7 @@ function overlayHtml() {
       <button class="btn" data-act="close">Back</button>`, "Talk to a person");
   }
   if (o.kind === "steps") {
-    const names = ["Call 1930", "What happened", "Add proof", "Check details", "Call script", "Documents", "Your case"];
+    const names = STEP_NAMES;
     const items = names.map((n, i) => {
       const s = i + 1;
       const locked = S.caseId ? s < 7 : s > S.max;
@@ -746,6 +746,7 @@ function render(focusTitle = false) {
   app.innerHTML = S.screen === "welcome" ? viewWelcome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
   if (focusTitle) { const h = $("#title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   save();
+  bridgeListeners.forEach((cb) => { try { cb(); } catch (e) { /* a listener must never break the app */ } });
 }
 
 function goStep(n) {
@@ -1127,6 +1128,46 @@ function onInput(ev) {
 }
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
+
+/* ---------------- bridge for the voice assistant (web/voice.js) ----------------
+ * Read-only progress, going back to a step already reached (the same rule as the step menu),
+ * and opening Help. Nothing here can fill a field, tick a box or pass a gate.
+ */
+const STEP_NAMES = ["Call 1930", "What happened", "Add proof", "Check details", "Call script", "Documents", "Your case"];
+const bridgeListeners = [];
+window.GHA = {
+  progress() {
+    if (!S || !CFG) return { ready: false };
+    const g = S.screen === "flow" && S.step < 7 ? gate(S.step) : { ok: true };
+    return {
+      ready: true,
+      screen: S.screen === "welcome" ? "welcome back (open a saved case or start a new one)" : "steps",
+      step: S.step,
+      step_name: STEP_NAMES[S.step - 1],
+      steps_reached: S.max,
+      can_go_back_to: S.caseId ? [] : Array.from({ length: S.max }, (_, i) => i + 1).filter((n) => n !== S.step),
+      current_step_complete: g.ok,
+      still_needed: g.ok ? "" : g.why || "",
+      busy: ui.phase || "",
+      case_saved: Boolean(S.caseId),
+      language: S.lang === "hi" ? "Hindi" : "English",
+    };
+  },
+  goToStep(n) {
+    n = Number(n);
+    if (!S || S.screen !== "flow") return { ok: false, reason: "The person is not in the steps yet." };
+    if (!(n >= 1 && n <= 7)) return { ok: false, reason: "Steps are numbered 1 to 7." };
+    if (S.caseId) return { ok: false, reason: "The case is saved, so earlier steps are closed. Start over for a different payment." };
+    if (n === S.step) return { ok: true, note: "Already on that step." };
+    if (n > S.max) return { ok: false, reason: `Step ${n} is not open yet. The person must finish step ${S.max} (${STEP_NAMES[S.max - 1]}) first.` };
+    closeOverlay();
+    goStep(n);
+    return { ok: true, now_on: n, step_name: STEP_NAMES[n - 1] };
+  },
+  openHelp() { openOverlay({ kind: "help" }); return { ok: true }; },
+  lang() { return S ? S.lang : "en"; },
+  onChange(cb) { bridgeListeners.push(cb); },
+};
 
 /* ---------------- start ---------------- */
 
