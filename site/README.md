@@ -57,5 +57,5 @@ The QR code on the Team tab is generated from whatever address the page is opene
 - [ ] Run `python3 scripts/booth_data.py` after the last code change, so the numbers are current
 - [ ] Check the targets in `scripts/booth_data.py` match what your group agreed
 - [ ] Add slides/poster links if you have them (the screen recording is already in `assets/demo.mp4`)
-- [x] Supabase project `eirnjbeuplojikzkseuh` connected in `js/config.js`
+- [x] Supabase project `xmltdfmchbohweeawjea` connected in `js/config.js`
 - [ ] Test sign-up, sign-in and sign-out at http://localhost:8000/booth/login.html and on the live site
