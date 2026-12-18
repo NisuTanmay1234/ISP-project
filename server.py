@@ -9,6 +9,8 @@ cannot be skipped by calling the API directly. Demo mode: synthetic cases, no AP
 and "today" is the demo date 6 Jan 2027 (set GHA_REAL_CLOCK=1 to use the real time in India).
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os

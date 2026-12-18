@@ -6,7 +6,7 @@ Design: [docs/DESIGN.md](docs/DESIGN.md) · Rules for contributors and Claude Co
 
 ## Quick start (Mac, Linux or Windows)
 
-Needs Python 3.11 or newer. No API key is needed for the demo.
+Needs Python 3.9 or newer (the one that comes with macOS works). No API key is needed for the demo.
 
 ```bash
 git clone https://github.com/NisuTanmay1234/ISP-project.git

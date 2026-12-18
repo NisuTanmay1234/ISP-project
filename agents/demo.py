@@ -11,6 +11,8 @@ Replace each function when its agent is built; the app only depends on the model
 agents/models.py.
 """
 
+from __future__ import annotations
+
 import re
 from datetime import date, datetime
 

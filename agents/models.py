@@ -1,7 +1,7 @@
 """Data contracts shared by all agents. Agents talk to each other only through these models."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -13,11 +13,11 @@ class ExtractedField(BaseModel):
 
 
 class ExtractedRecord(BaseModel):
-    utr: ExtractedField | None = None
-    amount_inr: ExtractedField | None = None
-    txn_datetime: ExtractedField | None = None
-    bank: ExtractedField | None = None
-    payee_handle: ExtractedField | None = None
+    utr: Optional[ExtractedField] = None
+    amount_inr: Optional[ExtractedField] = None
+    txn_datetime: Optional[ExtractedField] = None
+    bank: Optional[ExtractedField] = None
+    payee_handle: Optional[ExtractedField] = None
     missing_fields: list[str] = []
 
 
@@ -45,12 +45,12 @@ class CaseFile(BaseModel):
     record: ExtractedRecord
     triage: TriageResult
     drafts: DraftPack
-    ack_number: str | None = None
-    reported_at: datetime | None = None
+    ack_number: Optional[str] = None
+    reported_at: Optional[datetime] = None
     deadlines: dict[str, date] = {}
     status: Literal["draft", "reported", "bank_reported", "escalation", "closed"] = "draft"
     history: list[str] = []
     # Added for the case screen (step 7). Name/phone are optional and only used in the drafts.
-    bank_reported_on: date | None = None
-    bank_reference: str | None = None
+    bank_reported_on: Optional[date] = None
+    bank_reference: Optional[str] = None
     victim: dict[str, str] = {}

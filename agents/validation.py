@@ -5,6 +5,8 @@ the server runs these again, so a step cannot be skipped by calling the API dire
 Each function returns {field: message}; an empty dict means the step is complete.
 """
 
+from __future__ import annotations
+
 import re
 from datetime import date, datetime
 

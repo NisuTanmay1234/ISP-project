@@ -1,5 +1,7 @@
 """Code pre-checks that run before any draft reaches the victim (plan #13, issue #15)."""
 
+from __future__ import annotations
+
 import re
 from datetime import datetime
 

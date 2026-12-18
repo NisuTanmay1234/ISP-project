@@ -3,6 +3,8 @@
 "today" is always passed in, so tests and the demo give the same dates.
 """
 
+from __future__ import annotations
+
 import json
 import re
 import secrets
