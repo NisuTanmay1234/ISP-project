@@ -54,8 +54,15 @@
       empty: "PaisaBodyguard आपका स्वागत करेगा। कुछ भी पूछें: “UTR क्या है?”, “इस स्क्रीन पर क्या करना है?”",
     },
   };
+  // Where the dock lives: "app" (the seven steps, window.GHA) or "website" (the booth site, window.BOOTH).
+  const CTX = window.GHA ? "app" : window.BOOTH ? "website" : "app";
+  const SITE_W = {
+    idle: "Ask me about this project, in English or हिंदी",
+    consent: "PaisaBodyguard can explain what this project does, how it works and how we tested it, and show you around. If you have just lost money, call 1930 first.",
+    empty: "Ask anything: “What does this app do?”, “How do you know it works?”, “Who built it?”, “यह ऐप क्या करता है?”",
+  };
   const lang = () => (window.GHA && window.GHA.lang() === "hi" ? "hi" : "en");
-  const w = (k) => (W[lang()] || W.en)[k] ?? W.en[k];
+  const w = (k) => (CTX === "website" && SITE_W[k]) || ((W[lang()] || W.en)[k] ?? W.en[k]);
 
   /* ---------- state ---------- */
   const st = {
@@ -122,8 +129,8 @@
         <button type="submit" class="v-icon v-send">${ICON.send}</button>
       </form>
     </div>`;
-  const phone = document.getElementById("phone") || document.body;
-  phone.appendChild(dock);
+  if (CTX === "website") { dock.classList.add("vdock-float"); dock.hidden = true; document.body.appendChild(dock); }
+  else (document.getElementById("phone") || document.body).appendChild(dock);
   audioEl = document.createElement("audio");
   audioEl.autoplay = true;
   audioEl.setAttribute("playsinline", "");
@@ -254,6 +261,11 @@
     send({ type: "conversation.item.create", item: { type: "message", role: "system", content: [{ type: "input_text", text }] } });
   }
   function progressText() {
+    if (CTX === "website") {
+      const g = window.BOOTH.page();
+      return `The visitor is looking at the "${g.section_title}" tab of the booth website (tabs: ${g.sections.join(", ")}).`
+        + (g.signed_in ? " They are signed in." : "");
+    }
     const p = window.GHA ? window.GHA.progress() : { ready: false };
     if (!p.ready) return "The app is still loading.";
     if (p.screen !== "steps") return `The person is on the ${p.screen} screen.`;
@@ -263,15 +275,15 @@
       + ` App language: ${p.language}.`;
   }
   function syncContext(force) {
-    const p = window.GHA ? window.GHA.progress() : {};
-    const key = `${p.screen}|${p.step}|${p.case_saved}|${p.language}`;
+    const p = CTX === "website" ? window.BOOTH.page() : window.GHA ? window.GHA.progress() : {};
+    const key = CTX === "website" ? p.section : `${p.screen}|${p.step}|${p.case_saved}|${p.language}`;
     if (!force && key === lastCtxKey) return;
     lastCtxKey = key;
-    systemNote(`[App update] ${progressText()}`);
+    systemNote(`[${CTX === "website" ? "Page" : "App"} update] ${progressText()}`);
   }
 
   async function mintSecret() {
-    const res = await fetch("/api/voice/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const res = await fetch("/api/voice/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ context: CTX }) });
     let data = {};
     try { data = await res.json(); } catch (e) { /* empty */ }
     if (!res.ok || !data.client_secret) {
@@ -387,8 +399,11 @@
         response: {
           instructions: earlier.length
             ? "Say in one short sentence that you are back, then continue helping from where you left off."
-            : `Greet the person warmly in one or two short sentences in ${lang() === "hi" ? "Hindi" : "English"}, `
-              + "say you can help with this screen, and ask how you can help. If they have not called 1930 yet, gently mention that first.",
+            : CTX === "website"
+              ? "Greet the visitor warmly in one or two short sentences: you are PaisaBodyguard, the voice assistant of Golden Hour Assistant. "
+                + "Offer to explain the project or show them around, and ask what they would like to know."
+              : `Greet the person warmly in one or two short sentences in ${lang() === "hi" ? "Hindi" : "English"}, `
+                + "say you can help with this screen, and ask how you can help. If they have not called 1930 yet, gently mention that first.",
         },
       });
     }
@@ -484,6 +499,31 @@
     deadlines: ".drow",
     help: ".help-btn",
   };
+  // Booth website: each target and the tab it is on (point_to opens that tab first).
+  const SITE_TARGETS = {
+    try_button: ["overview", '.hero .btn-primary'], open_app: ["try", ".try-bar .app-link"], demo_video: ["overview", ".hero .device"],
+    agent_steps: ["how", "#flow"], app_screens: ["how", "#screens"], human_approval: ["how", ".card-amber"],
+    example_run: ["try", '[data-mode="recorded"]'], sandbox: ["try", '[data-mode="sandbox"]'], walkthrough_video: ["try", '[data-mode="video"]'],
+    synthetic_warning: ["try", ".warning"], results: ["evidence", "#metrics"], what_it_gets_wrong: ["evidence", ".list-x"],
+    controls_and_limits: ["evidence", ".list-check"], disclaimer: ["evidence", ".disclaimer"],
+    team_members: ["team", "#members"], qr_code: ["team", ".qr-card"], repo_link: ["team", "#links"], sign_in: ["overview", "#account"],
+  };
+  function highlight(node) {
+    node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    node.classList.remove("v-point");
+    void node.offsetWidth; // restart the animation
+    node.classList.add("v-point");
+    setTimeout(() => node.classList.remove("v-point"), 3200);
+  }
+  function sitePointTo(target) {
+    const t = SITE_TARGETS[target];
+    if (!t) return { ok: false, reason: "Unknown target." };
+    window.BOOTH.openSection(t[0]);
+    const node = document.querySelector(t[1]);
+    if (!node || node.offsetParent === null) return { ok: false, reason: "That isn't shown right now." };
+    setTimeout(() => highlight(node), 120);
+    return { ok: true, tab: t[0], highlighted: target };
+  }
   function pointTo(target) {
     const sel = TARGETS[target];
     const node = sel && document.querySelector(`#app ${sel}, .topbar ${sel}, ${sel}`);
@@ -491,11 +531,7 @@
       const p = window.GHA ? window.GHA.progress() : {};
       return { ok: false, reason: `That isn't on this screen. The person is on step ${p.step} (${p.step_name}).` };
     }
-    node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    node.classList.remove("v-point");
-    void node.offsetWidth; // restart the animation
-    node.classList.add("v-point");
-    setTimeout(() => node.classList.remove("v-point"), 3200);
+    highlight(node);
     return { ok: true, highlighted: target, note: "Highlighted for the person. They must use it themselves." };
   }
   function runTool(callId, name, argsText) {
@@ -505,7 +541,14 @@
     try { args = argsText ? JSON.parse(argsText) : {}; } catch (e) { args = {}; }
     let out;
     try {
-      if (name === "get_progress") out = window.GHA.progress();
+      if (CTX === "website") {
+        if (name === "get_page") out = window.BOOTH.page();
+        else if (name === "open_section") out = window.BOOTH.openSection(args.section);
+        else if (name === "read_section") out = window.BOOTH.readSection(args.section);
+        else if (name === "point_to") out = sitePointTo(args.target);
+        else out = { ok: false, reason: `Unknown tool ${name}.` };
+      }
+      else if (name === "get_progress") out = window.GHA.progress();
       else if (name === "go_to_step") out = window.GHA.goToStep(args.step);
       else if (name === "point_to") out = pointTo(args.target);
       else if (name === "open_help_contacts") out = window.GHA.openHelp();
@@ -628,9 +671,16 @@
   window.addEventListener("pagehide", () => stop(true));
 
   // Keep the assistant told about where the person is, and the dock in the app's language.
-  if (window.GHA) window.GHA.onChange(() => { paint(); if (dc && dc.readyState === "open") syncContext(false); });
+  const bridge = window.GHA || window.BOOTH;
+  if (bridge) bridge.onChange(() => { paint(); if (dc && dc.readyState === "open") syncContext(false); });
 
-  fetch("/api/voice/status").then((r) => r.json()).then((s) => { st.configured = Boolean(s.configured); paint(); }).catch(() => { st.configured = false; paint(); });
+  fetch("/api/voice/status").then((r) => r.json()).then((s) => {
+    st.configured = Boolean(s.configured);
+    // On the booth website, show the dock only when voice is actually switched on.
+    if (CTX === "website" && !st.configured) { dock.remove(); return; }
+    dock.hidden = false;
+    paint();
+  }).catch(() => { st.configured = false; if (CTX === "website") dock.remove(); else paint(); });
   paint();
   renderLog();
 

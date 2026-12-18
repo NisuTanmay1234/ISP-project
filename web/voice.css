@@ -1,5 +1,13 @@
 /* PaisaBodyguard voice dock. Uses the app's colour variables (web/styles.css), which match the website. */
 
+/* Colours (same values as web/styles.css), set here too so the dock also works on the booth website. */
+.vdock {
+  --line-3: rgba(236, 230, 218, 0.38); --amber-hover: #f6b366; --amber-ink: #1a1208;
+  --urgent-bg: rgba(229, 83, 61, 0.12); --urgent-line: rgba(229, 83, 61, 0.6); --urgent-ink: #ffb4a6;
+  --check-bg: rgba(240, 162, 74, 0.12); --check-line: rgba(240, 162, 74, 0.6); --check-ink: #f6c27e;
+  --done-bg: rgba(127, 191, 142, 0.1); --done-line: rgba(127, 191, 142, 0.5); --done-ink: #9fd4ab;
+  color: var(--paper, #ece6da); font-family: var(--sans, system-ui, sans-serif); line-height: 1.5;
+}
 .vdock {
   position: sticky; bottom: 0; z-index: 20;
   margin: 0 12px 12px; padding: 10px 12px;
@@ -98,6 +106,18 @@
 /* point_to: a pulsing amber outline on the control the person needs (they press it themselves) */
 .v-point { outline: 3px solid var(--amber) !important; outline-offset: 4px; animation: v-point 1s ease-in-out 3; border-radius: 12px; }
 @keyframes v-point { 50% { outline-color: rgba(240, 162, 74, .25); } }
+
+/* Booth website: a floating card in the bottom-right corner */
+.vdock.vdock-float {
+  position: fixed; right: 20px; bottom: 20px; margin: 0; z-index: 70;
+  width: min(400px, calc(100vw - 24px));
+}
+.vdock-float .v-log { max-height: min(46vh, 380px); }
+.vdock-float .v-name small { display: none; }
+@media (max-width: 900px) { /* above the site's bottom tab bar */
+  .vdock.vdock-float { right: 12px; bottom: 74px; }
+}
+.vdock input.v-input { width: auto; padding: 0 16px; border-radius: 999px; font-size: 15px; }
 
 @media (max-width: 440px) {
   .v-name small { display: none; }

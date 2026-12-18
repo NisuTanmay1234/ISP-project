@@ -11,13 +11,17 @@
 
   // ── Router ─────────────────────────────────────────────────
   const views = $$("[data-view]");
+  const viewListeners = [];
+  let currentView = "overview";
   function show(name) {
     if (!views.some((v) => v.dataset.view === name)) name = "overview";
+    currentView = name;
     views.forEach((v) => (v.hidden = v.dataset.view !== name));
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
     document.body.dataset.view = name;
     if (name === "try") startRecorded();
     window.scrollTo({ top: 0 });
+    viewListeners.forEach((cb) => { try { cb(); } catch (e) { /* never break the page */ } });
   }
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 
@@ -369,6 +373,37 @@ Please record this dispute, take action on the receiving account, and send me a 
   }
   window.Auth.getUser().then(renderAccount);
   window.Auth.onChange(renderAccount);
+
+  // ── Bridge for the PaisaBodyguard voice dock (web/voice.js) ──
+  // Read-only: which tab is open, open a tab, and read a tab's text so answers come from the page.
+  const TITLES = { overview: "Overview", how: "How it works", try: "Try it", evidence: "Evidence", team: "Team" };
+  let signedIn = false;
+  window.Auth.getUser().then((u) => { signedIn = Boolean(u); });
+  window.BOOTH = {
+    page() { return { section: currentView, section_title: TITLES[currentView], sections: Object.keys(TITLES), signed_in: signedIn }; },
+    openSection(name) {
+      if (!TITLES[name]) return { ok: false, reason: `Tabs are: ${Object.keys(TITLES).join(", ")}.` };
+      if (currentView !== name) { show(name); history.pushState(null, "", `#${name}`); } // at once, so a highlight can follow
+      return { ok: true, now_on: TITLES[name] };
+    },
+    readSection(name) {
+      const v = views.find((x) => x.dataset.view === (name || currentView));
+      if (!v) return { ok: false, reason: `Tabs are: ${Object.keys(TITLES).join(", ")}.` };
+      const text = v.textContent.replace(/\s+/g, " ").trim().slice(0, 6000);
+      return { ok: true, section: TITLES[v.dataset.view], text };
+    },
+    onChange(cb) { viewListeners.push(cb); },
+  };
+  // The voice dock needs server.py (it keeps the OpenAI key). On a static host it is simply not loaded.
+  appReady.then(() => {
+    if (!engine) return;
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "/voice.css";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "/voice.js"; js.defer = true;
+    document.body.appendChild(js);
+  });
 
   // Open the tab in the address (e.g. a shared #try link) once everything above is set up.
   show(location.hash.slice(1) || "overview");

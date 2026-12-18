@@ -205,6 +205,49 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   ok(true, "text mode works without a microphone (answers as text and audio)");
   await ctx2.close();
 
+  // ---------- booth website ----------
+  const ctx5 = await browser.newContext({ permissions: ["microphone"], viewport: { width: 1280, height: 860 } });
+  const p5 = await ctx5.newPage();
+  const p5errors = [];
+  p5.on("pageerror", (e) => p5errors.push(e.message));
+  await ctx5.addInitScript(FAKE_OPENAI);
+  let sessionBody = null;
+  await p5.route("**/api/voice/status", (r) => r.fulfill({ json: { configured: true } }));
+  await p5.route("**/api/voice/session", (r) => { sessionBody = r.request().postDataJSON(); r.fulfill({ json: { client_secret: "ek_site" } }); });
+  await p5.goto(BASE + "/booth/");
+  await p5.waitForSelector("#vdock:not([hidden])", { timeout: 8000 });
+  ok(await p5.evaluate(() => getComputedStyle(document.getElementById("vdock")).position === "fixed"), "website: PaisaBodyguard floats on the booth site");
+  ok(/project/.test(await p5.textContent("#vdock .v-status")), "website: invites questions about the project");
+  await p5.click("#vdock [data-v=start]"); await p5.click("#vdock [data-v=go-voice]");
+  await p5.waitForFunction(() => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && !m.partial), null, { timeout: 8000 });
+  ok(sessionBody && sessionBody.context === "website", "website: asks the server for the website version");
+  ok((await p5.evaluate(() => window.__fake.received)).some((e) => e.item && e.item.content && /Overview/.test(e.item.content[0].text)), "website: told which tab the visitor is on");
+  await p5.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "s1", name: "read_section", arguments: '{"section":"evidence"}' }));
+  await p5.waitForFunction(() => window.__fake.received.some((e) => e.item && e.item.call_id === "s1"));
+  const ev = JSON.parse((await p5.evaluate(() => window.__fake.received)).find((e) => e.item && e.item.call_id === "s1").item.output);
+  ok(ev.ok && /45 \/ 45/.test(ev.text) && /Not financial/.test(ev.text), "website: read_section returns the Evidence tab's real text");
+  await p5.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "s2", name: "point_to", arguments: '{"target":"results"}' }));
+  await p5.waitForSelector("#metrics.v-point", { timeout: 4000 });
+  ok((await p5.evaluate(() => location.hash)) === "#evidence", "website: point_to opens the Evidence tab and highlights the results");
+  await p5.waitForFunction(() => window.__fake.received.some((e) => e.item && e.item.content && /\[Page update\].*Evidence/.test(e.item.content[0].text)), null, { timeout: 4000 });
+  ok(true, "website: told when the tab changes");
+  await p5.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "s3", name: "open_section", arguments: '{"section":"team"}' }));
+  await p5.waitForFunction(() => location.hash === "#team");
+  ok(/Kritika Lunkad/.test(await p5.textContent("#members")), "website: open_section shows the Team tab");
+  ok(p5errors.length === 0, `website: no page errors ${p5errors.join("; ")}`);
+  await ctx5.close();
+
+  const ctx6 = await browser.newContext();
+  const p6 = await ctx6.newPage();
+  await p6.route("**/api/voice/status", (r) => r.fulfill({ json: { configured: false } }));
+  await p6.goto(BASE + "/booth/"); await p6.waitForTimeout(1500);
+  ok(!(await p6.$("#vdock")), "website: no dock when voice is switched off");
+  await p6.unroute("**/api/voice/status");
+  await p6.route("**/api/config", (r) => r.fulfill({ status: 404, body: "" }));
+  await p6.reload(); await p6.waitForTimeout(1500);
+  ok(!(await p6.$("#vdock")) && !(await p6.$('script[src="/voice.js"]')), "website on a static host: voice isn't loaded at all");
+  await ctx6.close();
+
   // ---------- OpenAI refuses: account has no credit (429) ----------
   const ctx4 = await browser.newContext({ permissions: ["microphone"] });
   const p4 = await ctx4.newPage();

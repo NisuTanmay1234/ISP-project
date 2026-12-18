@@ -19,7 +19,9 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROMPT = ROOT / "prompts" / "voice_assistant.md"
+PROMPT = ROOT / "prompts" / "voice_assistant.md"            # in the app: guides the seven steps
+BOOTH_PROMPT = ROOT / "prompts" / "voice_booth.md"          # on the booth website: explains the project
+CONTEXTS = ("app", "website")
 RULEBOOK = ROOT / "rules" / "rulebook.json"
 CLIENT_SECRETS_URL = "https://api.openai.com/v1/realtime/client_secrets"
 
@@ -73,8 +75,15 @@ def rules_text() -> str:
     )
 
 
-def instructions() -> str:
-    return PROMPT.read_text(encoding="utf-8").replace("{{RULES}}", rules_text())
+def instructions(context: str = "app") -> str:
+    app = PROMPT.read_text(encoding="utf-8").replace("{{RULES}}", rules_text())
+    if context != "website":
+        return app
+    # The website shares the app's safety rules, India facts and dated rules, word for word.
+    shared = app[app.index("## Safety: never do these"):]
+    shared = shared.replace("Do not ask them to read out their payment details. Tell them to type the details into the app's boxes instead.",
+                            "Do not ask visitors for any payment details; the sandbox uses made-up sample cases only.")
+    return BOOTH_PROMPT.read_text(encoding="utf-8").replace("{{SHARED}}", shared)
 
 
 # Tools the assistant may call. They run in the browser (web/voice.js) and can only read the
@@ -126,12 +135,46 @@ TOOLS = [
 ]
 
 
-def session_config(s: dict | None = None) -> dict:
+# Booth website tools: only look at and move around the site's own tabs.
+SITE_SECTIONS = ["overview", "how", "try", "evidence", "team"]
+SITE_TARGETS = ["try_button", "open_app", "demo_video", "agent_steps", "app_screens", "human_approval", "example_run",
+                "sandbox", "walkthrough_video", "synthetic_warning", "results", "what_it_gets_wrong",
+                "controls_and_limits", "disclaimer", "team_members", "qr_code", "repo_link", "sign_in"]
+SITE_TOOLS = [
+    {
+        "type": "function", "name": "get_page",
+        "description": "Which tab of the booth website the visitor is looking at, and the list of tabs.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "type": "function", "name": "read_section",
+        "description": "The text of one tab of the website (overview, how, try, evidence, team). Use it before stating "
+                       "any fact, number or name about the project, so answers come from the site.",
+        "parameters": {"type": "object", "properties": {"section": {"type": "string", "enum": SITE_SECTIONS}},
+                       "required": ["section"], "additionalProperties": False},
+    },
+    {
+        "type": "function", "name": "open_section",
+        "description": "Show a tab of the website to the visitor.",
+        "parameters": {"type": "object", "properties": {"section": {"type": "string", "enum": SITE_SECTIONS}},
+                       "required": ["section"], "additionalProperties": False},
+    },
+    {
+        "type": "function", "name": "point_to",
+        "description": "Open the right tab and briefly highlight something on it, so the visitor can find it.",
+        "parameters": {"type": "object", "properties": {"target": {"type": "string", "enum": SITE_TARGETS}},
+                       "required": ["target"], "additionalProperties": False},
+    },
+]
+
+
+def session_config(s: dict | None = None, context: str = "app") -> dict:
     s = s or settings()
+    context = context if context in CONTEXTS else "app"
     return {
         "type": "realtime",
         "model": s["model"],
-        "instructions": instructions(),
+        "instructions": instructions(context),
         "output_modalities": ["audio"],  # the spoken answer also arrives as a transcript, shown as text
         "audio": {
             "input": {
@@ -143,7 +186,7 @@ def session_config(s: dict | None = None) -> dict:
             },
             "output": {"voice": s["voice"]},
         },
-        "tools": TOOLS,
+        "tools": SITE_TOOLS if context == "website" else TOOLS,
         "tool_choice": "auto",
         "max_output_tokens": 1024,
     }
@@ -176,7 +219,7 @@ class RateLimiter:
 LIMITER = RateLimiter()
 
 
-def mint_client_secret(opener=urllib.request.urlopen) -> dict:
+def mint_client_secret(opener=urllib.request.urlopen, context: str = "app") -> dict:
     """Ask OpenAI for an ephemeral client secret bound to our session config.
 
     Returns only what the browser needs. The permanent key never leaves this function.
@@ -187,7 +230,7 @@ def mint_client_secret(opener=urllib.request.urlopen) -> dict:
                               "and restart the server.")
     body = json.dumps({
         "expires_after": {"anchor": "created_at", "seconds": SECRET_TTL_SECONDS},
-        "session": session_config(s),
+        "session": session_config(s, context),
     }).encode("utf-8")
     req = urllib.request.Request(CLIENT_SECRETS_URL, data=body, method="POST", headers={
         "Authorization": f"Bearer {s['api_key']}",

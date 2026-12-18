@@ -416,7 +416,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not voice.LIMITER.allow(self.client_address[0]):
                         raise ApiError(429, "Too many voice sessions started. Please wait a minute.")
                     try:
-                        return self.send_json(200, voice.mint_client_secret())
+                        ctx = self.body().get("context", "app")
+                        return self.send_json(200, voice.mint_client_secret(context=ctx if ctx in voice.CONTEXTS else "app"))
                     except voice.VoiceError as e:
                         raise ApiError(e.status, e.message)
                 if method == "POST" and path == "/api/ack":

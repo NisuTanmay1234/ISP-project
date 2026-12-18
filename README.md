@@ -32,6 +32,12 @@ open -e .env              # Mac: put your key after OPENAI_API_KEY=, save
 python3 server.py         # the start-up lines should say "Voice  on (gpt-realtime-2.1)"
 ```
 
+PaisaBodyguard is also on the **booth website** (http://localhost:8000/booth/), as a floating card in the corner.
+There it acts as a tour guide: it explains the project, reads the measured results and limits from
+the page, and opens tabs to show things. It only appears when the site is served by `server.py` and
+the key is set; on a static host like GitHub Pages it is left out, because there is no server to
+keep the key safe.
+
 Open http://localhost:8000, tap **Talk** at the bottom, read the notice, then tap **Start with
 microphone** and allow the microphone. The key stays on the server; the browser only gets a
 10-minute session key. Design: [docs/adr/011](docs/adr/011-voice-assistant-openai-realtime.md).

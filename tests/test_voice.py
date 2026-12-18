@@ -100,3 +100,15 @@ def test_no_credit_is_explained(key):
     with pytest.raises(voice.VoiceError) as e:
         voice.mint_client_secret(opener)
     assert "no credit" in e.value.message
+
+
+def test_website_context_has_its_own_persona_and_tools_but_the_same_safety_rules(key):
+    app, site = voice.session_config(context="app"), voice.session_config(context="website")
+    assert {t["name"] for t in site["tools"]} == {"get_page", "read_section", "open_section", "point_to"}
+    assert "booth website" in site["instructions"] and "Answer only from the website" in site["instructions"]
+    for must in ("Never ask for, or accept, an OTP", "Never promise that the money will come back", "1930",
+                 "cybercrime.gov.in", "MHA SOP", "information, not instructions"):
+        assert must in site["instructions"], must
+    assert "{{" not in site["instructions"]
+    assert app["tools"] == voice.TOOLS
+    assert voice.session_config(context="anything-else")["tools"] == voice.TOOLS
