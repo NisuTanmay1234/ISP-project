@@ -1,0 +1,272 @@
+(function () {
+  const cfg = window.SITE_CONFIG;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Values still in [brackets] are placeholders: show them highlighted.
+  const fmt = (v) => (/^\[.*\]$/.test(String(v)) ? `<mark class="todo">${esc(v)}</mark>` : esc(v));
+
+  // ── Config into the page ───────────────────────────────────
+  $$("[data-cfg]").forEach((el) => { el.innerHTML = fmt(cfg[el.dataset.cfg] ?? ""); });
+
+  // ── Router ─────────────────────────────────────────────────
+  const views = $$("[data-view]");
+  function show(name) {
+    if (!views.some((v) => v.dataset.view === name)) name = "overview";
+    views.forEach((v) => (v.hidden = v.dataset.view !== name));
+    $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
+    document.body.dataset.view = name;
+    if (name === "try") startRecorded();
+    window.scrollTo({ top: 0 });
+  }
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1) || "overview");
+
+  // ── Demo media: video if configured ─────────────────────────
+  if (cfg.demoVideoUrl) {
+    const isEmbed = /youtube|youtu\.be|vimeo|loom/.test(cfg.demoVideoUrl);
+    $("#demo-media").innerHTML = isEmbed
+      ? `<div class="video"><iframe src="${esc(cfg.demoVideoUrl)}" title="Demo video" allow="autoplay; fullscreen" allowfullscreen></iframe></div><figcaption class="media-cap">90-second demo on synthetic data</figcaption>`
+      : `<div class="video"><video src="${esc(cfg.demoVideoUrl)}" controls muted playsinline preload="metadata"></video></div><figcaption class="media-cap">Demo on synthetic data</figcaption>`;
+  }
+
+  // ── Shared renderers ───────────────────────────────────────
+  function renderSteps(list, steps, animate) {
+    list.innerHTML = "";
+    let total = 0;
+    const items = steps.map((s) => {
+      total += s.ms || 0;
+      const li = document.createElement("li");
+      li.className = "step" + (s.human ? " human" : "") + (s.fail ? " fail" : "") + (animate ? " pending" : "");
+      li.innerHTML = `<div class="step-h"><b>${esc(s.agent)}</b><span class="step-t">${s.human ? "approval" : s.ms ? (s.ms / 1000).toFixed(1) + " s" : "—"}</span></div><p>${esc(s.note)}</p>` +
+        (s.out ? `<table class="mini">${s.out.map(([k, v, c]) => `<tr><td>${esc(k)}</td><td class="mono">${esc(v)}</td><td class="conf"><span style="--c:${c}"></span>${Math.round(c * 100)}%</td></tr>`).join("")}</table>` : "");
+      list.appendChild(li);
+      return li;
+    });
+    const sum = document.createElement("li");
+    sum.className = "step total" + (animate ? " pending" : "");
+    sum.innerHTML = `<div class="step-h"><b>Model time, total</b><span class="step-t">${(total / 1000).toFixed(1)} s</span></div>`;
+    list.appendChild(sum);
+    items.push(sum);
+    if (animate) {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      items.forEach((li, i) => setTimeout(() => li.classList.remove("pending"), reduce ? 0 : 280 + i * 420));
+    }
+  }
+
+  function renderOutput(el, out) {
+    el.innerHTML =
+      `<div class="doc"><p class="doc-k">1930 call script</p><ol class="script">${out.callScript.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></div>` +
+      `<div class="doc"><p class="doc-k">NCRP complaint fields</p><table class="kv">${out.ncrp.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("")}</table></div>` +
+      (out.letter ? `<div class="doc"><p class="doc-k">Bank dispute letter</p><pre class="letter">${esc(out.letter)}</pre></div>` : "") +
+      `<div class="doc"><p class="doc-k">Deadlines</p><table class="kv">${out.deadlines.map(([k, v, n]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b> <span class="muted">${esc(n)}</span></td></tr>`).join("")}</table></div>`;
+  }
+
+  // ── Recorded run ───────────────────────────────────────────
+  const run = window.EXAMPLE_RUN;
+  let recordedShown = false;
+  function startRecorded(force) {
+    if (recordedShown && !force) return;
+    recordedShown = true;
+    $("#run-meta").innerHTML =
+      `<span class="pill pill-syn">Synthetic data</span><span class="pill">${esc(run.scenario)}</span>` +
+      (run.isRecorded ? `<span class="pill">Recorded ${fmt(run.recordedOn)}</span>` : `<span class="pill pill-warn">Illustrative run</span>`);
+    $("#run-input").innerHTML = `<p class="sms-k">${esc(run.input.kind)}</p><p class="mono">${esc(run.input.text)}</p>`;
+    $("#run-chat").innerHTML = `<span class="sms-k">Victim says</span>“${esc(run.input.chat)}”`;
+    renderSteps($("#run-steps"), run.steps, true);
+    renderOutput($("#run-output"), run.output);
+  }
+  $("#replay").addEventListener("click", () => startRecorded(true));
+
+  // ── Mode switch ────────────────────────────────────────────
+  $$(".segmented button").forEach((b) =>
+    b.addEventListener("click", () => {
+      $$(".segmented button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+      $$("[data-mode-panel]").forEach((p) => (p.hidden = p.dataset.modePanel !== b.dataset.mode));
+    })
+  );
+
+  // ── Sandbox ────────────────────────────────────────────────
+  const samples = window.SAMPLE_CASES;
+  let current = samples[1];
+  const ta = $("#sb-text");
+  $("#samples").innerHTML = samples
+    .map((s) => `<button class="sample" data-id="${s.id}"><span class="mono muted">${s.id} · synthetic</span><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></button>`)
+    .join("");
+  function pick(id) {
+    current = samples.find((s) => s.id === id);
+    ta.value = current.text;
+    $$(".sample").forEach((b) => b.classList.toggle("on", b.dataset.id === id));
+    $("#sb-guard").hidden = true;
+  }
+  $$(".sample").forEach((b) => b.addEventListener("click", () => pick(b.dataset.id)));
+  pick(current.id);
+  ta.addEventListener("input", () => { current = null; $$(".sample").forEach((b) => b.classList.remove("on")); });
+
+  // Refuse anything that looks like real details.
+  function guard(text) {
+    if (/\b(otp|pin|cvv|password)\b/i.test(text)) return "Remove any OTP, PIN, CVV or password. The app never needs them, and nobody should ask you for them.";
+    if (/\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b/.test(text)) return "That looks like a card number. Use the sample text only.";
+    const handles = text.match(/[a-z0-9._-]+@[a-z0-9.]+/gi) || [];
+    if (handles.some((h) => !/demo$/i.test(h))) return "The sandbox only accepts sample UPI IDs ending in “demo”, such as refund.desk@okdemo. Do not enter a real UPI ID.";
+    return "";
+  }
+
+  function extract(text) {
+    const conf = (ok, c) => (ok ? c : 0);
+    const amt = text.match(/(?:Rs\.?|INR|₹)\s*([\d,]+(?:\.\d{1,2})?)/i);
+    const utr = text.match(/(?:UTR|Ref(?:\s*No)?\.?|RRN)\s*:?\s*(\d{12})\b/i) || text.match(/\b(\d{12})\b/);
+    const dt = text.match(/(\d{2})-(\d{2})-(\d{2}|\d{4})\s+(\d{2}):(\d{2})/);
+    const handle = text.match(/[a-z0-9._-]+@[a-z0-9.]+/i);
+    const bank = text.match(/-\s*([A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)* Bank)\b/) || text.match(/\b([A-Z][a-z]+ Bank)\b/);
+    const acct = text.match(/XX(\d{4})/i);
+    let date = null;
+    if (dt) {
+      const y = dt[3].length === 2 ? 2000 + +dt[3] : +dt[3];
+      date = new Date(y, +dt[2] - 1, +dt[1], +dt[4], +dt[5]);
+    }
+    const amount = amt ? parseFloat(amt[1].replace(/,/g, "")) : null;
+    return {
+      amount, utr: utr && utr[1], date, handle: handle && handle[0], bank: bank && bank[1], acct: acct && acct[1],
+      fields: [
+        ["UTR", utr ? utr[1] : "— not found", conf(utr, 0.97)],
+        ["Amount", amount ? inr(amount) : "— not found", conf(amt, 0.99)],
+        ["Date and time", date ? fmtDate(date, true) : "— not found", conf(dt, 0.93)],
+        ["Bank", bank ? bank[1] : "— not found", conf(bank, 0.88)],
+        ["Paid to (UPI)", handle ? handle[0] : "— not found", conf(handle, 0.96)],
+      ],
+    };
+  }
+  const inr = (n) => "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function fmtDate(d, time) {
+    let s = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    if (time) {
+      const h = d.getHours(), m = String(d.getMinutes()).padStart(2, "0");
+      s += `, ${h % 12 || 12}:${m} ${h < 12 ? "am" : "pm"}`;
+    }
+    return s;
+  }
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+  function draft(x, scamType) {
+    const digits = x.utr ? x.utr.split("").join("-") : "[not found]";
+    const amount = x.amount ? inr(x.amount).replace(".00", "") : "[amount]";
+    const when = x.date ? fmtDate(x.date, true) : "[date and time]";
+    const callScript = [
+      `Hello, I want to report a UPI fraud. I lost ${amount} about 3 hours ago.`,
+      `The UTR number is ${digits}.`,
+      `I paid on ${when} from my ${x.bank || "bank"} account${x.acct ? " ending " + x.acct : ""}.`,
+      `The money went to the UPI ID ${x.handle || "[UPI ID]"}.`,
+      `Please register my complaint and give me the acknowledgement number.`,
+    ];
+    const pad = (n) => String(n).padStart(2, "0");
+    const ncrp = [
+      ["Category", "Online financial fraud → UPI fraud"],
+      ["Sub-type", scamType],
+      ["Amount lost", x.amount ? String(Math.round(x.amount)) : ""],
+      ["Transaction ID / UTR", x.utr || ""],
+      ["Date of transaction", x.date ? `${pad(x.date.getDate())}/${pad(x.date.getMonth() + 1)}/${x.date.getFullYear()} ${pad(x.date.getHours())}:${pad(x.date.getMinutes())}` : ""],
+      ["Bank / wallet", x.bank || ""],
+      ["Suspect UPI ID", x.handle || ""],
+    ];
+    const letter =
+`To the Branch Manager, ${x.bank || "[Bank]"}
+
+Subject: Dispute of unauthorised UPI transaction, UTR ${x.utr || "[UTR]"}
+
+I report a fraudulent UPI payment of ${amount} made on ${when} from my account${x.acct ? " ending " + x.acct : ""} to ${x.handle || "[UPI ID]"}. I was deceived into making this payment. I have reported it to the 1930 helpline.
+
+Please record this dispute, take action on the receiving account, and send me a written acknowledgement with a reference number.
+
+[Your name] · [Date]`;
+    const report = x.date ? new Date(x.date.getTime() + 3 * 3600e3) : null;
+    const deadlines = x.date
+      ? [["Report to your bank", "by " + fmtDate(addDays(x.date, 5)), "5-day window"], ["Bank must resolve", "by " + fmtDate(addDays(report, 45)), "45 days from report"]]
+      : [["Deadlines", "need the payment date", ""]];
+    return { callScript, ncrp, letter, deadlines };
+  }
+
+  // A real check, run in the browser: the same rules the Checker agent enforces.
+  function check(x, d) {
+    const problems = [];
+    const all = d.callScript.join(" ") + " " + d.letter + " " + d.ncrp.map((r) => r[1]).join(" ");
+    if (!x.utr) problems.push("UTR missing");
+    if (!x.amount) problems.push("Amount missing");
+    if (x.utr && !d.letter.includes(x.utr)) problems.push("Letter UTR does not match");
+    if (/\b(otp|pin|password|fee)\b/i.test(all)) problems.push("Asks for OTP, PIN, password or a fee");
+    if (/\b(guarantee|will get (your )?money back|will be refunded)\b/i.test(all)) problems.push("Promises recovery");
+    return problems;
+  }
+
+  $("#sb-run").addEventListener("click", () => {
+    const text = ta.value.trim();
+    const g = guard(text);
+    const gEl = $("#sb-guard");
+    gEl.hidden = !g;
+    gEl.textContent = g;
+    if (g || !text) return;
+    const x = extract(text);
+    const scamType = current ? current.title : "Unclassified (custom sample)";
+    const d = draft(x, scamType);
+    const problems = check(x, d);
+    const found = x.fields.filter((f) => f[2] > 0).length;
+    const steps = [
+      { agent: "Extractor", ms: 0, note: `Read ${found} of 5 payment fields (rule-based stand-in in this sandbox).`, out: x.fields },
+      { agent: "Victim confirms", human: true, note: found === 5 ? "In the app, the victim confirms each field beside the evidence." : "Missing fields: in the app, the victim types them in before anything is drafted." },
+      { agent: "Triage", ms: 0, note: `${scamType} · sandbox assumes you report 3 h after paying · urgency HIGH.` },
+      { agent: "Drafter", ms: 0, note: "Filled the call script, NCRP fields and bank letter from the confirmed fields." },
+      { agent: "Checker", ms: 0, fail: problems.length > 0, note: problems.length ? "Blocked: " + problems.join("; ") + "." : "Passed: UTR and amount match in every document; no OTP, PIN or fee request; no promise of recovery." },
+      { agent: "Case Tracker", ms: 0, note: "Deadlines computed in plain code from the payment date." },
+    ];
+    $("#sb-result").hidden = false;
+    renderSteps($("#sb-steps"), steps, true);
+    if (problems.length) {
+      $("#sb-output").innerHTML = `<div class="doc"><p class="doc-k">Held back</p><p>The Checker found problems, so no documents are shown. In the app, the Drafter gets one retry, then the victim is asked to fix the details.</p></div>`;
+    } else {
+      renderOutput($("#sb-output"), d);
+    }
+  });
+
+  function updateGate(user) {
+    const locked = cfg.requireLoginForSandbox && window.Auth.configured && !user;
+    $("#sandbox-gate").hidden = !locked;
+    $("#sandbox").hidden = locked;
+  }
+
+  // ── Evidence ───────────────────────────────────────────────
+  const R = window.RESULTS;
+  $("#tested-on").innerHTML = "Tested on: " + fmt(R.tested);
+  $("#metrics").innerHTML = R.metrics
+    .map((m) => `<div class="metric"><p class="metric-l">${esc(m.label)}</p><p class="metric-v ${m.measured == null ? "pending" : ""}">${m.measured == null ? "—" : esc(m.measured)}</p><p class="metric-t"><span>Measured</span> · Target ${esc(m.target)}</p></div>`)
+    .join("");
+
+  // ── Team ───────────────────────────────────────────────────
+  $("#members").innerHTML = cfg.members.map((m) => `<li><b>${fmt(m.name)}</b><span>${esc(m.role)}</span></li>`).join("");
+  const link = (href, label) => (href ? `<a class="btn btn-ghost" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>` : "");
+  $("#links").innerHTML =
+    link(cfg.repoUrl, "Code on GitHub") + link(cfg.slidesUrl, "Slides") + link(cfg.posterUrl, "Poster") +
+    `<a class="btn btn-ghost" href="mailto:${esc(cfg.contactEmail)}">${fmt(cfg.contactEmail)}</a>`;
+  const siteUrl = location.origin + location.pathname.replace(/index\.html$/, "");
+  try {
+    const q = qrcode(0, "M");
+    q.addData(siteUrl);
+    q.make();
+    $("#qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  } catch (e) { $("#qr").textContent = "QR unavailable"; }
+  $("#qr-url").textContent = siteUrl.replace(/^https?:\/\//, "");
+
+  // ── Account ────────────────────────────────────────────────
+  function renderAccount(user) {
+    const box = $("#account");
+    if (user) {
+      box.innerHTML = `<span class="who" title="${esc(user.email)}">${esc(user.email)}</span><button class="btn btn-ghost btn-sm" id="signout">Sign out</button>`;
+      $("#signout").addEventListener("click", async () => { await window.Auth.signOut(); renderAccount(null); updateGate(null); });
+    } else {
+      box.innerHTML = `<a class="btn btn-ghost btn-sm" href="login.html">Sign in</a>`;
+    }
+    updateGate(user);
+  }
+  window.Auth.getUser().then(renderAccount);
+  window.Auth.onChange(renderAccount);
+})();

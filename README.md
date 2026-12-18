@@ -1,4 +1,7 @@
 # ISP-project
+
+**Booth website:** see [`site/`](site/README.md).
+
 Golden Hour Assistant: build plan
 
 Dec 16, 2026 · @NisTanmay

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · Golden Hour Assistant</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="login-page">
+  <div class="grain" aria-hidden="true"></div>
+  <canvas id="scene" class="scene scene-login" aria-hidden="true"></canvas>
+
+  <main class="login-wrap">
+    <a class="brand" href="index.html">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 3 A13 13 0 0 1 22.5 4.74" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"/><path d="M16 16 L16 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>Golden Hour Assistant</span>
+    </a>
+
+    <div class="login-card">
+      <div class="segmented" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="signin">Sign in</button>
+        <button role="tab" aria-selected="false" data-tab="signup">Create account</button>
+      </div>
+
+      <h1 class="h3" id="login-title">Welcome back</h1>
+      <p class="muted" id="login-sub">Sign in to use the live sandbox.</p>
+
+      <div class="notice" id="not-configured" hidden>
+        <b>Sign-in is not set up yet.</b> Add your Supabase project URL and anon key to <code>js/config.js</code>.
+      </div>
+
+      <form id="form" novalidate>
+        <label class="field-label" for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required />
+        <div id="pw-wrap">
+          <label class="field-label" for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" minlength="6" required />
+        </div>
+        <p class="form-msg" id="msg" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary btn-block" id="submit" type="submit">Sign in</button>
+      </form>
+
+      <button class="link-btn" id="magic">Forgot your password? Email me a sign-in link</button>
+
+      <p class="fine">Use any email; we store only your email address for sign-in. Never enter bank details here.</p>
+    </div>
+    <a class="back" href="index.html">← Back to the site</a>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+  (function () {
+    const $ = (s) => document.querySelector(s);
+    const params = new URLSearchParams(location.search);
+    const next = "index.html" + (params.get("next") || "");
+    let mode = "signin";
+
+    const msg = (text, kind) => { const m = $("#msg"); m.textContent = text || ""; m.className = "form-msg " + (kind || ""); };
+
+    if (!Auth.configured) {
+      $("#not-configured").hidden = false;
+      $("#submit").disabled = true;
+    }
+
+    Auth.getUser().then((u) => { if (u) location.replace(next); });
+    Auth.onChange((u) => { if (u) location.replace(next); });
+
+    function setMode(m) {
+      mode = m;
+      document.querySelectorAll(".segmented button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === m)));
+      $("#login-title").textContent = m === "signin" ? "Welcome back" : "Create an account";
+      $("#login-sub").textContent = m === "signin" ? "Sign in to use the live sandbox." : "It takes ten seconds. We only keep your email for sign-in.";
+      $("#submit").textContent = m === "signin" ? "Sign in" : "Create account";
+      $("#password").autocomplete = m === "signin" ? "current-password" : "new-password";
+      msg("");
+    }
+    document.querySelectorAll(".segmented button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.tab)));
+
+    $("#form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!Auth.configured) return;
+      const email = $("#email").value.trim(), password = $("#password").value;
+      if (!email || password.length < 6) return msg("Enter your email and a password of at least 6 characters.", "err");
+      $("#submit").disabled = true;
+      msg(mode === "signin" ? "Signing in…" : "Creating your account…");
+      try {
+        if (mode === "signin") {
+          const { error } = await Auth.client.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+        } else {
+          const redirect = new URL(next, location.href).href;
+          const { data, error } = await Auth.client.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
+          if (error) throw error;
+          if (!data.session) msg("Check your inbox to confirm your email, then sign in.", "ok");
+        }
+      } catch (err) {
+        msg(err.message || "Something went wrong. Try again.", "err");
+      } finally {
+        $("#submit").disabled = false;
+      }
+    });
+
+    $("#magic").addEventListener("click", async () => {
+      if (!Auth.configured) return;
+      const email = $("#email").value.trim();
+      if (!email) return msg("Enter your email first.", "err");
+      const { error } = await Auth.client.auth.signInWithOtp({ email, options: { emailRedirectTo: new URL(next, location.href).href } });
+      msg(error ? error.message : "Sign-in link sent. Open it on this device.", error ? "err" : "ok");
+    });
+
+  })();
+  </script>
+  <script type="module">
+    import { mountScene } from "./js/scene.bundle.js";
+    mountScene(document.getElementById("scene"));
+  </script>
+</body>
+</html>
