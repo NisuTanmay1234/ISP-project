@@ -48,5 +48,9 @@ class CaseFile(BaseModel):
     ack_number: str | None = None
     reported_at: datetime | None = None
     deadlines: dict[str, date] = {}
-    status: str = "draft"  # shortcut: free text, make it a Literal once tracker.py fixes the states
+    status: Literal["draft", "reported", "bank_reported", "escalation", "closed"] = "draft"
     history: list[str] = []
+    # Added for the case screen (step 7). Name/phone are optional and only used in the drafts.
+    bank_reported_on: date | None = None
+    bank_reference: str | None = None
+    victim: dict[str, str] = {}

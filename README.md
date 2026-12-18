@@ -4,7 +4,45 @@ Helps a UPI fraud victim act in the first hour after a scam: upload a payment sc
 
 Design: [docs/DESIGN.md](docs/DESIGN.md) · Rules for contributors and Claude Code: [CLAUDE.md](CLAUDE.md)
 
-## Setup
+## Quick start (Mac, Linux or Windows)
+
+Needs Python 3.11 or newer. No API key is needed for the demo.
+
+```bash
+git clone https://github.com/NisuTanmay1234/ISP-project.git
+cd ISP-project
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install pydantic pytest
+python3 server.py
+```
+
+Then open **http://localhost:8000**. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
+
+### The seven steps
+
+The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`:
+
+| Step | Screen | You can't continue until… |
+|---|---|---|
+| 1 | Call 1930 now | you tick “I have called 1930” |
+| 2 | What happened? | you pick the scam type, when the money left and whether you were forced to pay |
+| 3 | Add your proof | you upload a screenshot, paste the bank SMS, try a sample, or tap “Type instead” |
+| 4 | Is this right? | every yellow or red field is confirmed or fixed and passes the checks (12-digit UTR, date not after today) |
+| 5 | Read this on the call | you enter a valid 14-digit acknowledgement number (starts with 3 or 2) |
+| 6 | Your documents | you open both documents and tick “I have read both and they are correct” |
+| 7 | Your case | the case is saved with its ID, deadlines, next check and letters |
+
+The browser keeps the Continue button disabled until a step is complete, and the server checks every
+step again (`agents/validation.py`), so no step can be skipped. You can go back to any step you have
+reached; if you change an answer, the later steps must be confirmed again. The headset **Help** button
+on every screen lists 1930, cybercrime.gov.in, 112 and the RBI complaint portal. The app never calls
+anyone, files anything or asks for an OTP, PIN or fee.
+
+Demo clock: “today” is 6 Jan 2027, so the sample cases fall under the 2027 rules. Run
+`GHA_REAL_CLOCK=1 python3 server.py` to use the real time in India.
+
+## Full setup (for building the AI agents)
 
 Needs Python 3.11 or 3.12 and an Anthropic API key.
 
@@ -22,7 +60,8 @@ Never commit `.env`. If a key leaks, delete it in the Anthropic Console at once.
 ## Run
 
 ```bash
-streamlit run app.py
+python3 server.py      # the seven-step web app, http://localhost:8000
+streamlit run app.py   # the earlier Streamlit prototype
 pytest
 ```
 

@@ -5,6 +5,7 @@
 
 import json
 import re
+import secrets
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -93,4 +94,34 @@ def load_case(case_id: str) -> CaseFile | None:
 
 
 def new_case_id(now: datetime) -> str:
-    return "GH-" + now.strftime("%Y%m%d-%H%M%S")
+    """Short, hard-to-guess ID the victim notes down. The random part keeps demo-clock cases apart."""
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "GH-" + now.strftime("%m%d") + "-" + "".join(secrets.choice(alphabet) for _ in range(4))
+
+
+def delete_case(case_id: str) -> bool:
+    path = CASES_DIR / f"{re.sub(r'[^A-Za-z0-9-]', '', case_id)}.json"
+    if path.exists():
+        path.unlink()
+        return True
+    return False
+
+
+def next_check(today: date) -> date:
+    """When the app next asks the victim for news: two days on."""
+    return today + timedelta(days=2)
+
+
+def escalation_from(bank_reported: date) -> date:
+    """No reply from the bank after 30 days: the victim may go to the RBI Ombudsman."""
+    days = load_rules()["ombudsman_after_30_days"]["value"]["days"]
+    return bank_reported + timedelta(days=days)
+
+
+def tone_for(days: int) -> str:
+    """Status colour: red = act now, yellow = coming up, green = on track."""
+    if days <= 1:
+        return "urgent"
+    if days <= 7:
+        return "check"
+    return "done"

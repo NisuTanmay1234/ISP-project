@@ -41,15 +41,30 @@ def parse_amount(text: str) -> int:
     return round(float(cleaned))
 
 
+def fmt_inr(amount: int) -> str:
+    """Indian digit grouping: 120000 -> 1,20,000."""
+    s = str(int(amount))
+    if len(s) <= 3:
+        return s
+    head, tail = s[:-3], s[-3:]
+    groups = []
+    while len(head) > 2:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        groups.insert(0, head)
+    return ",".join(groups + [tail])
+
+
 def check_draft_text(text: str, amount_inr: int, utr: str) -> list[str]:
     """Fail a draft that lost the facts or says something unsafe."""
     problems = []
-    if f"{amount_inr:,}" not in text and str(amount_inr) not in text:
+    if not any(a in text for a in (f"{amount_inr:,}", fmt_inr(amount_inr), str(amount_inr))):
         problems.append("The draft does not state the confirmed amount.")
     if utr and utr not in text and utr not in "".join(text.split()):
         problems.append("The draft does not state the confirmed UTR.")
     for line in text.splitlines():
-        if "never" in line.lower():  # safety reminders like "never share your OTP" are fine
+        if "never" in line.lower() or "कभी" in line:  # "never share your OTP" reminders are fine
             continue
         for pattern, label in UNSAFE_PATTERNS:
             if re.search(pattern, line, flags=re.I):

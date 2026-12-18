@@ -54,6 +54,15 @@
       "source": "MHA SOP, 2 January 2026",
       "effective_date": "2026-01-02",
       "verified": false
+    },
+    {
+      "id": "ombudsman_after_30_days",
+      "applies_to_txn_dates": {},
+      "text": "If the bank does not reply within 30 days, or the reply is not satisfactory, complain to the RBI Ombudsman at cms.rbi.org.in.",
+      "value": {"days": 30},
+      "source": "RBI Integrated Ombudsman Scheme, 2021",
+      "effective_date": "2021-11-12",
+      "verified": false
     }
   ]
 }

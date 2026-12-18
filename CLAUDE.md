@@ -14,14 +14,18 @@ ISP-project/
 ├── README.md              # what it is, how to run it
 ├── requirements.txt
 ├── .env.example           # ANTHROPIC_API_KEY= (real .env is git-ignored)
-├── app.py                 # Streamlit app: the case flow screen by screen
+├── server.py              # local web server + JSON API for the seven-step flow (stdlib + pydantic)
+├── web/                   # the web app: index.html, styles.css, app.js (follows docs/wireframes)
+├── app.py                 # earlier Streamlit prototype of the case flow
 ├── agents/
 │   ├── models.py          # Pydantic contracts shared by all agents
 │   ├── extractor.py
 │   ├── triage.py
 │   ├── drafter.py
 │   ├── checker.py
-│   └── tracker.py         # no AI for dates
+│   ├── tracker.py         # no AI for dates
+│   ├── validation.py      # step gates, checked in the browser and again on the server
+│   └── demo.py            # code stand-ins for the AI agents until they are built
 ├── prompts/               # one .md system prompt per AI agent
 ├── rules/rulebook.json    # dated rules with sources
 ├── scenarios/             # generate.py + synthetic cases: images, SMS, expected.json
@@ -41,6 +45,7 @@ ISP-project/
 - `tracker.py` uses no AI for dates.
 - Rules come from `rules/rulebook.json`, never from memory.
 - The app never files, calls, freezes money, asks for OTP/PIN/fees, or promises recovery.
+- No step can be skipped: every gate in `agents/validation.py` is enforced by the server, not only the UI.
 
 ## Working here
 
