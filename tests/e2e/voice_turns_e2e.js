@@ -77,6 +77,14 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   await p.evaluate(() => { window.__plan.push({ silence: true }); const u = window.__utter[window.__utter.length - 1]; u.onend && u.onend(); });
   await p.waitForFunction(() => window.__utter.some((u) => /Take your time/.test(u.text)), null, { timeout: 5000 }).then(() => ok(true, "silence gets one gentle nudge"), () => ok(false, "silence gets one gentle nudge"));
 
+  // the person can choose another voice; it is remembered and used from then on
+  await p.waitForSelector('[data-in="voice"]');
+  const opts = await p.$$eval('[data-in="voice"] option', (os) => os.map((o) => o.value));
+  ok(opts[0] === "Google English (India)" && opts.includes("Rishi") && !opts.includes("Lekha"), "the voice list shows this language's voices, best first");
+  await p.focus('[data-in="voice"]'); await p.keyboard.press("ArrowDown"); // chosen like a person would (a scripted choice is ignored)
+  await p.waitForFunction(() => window.__utter.some((u) => /this is how I'll sound/.test(u.text) && u.voice && u.voice.name === "Rishi"));
+  ok(await p.evaluate(() => localStorage.getItem("gha-voice-en")) === "Rishi", "the chosen voice is previewed and remembered");
+
   ok(errors.length === 0, `no page errors ${errors.join("; ")}`);
   await b.close();
   console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");

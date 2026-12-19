@@ -133,7 +133,7 @@ const clean = async (p, label) => {
   // 2 · unauthorised bank debit (net banking)
   p = await open(b);
   let r = await say(p, "Money was debited from my HDFC account by net banking without my permission, I never made this payment. 48,000 rupees this morning at 9 am");
-  ok(/Unauthorised debit/.test(r), "2: classified as an unauthorised debit");
+  ok(/a payment you didn't make/.test(r), "2: classified as an unauthorised debit");
   ok(/calling 1930 now/.test(r), "2: urgent advice comes straight away");
   r = await converse(p, "skip", { name: "Priya" });
   ok(/Block your card, UPI and net banking/.test(r) || /bank's fraud line/.test(r), "2: guidance to block access");

@@ -511,6 +511,7 @@ function view1() {
       <div class="vmeter" id="vmeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <p class="vhint" aria-live="polite">${esc(hint)}</p>
       ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">Stop speaking</button>` : ""}
+      ${voiceSelect()}
     </div>`;
   const textCtl = `<div class="composer">
       <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${busy}>${esc(I.draft || "")}</textarea>
@@ -639,19 +640,37 @@ function unconfirm() { S.start.details_confirmed = false; touched(1); }
 
 /* ---------- the assistant's voice: the best voice on this device, a sentence at a time ---------- */
 let voicePick = {}, sayGen = 0;
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { voicePick = {}; };
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { voicePick = {}; if (S && S.step === 1 && S.intake.mode === "voice" && vstate === "idle") render(); };
+const VOICE_KEY = "gha-voice-";
+function voicesFor(lang) {
+  const all = window.speechSynthesis && speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+  return all.filter((v) => (lang === "hi" ? /^hi/i : /^en/i).test(v.lang));
+}
+/** How natural a voice sounds, from its name and language (higher is better). Free voices only. */
+function voiceScore(v, lang) {
+  const n = v.name, local = lang === "hi" ? /^hi/i.test(v.lang) : /^en[-_]IN/i.test(v.lang);
+  let q = /natural|neural|online/i.test(n) ? 50 : /premium/i.test(n) ? 45 : /enhanced/i.test(n) ? 40 : /google/i.test(n) ? 35
+    : /siri/i.test(n) ? 30 : 0;
+  if (!q && /^(rishi|veena|lekha|isha|sangeeta|kalpana|hemant|ravi|heera)$/i.test(n.replace(/\s*\(.*\)$/, ""))) q = 12; // basic Indian voices
+  if (!q && /^(samantha|daniel|karen|moira|tessa|serena|alex)$/i.test(n.replace(/\s*\(.*\)$/, ""))) q = 15; // clear basic English voices
+  return q + (local ? 8 : 0) + (/female|neerja|swara|lekha|veena|isha|samantha|ava|zoe/i.test(n) ? 1 : 0);
+}
 function pickVoice(lang) {
   if (lang in voicePick) return voicePick[lang];
-  const all = window.speechSynthesis && speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
-  if (!all.length) return null;
-  const pool = all.filter((v) => (lang === "hi" ? /^hi/i : /^en[-_]IN/i).test(v.lang));
-  const any = pool.length ? pool : lang === "hi" ? [] : all.filter((v) => /^en/i.test(v.lang));
-  // Free voices that sound most natural first: Edge "Natural", Google, then Apple's premium/enhanced ones.
-  const prefs = lang === "hi" ? [/natural/i, /google/i, /premium|enhanced/i, /swara|madhur|lekha|kalpana|hemant/i]
-    : [/natural/i, /neerja|prabhat/i, /google/i, /premium|enhanced/i, /rishi|veena|isha|sangeeta/i];
-  let best = null;
-  for (const re of prefs) { best = any.find((v) => re.test(v.name)); if (best) break; }
-  return (voicePick[lang] = best || any[0] || null);
+  const pool = voicesFor(lang);
+  if (!pool.length) return null;
+  let saved = ""; try { saved = localStorage.getItem(VOICE_KEY + lang) || ""; } catch (e) { /* private mode */ }
+  const chosen = saved && pool.find((v) => v.name === saved);
+  // A natural-sounding English voice beats a robotic Indian one; among good voices, an Indian one wins.
+  return (voicePick[lang] = chosen || pool.slice().sort((x, y) => voiceScore(y, lang) - voiceScore(x, lang))[0]);
+}
+function voiceSelect() {
+  const pool = voicesFor(S.lang);
+  if (pool.length < 2) return "";
+  const cur = pickVoice(S.lang);
+  const opts = pool.slice().sort((x, y) => voiceScore(y, S.lang) - voiceScore(x, S.lang))
+    .map((v) => `<option value="${esc(v.name)}" ${cur && cur.name === v.name ? "selected" : ""}>${esc(v.name.replace(/^Microsoft /, ""))}</option>`).join("");
+  return `<label class="voice-pick"><span>Voice</span><select class="input" data-in="voice" aria-label="Choose the assistant's voice" data-no-tr>${opts}</select></label>`;
 }
 function sentences(text) {
   return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
@@ -665,7 +684,8 @@ function speak(text) {
     const u = new SpeechSynthesisUtterance(part);
     u.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
     if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = S.lang === "hi" ? 1.1 : 1.2; // the default sounds slow; this is closer to normal conversation
+    u.rate = (S.lang === "hi" ? 1.05 : 1.12) + (v && voiceScore(v, S.lang) < 30 ? 0.08 : 0); // natural pace; basic voices a little quicker
+    u.pitch = 1;
     if (i === 0) u.onstart = () => { if (gen !== sayGen) return; setV("speaking"); render(); startBargeIn(text); };
     if (i === parts.length - 1) u.onend = () => {
       if (gen !== sayGen || vstate !== "speaking") return;
@@ -1780,6 +1800,12 @@ function onInput(ev) {
   if (!key) return;
   if ((ev.type === "change") !== ON_CHANGE(el)) return; // handle each control once
   if (key === "chat") { S.intake.draft = el.value; return; }
+  if (key === "voice") {
+    try { localStorage.setItem(VOICE_KEY + S.lang, el.value); } catch (e) { /* private mode: this visit only */ }
+    delete voicePick[S.lang];
+    speak(S.lang === "hi" ? "नमस्ते, मैं इस आवाज़ में बात करूँगा।" : "Hello, this is how I'll sound.");
+    return;
+  }
   if (key === "intake" || key === "intake-date" || key === "intake-time") {
     const I = S.intake;
     if (key === "intake") I.edits[el.dataset.k] = el.value;

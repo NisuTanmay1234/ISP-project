@@ -497,3 +497,5 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
 .assistant[data-st="thinking"] .vmeter i { background: #9fb3d8; animation: blink 1.2s infinite; }
 @media (prefers-reduced-motion: reduce) { .assistant .mic-big, .assistant .vmeter i, .msg.live::after { animation: none !important; } }
 .lang-offer .btn { width: auto; flex: 0 0 auto; padding: 6px 14px; min-height: 0; }
+.voice-pick { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--text-2, #5b6b86); }
+.voice-pick select { width: auto; max-width: 220px; min-height: 0; padding: 4px 8px; font-size: .8rem; margin: 0; }

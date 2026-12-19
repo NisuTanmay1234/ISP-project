@@ -40,7 +40,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(await p.isVisible('a[href="tel:1930"]') && !(await p.$('#called')), "1930 is offered as information, never required");
   ok(await p.isDisabled('[data-act="intake-review"]'), "nothing to review before the first answer");
   await say("I got a fake KYC call and paid 48,500 rupees from my HDFC account by Google Pay");
-  ok(/Amount lost: ₹48,500/.test(await last()) && /When did the money leave/.test(await last()), "understands the story and asks when it happened");
+  ok(/₹48,500/.test(await last()) && /when did the money leave/i.test(await last()), "understands the story and asks when it happened");
   ok(/48,500/.test(await p.textContent(".noted")), "what was understood is shown above the chat");
   await say("my OTP is 445566");
   ok(/hidden that code/.test(await last()) && !/445566/.test(await p.textContent("#chat")), "hides the OTP and does not keep it");
@@ -51,7 +51,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   const n = await p.locator(".msg").count();
   await p.click("#mic");
   await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n);
-  ok(/5 Jan 2027, 11:05/.test(await last()), "a spoken answer is understood");
+  ok(/5 Jan at 11:05 AM/.test(await last()), "a spoken answer is understood");
   ok((await p.evaluate(() => window.__spoken.length)) > 0, "the reply to a spoken answer is read aloud");
   await say("633820147755");
   await say("no"); // where the money went: not known

@@ -117,7 +117,7 @@ def test_hindi():
     r = talk(["नकली पुलिस वाले ने धमकी दी", "आज सुबह 9 बजे", "15000 रुपये"], "hi")
     assert val(r, "amount") == 15000 and val(r, "datetime") == "2027-01-06T09:00"
     assert "कैसे" in r["reply"] and "UPI" in r["reply"]  # next question in Hindi: how did the money go
-    assert "ठीक है: 15,000 रुपये" in r["speech"]
+    assert "15,000 रुपये" in r["speech"] and "₹" not in r["speech"]
     assert talk(["नकली लिंक"], "hi")["fields"].get("datetime") is None  # "नकली" is not "कल"
 
 
@@ -173,3 +173,19 @@ def test_hi_is_never_taken_as_a_name_or_an_answer():
     r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "no", "no", "yes", "no", "Ravi", "thank you"])
     assert val(r, "name") == "Ravi" and "welcome" in r["reply"] and "Review my details" in r["reply"]
     assert talk(["refund link", "today 9 am", "500", "upi", "sbi", "no", "no", "yes"])["fields"]["coerced"]["value"] == "yes"
+
+
+def test_replies_flow_like_a_person_talking():
+    answers = ["I clicked a refund link and lost 25,000 rupees from SBI", "yesterday 3 pm", "upi", "no", "no", "no", "whatsapp", "Ravi Kumar"]
+    msgs, r, replies = [], intake.turn([], "en", NOW), []
+    for a in answers:
+        msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": a}]
+        r = intake.turn(msgs, "en", NOW)
+        replies.append(r["reply"])
+    assert not any("Noted:" in x or "Amount lost:" in x for x in replies)  # sentences, not label lists
+    assert "₹25,000, State Bank of India and a payment link" in replies[0]
+    openings = [x.split(" ")[0] for x in replies[:3]]
+    assert len(set(openings)) == 3  # the acknowledgement changes from turn to turn
+    assert "\n\n" not in replies[1]  # "Okay, 5 Jan at 3 PM. And how did the money go…" is one paragraph
+    assert replies[-1].startswith("Thank you, Ravi Kumar. That's everything") and replies[-1].count("Thank you") == 1
+    assert intake.spoken("sent to refund.help@ybl") == "sent to refund.help at ybl"

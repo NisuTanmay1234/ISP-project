@@ -45,8 +45,9 @@ def intake_turn(messages: list[dict], lang: str, now: datetime) -> dict:
     if r["done"] and last_agent not in (None, "more"):  # the conversation just finished: say what to do now
         g = guidance.advise(tri, lang, f.get("payment", ""))
         r["guidance"] = g.model_dump()
-        r["parts"].append([g.headline + ":\n" + "\n".join("• " + s for s in g.steps[:3]),
-                           g.headline + ". " + " ".join(g.steps[:3])])
+        head = "" if g.steps and g.steps[0].startswith(g.headline) else g.headline  # no "Report it today: • Report it today: …"
+        r["parts"].append([(head + ":\n" if head else "") + "\n".join("• " + s for s in g.steps[:3]),
+                           (head + ". " if head else "") + " ".join(g.steps[:3])])
     intake.finish(r, hi)
     if not guidance.is_safe(r["reply"]):  # a quoted answer must never make the assistant say something unsafe
         q = intake.Q.get(intake._base(r["slot"]), intake.UPDATED)[hi]

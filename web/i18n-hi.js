@@ -12,6 +12,8 @@ window.GHA_HI = {
 "Next": "आगे",
 "Done": "हो गया",
 "Ready": "तैयार",
+"Voice": "आवाज़",
+"Choose the assistant's voice": "असिस्टेंट की आवाज़ चुनें",
 "Tap the microphone to interrupt": "बीच में बोलने के लिए माइक्रोफ़ोन दबाएँ",
 "I'm listening. Tap again when you're done.": "मैं सुन रहा हूँ। बोल लें, फिर दोबारा दबाएँ।",
 "One moment…": "एक पल…",

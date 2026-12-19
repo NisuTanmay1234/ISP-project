@@ -117,6 +117,12 @@ FOLLOWUP = {  # one question for the kind of scam; the answer is added to the pe
                                               "आपने आख़िरी बार ख़ुद कार्ड या UPI कब इस्तेमाल किया? क्या कोई अनचाहा मैसेज या कॉल आया था?"),
 }
 RETRY = ("Sorry, I didn't catch that.", "माफ़ कीजिए, मैं समझ नहीं पाया।")
+RETRIES = [RETRY, ("Sorry, I missed that.", "माफ़ कीजिए, यह मुझसे छूट गया।"),
+           ("Hmm, I didn't quite get that.", "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया।")]
+ACKS = [("Got it: {x}.", "ठीक है: {x}।"), ("Thanks, I've noted {x}.", "धन्यवाद, मैंने {x} लिख लिया है।"),
+        ("Okay, {x}.", "अच्छा, {x}।"), ("Understood: {x}.", "समझ गया: {x}।")]
+CONNECT = [("", ""), ("Next, ", "अब बताइए, "), ("And ", "और "), ("Now, ", "अब, ")]  # so questions don't all start the same way
+PRESSURED = ("I'm sorry you were put under that pressure.", "मुझे अफ़सोस है कि आप पर ऐसा दबाव डाला गया।")
 NOTED = ("Noted", "लिख लिया")
 GOT_IT = ("Got it", "ठीक है")
 DONE = ("Thank you. That's everything I need for now. On the next screen you can check the summary and fix anything.",
@@ -749,7 +755,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                     f["status"] = "ok" if re.search(FIRST, text, re.I) else "check"
         elif slot == "followup":
             if re.search(SKIP, text, re.I) or re.search(r"^\s*(no|nahi|नहीं)\W*$", text, re.I):
-                info["skipped"] = True
+                pass  # nothing more to add: no "add it later" note needed
             elif _is_question(text) and len(text.split()) < 9:
                 info["faq"] = _faq(text, fields, now, hi)
             else:
@@ -799,7 +805,9 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
 
     user_last = bool(messages) and messages[-1].get("role") == "user"
     last_raw = next((str(m.get("slot") or "") for m in reversed(messages) if m.get("role") == "agent"), None)
-    parts: list[list[str]] = []  # [shown, spoken]
+    parts: list[list] = []  # [shown, spoken, (joins the next part in one paragraph)]
+    turn_no = sum(1 for m in messages if m.get("role") == "agent")
+    agent_text = " ".join(str(m.get("text")) for m in messages if m.get("role") == "agent")
     if user_last and last.get("hidden"):
         parts.append([SECRET_HIDDEN[hi]] * 2)
     if user_last and last.get("distress"):
@@ -807,9 +815,10 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         if said < len(EMPATHY):
             parts.append([EMPATHY[said][hi]] * 2)
     if user_last and last.get("noted"):
-        noted = last["noted"]
-        shown = f"{NOTED[hi]}: " + "; ".join(f"{LABELS[k][hi]}: {show(k, fields[k]['value'], hi)}" for k in noted) + "."
-        parts.append([shown, say_noted(noted, fields, hi)])
+        noted, ack = last["noted"], ACKS[turn_no % len(ACKS)][hi]
+        line = [say_noted(noted, fields, hi, ack, shown=True), say_noted(noted, fields, hi, ack)]
+        if line[0]:
+            parts.append(line + [True])  # flows into the next question in the same paragraph
     if user_last and (last.get("skipped") or last.get("dropped")) and not last.get("noted"):
         parts.append([SKIPPED[hi]] * 2)
     faq = last.get("faq") if user_last else None
@@ -840,14 +849,21 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             q = WHEN_READY[hi] + q[0].lower() + q[1:] if not hi else WHEN_READY[hi] + q
         if ((faq or small or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
             slot_out = "re:" + pending  # asked again (after their question, or in the other language): not a retry
+        plain = not (clash or retry or faq or small or pending in ("story", "name", "followup") or q != Q[pending][hi])
+        if plain and parts and len(parts[-1]) > 2:  # after "Got it: …", vary how the question starts
+            c = CONNECT[turn_no % len(CONNECT)][hi]
+            q = c + (q[0].lower() + q[1:] if c and not hi else q)
         if retry:
-            parts.append([RETRY[hi]] * 2)
+            used = sum(1 for r in RETRIES if r[hi] in agent_text)
+            parts.append([RETRIES[min(used, len(RETRIES) - 1)][hi]] * 2 + [True])
         parts.append([q, q])
     elif small:
         parts.append([MORE_ASK[hi]] * 2)  # "thank you" at the end: no need to say "updated"
         slot_out = "more"
     else:
         end = UPDATED[hi] if _base(last_raw) in (None, "more") and messages else DONE[hi]
+        if "name" in last.get("noted", []) and end == DONE[hi]:
+            end = end.split(". ", 1)[1] if not hi else end.split("। ", 1)[1]  # "Thank you, Ravi." was just said
         parts.append([end, end])
     out = {"slot": slot_out, "done": pending is None, "fields": fields, "parts": parts,
            "hide_last": bool(user_last and last.get("hidden")),
@@ -859,7 +875,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
 
 def finish(out: dict, hi: int) -> dict:
     """Join the parts into the reply shown and the reply spoken."""
-    out["reply"] = "\n\n".join(p[0] for p in out["parts"])
+    ps = out["parts"]
+    out["reply"] = "".join(("" if i == 0 else " " if len(ps[i - 1]) > 2 and ps[i - 1][2] else "\n\n") + p[0] for i, p in enumerate(ps))
     out["speech"] = " ".join(spoken(p[1], hi) for p in out["parts"])
     return out
 
@@ -894,29 +911,36 @@ SAY_TYPE = {"UPI / payment link": "a payment link", "Fake KYC call": "a fake KYC
             "Fake loan app": "a fake loan app", "Online shopping / marketplace": "an online shopping scam", "Other": "something else"}
 
 
-def say_noted(keys: list[str], fields: dict, hi: int) -> str:
-    """What was understood, said the way a person would say it."""
-    bits, name = [], ""
+def say_noted(keys: list[str], fields: dict, hi: int, ack: str = "", shown: bool = False) -> str:
+    """What was understood, as a sentence: "Got it: ₹25,000, 5 Jan at 3 PM, a payment link." (spoken: "25,000 rupees")."""
+    ack = ack or ACKS[0][hi]  # a template with {x}
+    bits, lead = [], ""
     for k in keys:
         v = fields[k]["value"]
         if k == "name":
-            name = str(v)
+            lead = f"धन्यवाद, {v}।" if hi else f"Thank you, {v}."
         elif k == "amount":
-            bits.append(f"{prechecks.fmt_inr(int(v))} {'रुपये' if hi else 'rupees'}")
+            bits.append(f"₹{prechecks.fmt_inr(int(v))}" if shown else f"{prechecks.fmt_inr(int(v))} {'रुपये' if hi else 'rupees'}")
         elif k == "datetime":
             d = datetime.fromisoformat(v) if "T" in v else datetime.fromisoformat(v + "T00:00")
-            day = f"{d.day} {HI_MONTHS[d.month - 1] if hi else d.strftime('%B')}"
-            bits.append(day + (", " + _say_time(d.hour, d.minute, hi) if "T" in v else ""))
-        elif k == "scam_type" and not hi:
-            bits.append(SAY_TYPE.get(str(v), str(v)))
-        elif k in ("scam_type", "payment", "bank", "app"):
+            day = f"{d.day} {HI_MONTHS[d.month - 1] if hi else d.strftime('%b' if shown else '%B')}"
+            bits.append(day + ((", " if hi else " at ") + _say_time(d.hour, d.minute, hi) if "T" in v else ""))
+        elif k == "scam_type":
+            bits.append(_hindi(str(v)) if hi else SAY_TYPE.get(str(v), str(v)))
+        elif k in ("payment", "bank", "app"):
             bits.append(show(k, v, hi))
-        elif k == "coerced":
-            continue
-        else:
-            bits.append(("और " if hi else "and the ") + LABELS[k][hi].split(" / ")[0].lower())
-    lead = (f"धन्यवाद, {name}। " if hi else f"Thank you, {name}. ") if name else ""
-    return lead + (f"{GOT_IT[hi]}: " + ", ".join(bits) + "." if bits else "")
+        elif k == "utr":
+            bits.append(f"UTR {v}" if shown else (f"आख़िरी अंक {v[-4:]} वाला UTR" if hi else f"the UTR ending {v[-4:]}"))
+        elif k == "payee":
+            bits.append(f"{v} को भेजा गया" if hi else f"sent to {v}")
+        elif k == "phone":
+            bits.append(f"फ़ोन {v}" if hi else f"your number {v}")
+        elif k == "coerced" and v == "yes":
+            lead = (lead + " " if lead else "") + PRESSURED[hi]
+    if not bits:
+        return lead
+    joined = bits[0] if len(bits) == 1 else ", ".join(bits[:-1]) + (" और " if hi else " and ") + bits[-1]
+    return (lead + " " if lead else "") + ack.replace("{x}", joined)
 
 
 def spoken(text: str, hi: int = 0) -> str:
@@ -928,6 +952,7 @@ def spoken(text: str, hi: int = 0) -> str:
     for short, said in (("UTR", "U T R"), ("OTP", "O T P"), ("UPI", "U P I"), ("CVV", "C V V"), ("KYC", "K Y C"),
                         ("NCRP", "N C R P"), ("SMS", "S M S"), ("RBI", "R B I"), ("ID", "I D"), ("QR", "Q R")):
         t = re.sub(rf"(?<![A-Za-z]){short}(?![A-Za-z])", said, t)
+    t = re.sub(r"\b([\w.\-]+)@([a-zA-Z]{2,})\b", lambda m: f"{m[1]} {'एट' if hi else 'at'} {m[2]}", t)
     t = t.replace("cybercrime.gov.in", "cybercrime dot gov dot in").replace("cms.rbi.org.in", "c m s dot r b i dot org dot in")
     t = re.sub(r"\s/\s", " या " if hi else " or ", t)
     t = re.sub(r"(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])(?!\s?(?:AM|PM|बजे))", lambda m: _say_time(int(m[1]), int(m[2]), hi), t)

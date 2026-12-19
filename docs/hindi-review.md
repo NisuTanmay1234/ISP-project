@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-540 lines and 83 patterns.
+542 lines and 83 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -21,6 +21,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Next | आगे | |
 | ☐ | Done | हो गया | |
 | ☐ | Ready | तैयार | |
+| ☐ | Voice | आवाज़ | |
+| ☐ | Choose the assistant's voice | असिस्टेंट की आवाज़ चुनें | |
 | ☐ | Tap the microphone to interrupt | बीच में बोलने के लिए माइक्रोफ़ोन दबाएँ | |
 | ☐ | I'm listening. Tap again when you're done. | मैं सुन रहा हूँ। बोल लें, फिर दोबारा दबाएँ। | |
 | ☐ | One moment… | एक पल… | |
