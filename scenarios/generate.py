@@ -286,7 +286,7 @@ def generate_case(case_dir: Path, out_dir: Optional[Path] = None) -> list[Path]:
 
 
 def case_dirs(root: Path = HERE) -> list[Path]:
-    return sorted(p.parent for p in Path(root).glob("*/expected.json"))
+    return sorted(p.parent for p in Path(root).glob("[0-9][0-9]_*/expected.json"))  # numbered case folders only
 
 
 def generate_all(root: Path = HERE, out: Optional[Path] = None, only: Optional[list[str]] = None) -> list[Path]:
