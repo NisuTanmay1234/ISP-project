@@ -112,7 +112,13 @@ def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
     return about, details, dt, prechecks.parse_amount(details["amount"])
 
 
-def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None) -> dict:
+def source_for(proof: dict) -> str:
+    """Honest source for the confirmed details. Demo mode cannot read screenshots, so the victim types them."""
+    return "sms" if (proof or {}).get("kind") in ("sms", "sample") else "typed"
+
+
+def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None,
+                 source: str = "typed") -> dict:
     utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
     payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
     coerced = about.get("coerced") == "yes"
@@ -151,11 +157,11 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
         "problems": problems,
         "pack": pack,
         "record": ExtractedRecord(
-            amount_inr=ExtractedField(value=str(amount), confidence=1.0, source="sms"),
-            utr=ExtractedField(value=utr, confidence=1.0, source="sms") if utr else None,
-            txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source="sms"),
-            bank=ExtractedField(value=details["bank"], confidence=1.0, source="sms"),
-            payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source="sms") if payee else None,
+            amount_inr=ExtractedField(value=str(amount), confidence=1.0, source=source),
+            utr=ExtractedField(value=utr, confidence=1.0, source=source) if utr else None,
+            txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source=source),
+            bank=ExtractedField(value=details["bank"], confidence=1.0, source=source),
+            payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source=source) if payee else None,
             missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
         ),
     }
@@ -171,7 +177,7 @@ def api_drafts(body: dict) -> dict:
     if ack:
         ok, _ = tracker.check_ack_number(ack)
         ack = re.sub(r"\s", "", ack) if ok else None
-    return public(build_drafts(about, details, dt, amount, ack))
+    return public(build_drafts(about, details, dt, amount, ack, source_for(body.get("proof"))))
 
 
 def api_ack(body: dict) -> dict:
@@ -284,7 +290,7 @@ def api_create_case(body: dict) -> dict:
     require(validation.step5(body.get("ack") or ""), 5)
     ack = re.sub(r"\s", "", body["ack"])
     require(validation.step6(body.get("reviewed") or {}), 6)
-    built = build_drafts(about, details, dt, amount, ack)
+    built = build_drafts(about, details, dt, amount, ack, source_for(body.get("proof")))
     if not built["passed"]:
         raise ApiError(422, "The documents did not pass the final check.", {"drafts": "; ".join(built["problems"])})
     stamp = f"{now():%d %b %Y %H:%M}"
