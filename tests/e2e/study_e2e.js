@@ -15,7 +15,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   const p = await b.newPage({ viewport: { width: 420, height: 900 } });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(BASE + "/?study=1");
+  await p.goto(BASE + "/app/?study=1");
   await p.waitForSelector('#layer [data-act="study-agree"]');
   ok(true, "consent sheet shown first");
   await p.evaluate(() => document.querySelector('#layer [data-act="study-agree"]').click());

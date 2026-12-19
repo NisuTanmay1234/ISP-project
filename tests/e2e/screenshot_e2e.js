@@ -14,7 +14,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   const p = await b.newPage({ viewport: { width: 420, height: 900 } });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(BASE + "/"); await p.waitForSelector('[data-act="start"]'); await p.click('[data-act="start"]'); // the landing page
+  await p.goto(BASE + "/app/"); await p.waitForSelector('[data-act="start"]'); await p.click('[data-act="start"]'); // the landing page
   await p.waitForSelector("#chat-input");
   await p.waitForSelector("#chat-input"); await p.fill("#chat-input", "I paid 25,000 rupees through a fake refund link today at 9 am"); await p.keyboard.press("Enter");
   await p.waitForSelector('[data-act="intake-review"]:not([disabled])'); await p.click('[data-act="intake-review"]'); // step 1: conversation, then review

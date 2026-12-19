@@ -76,7 +76,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   page.on("pageerror", (e) => errors.push(e.message));
   await ctx.addInitScript(FAKE_OPENAI);
   await mockServer(page);
-  await page.goto(BASE + "/");
+  await page.goto(BASE + "/app/");
   await page.waitForSelector('[data-act="start"]'); await page.click('[data-act="start"]');
   await page.waitForSelector("#chat-input");
 
@@ -199,7 +199,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await ctx2.addInitScript(FAKE_OPENAI);
   await ctx2.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })); });
   await mockServer(p2);
-  await p2.goto(BASE + "/"); await p2.click('[data-act="start"]'); await p2.waitForSelector("#chat-input");
+  await p2.goto(BASE + "/app/"); await p2.click('[data-act="start"]'); await p2.waitForSelector("#chat-input");
   await p2.click("#vdock [data-v=start]"); await p2.click("#vdock [data-v=go-voice]");
   await p2.waitForSelector("#vdock .v-alert:not([hidden])");
   ok(/blocked/.test(await p2.textContent("#vdock .v-alert")), "blocked microphone explained");
@@ -257,7 +257,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   const p4 = await ctx4.newPage();
   await ctx4.addInitScript(FAKE_OPENAI);
   await mockServer(p4);
-  await p4.goto(BASE + "/"); await p4.click('[data-act="start"]'); await p4.waitForSelector("#chat-input");
+  await p4.goto(BASE + "/app/"); await p4.click('[data-act="start"]'); await p4.waitForSelector("#chat-input");
   await p4.evaluate(() => { window.__fake.refuse = { status: 429, body: { error: { message: "You exceeded your current quota, please check your plan and billing details.", code: "insufficient_quota" } } }; });
   await p4.click("#vdock [data-v=start]"); await p4.click("#vdock [data-v=go-voice]");
   await p4.waitForFunction(() => window.__paisaBodyguard.state().status === "error", null, { timeout: 8000 });
@@ -268,7 +268,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   const ctx3 = await browser.newContext();
   const p3 = await ctx3.newPage();
   await mockServer(p3, { configured: false });
-  await p3.goto(BASE + "/"); await p3.click('[data-act="start"]'); await p3.waitForSelector("#chat-input");
+  await p3.goto(BASE + "/app/"); await p3.click('[data-act="start"]'); await p3.waitForSelector("#chat-input");
   await p3.waitForTimeout(800);
   ok(!(await p3.$("#vdock")), "without a key, the dock is hidden: customers never see setup messages");
   ok(await p3.isVisible("#chat-input"), "the steps still work without voice");

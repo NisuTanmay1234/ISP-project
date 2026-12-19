@@ -22,7 +22,7 @@ From the repo root:
 python3 server.py
 ```
 
-Then open **http://localhost:8000/booth/** for the site and http://localhost:8000 for the app.
+Then open **http://localhost:8000** (the site, with the working assistant under **Get help**; the old /booth/ address still works).
 Served this way, the Try it sandbox runs the real app engine (marked “Live”). Opened any other
 way (GitHub Pages, or `python3 -m http.server` in `site/`), it falls back to a simpler copy that runs
 in the browser.
@@ -37,7 +37,7 @@ python3 scripts/booth_data.py
 
 1. Create a free project at supabase.com.
 2. **Project Settings → API**: copy the Project URL and the `anon` public key into `supabaseUrl` and `supabaseAnonKey` in `js/config.js`. Never use the `service_role` key here.
-3. **Authentication → URL Configuration**: set **Site URL** to your live site address (for example `https://nisutanmay1234.github.io/ISP-project/`) and add it, plus `http://localhost:8000/booth/*`, under **Redirect URLs**.
+3. **Authentication → URL Configuration**: set **Site URL** to your live site address (for example `https://nisutanmay1234.github.io/ISP-project/`) and add it, plus `http://localhost:8000/*`, under **Redirect URLs**.
 4. **Authentication → Providers → Email** is on by default. For a smoother booth demo you can turn off **Confirm email** so new accounts can sign in at once.
 
 5. **Sign in with Google** (free): see "Turn on Google sign-in" below. Until it is on, the Google button says so and email still works.
@@ -51,7 +51,7 @@ Until the keys are set, the login page says sign-in is not set up and the sandbo
    Under **Authorised redirect URIs** add exactly: `https://xmltdfmchbohweeawjea.supabase.co/auth/v1/callback`. Create it and copy the **Client ID** and **Client secret**.
 3. In Supabase: **Authentication → Sign In / Providers → Google**: switch it on, paste the Client ID and Client secret, save.
    The client secret goes only into the Supabase dashboard, never into this repo.
-4. Check **Authentication → URL Configuration → Redirect URLs** includes `http://localhost:8000/booth/*` (and the live site address).
+4. Check **Authentication → URL Configuration → Redirect URLs** includes `http://localhost:8000/*` (and the live site address).
 
 ## Put it online (GitHub Pages)
 
@@ -69,4 +69,4 @@ The QR code on the Team tab is generated from whatever address the page is opene
 - [ ] Check the targets in `scripts/booth_data.py` match what your group agreed
 - [ ] Add slides/poster links if you have them (the screen recording is already in `assets/demo.mp4`)
 - [x] Supabase project `xmltdfmchbohweeawjea` connected in `js/config.js`
-- [ ] Test sign-up, sign-in and sign-out at http://localhost:8000/booth/login.html and on the live site
+- [ ] Test sign-up, sign-in and sign-out at http://localhost:8000/login.html and on the live site

@@ -7,7 +7,7 @@ window.SITE_CONFIG = {
   product: "Golden Hour Assistant",
   // One sentence: what it does, for whom.
   pitch:
-    "Golden Hour Assistant walks people in India who have just lost money to a UPI scam from the 1930 helpline call to a checked complaint, a bank letter and a deadline tracker, in seven steps they cannot skip.",
+    "Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to our AI assistant by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines.",
 
   contactEmail: "[team-email@ahduni.edu.in]",
 

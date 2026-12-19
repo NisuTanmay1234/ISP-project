@@ -418,3 +418,115 @@ html[lang="hi"] .display, html[lang="hi"] .display-sm, html[lang="hi"] h1 { line
 .btn-google:disabled { opacity: .6; cursor: not-allowed; }
 .or-line { display: flex; align-items: center; gap: 12px; margin: 18px 0 4px; color: var(--muted); font-size: 13px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* ═══════════ Creative layer: colour, depth and 3D ═══════════ */
+:root {
+  --royal: #2550ad; --indigo: #4c5fd7; --aqua: #19b3a0; --gold: #f0a830;
+  --grad-brand: linear-gradient(120deg, #1b3f8b 0%, #3b5bdb 55%, #0b8f7d 100%);
+  --grad-text: linear-gradient(100deg, #13306a 10%, #3b5bdb 55%, #0b8f7d 95%);
+  --glow: 0 18px 50px -18px rgba(59, 91, 219, 0.55);
+}
+body { background: #f3f6fd; }
+body::before { /* soft aurora behind every page */
+  content: ""; position: fixed; inset: -20vh -10vw; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(40vw 35vw at 8% 18%, rgba(76, 95, 215, 0.16), transparent 70%),
+    radial-gradient(38vw 32vw at 92% 30%, rgba(25, 179, 160, 0.16), transparent 70%),
+    radial-gradient(45vw 30vw at 60% 105%, rgba(240, 168, 48, 0.12), transparent 70%);
+  animation: aurora 22s ease-in-out infinite alternate;
+}
+@keyframes aurora { to { transform: translate3d(3vw, -2vh, 0) scale(1.06); } }
+
+/* hero: deep space with coloured light */
+.hero {
+  background:
+    radial-gradient(60vw 50vw at 12% 8%, rgba(76, 95, 215, 0.55), transparent 60%),
+    radial-gradient(45vw 40vw at 88% 22%, rgba(25, 179, 160, 0.35), transparent 60%),
+    radial-gradient(50vw 35vw at 55% 110%, rgba(240, 168, 48, 0.28), transparent 65%),
+    linear-gradient(160deg, #0a1838 0%, #13306a 55%, #0d2350 100%);
+}
+.hero .display { background: linear-gradient(100deg, #ffffff 30%, #9fe6db 75%, #f6c56b 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .eyebrow { color: #7fdccc; }
+
+/* gradient headings and numbers */
+.display-sm, .page-head .display-sm, .metric-v, .help-copy .display-sm { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.h3 { color: #13306a; }
+.eyebrow { color: var(--teal); }
+
+/* buttons */
+.btn-primary { background: var(--grad-brand); border-color: transparent; background-size: 160% 100%; transition: background-position 0.4s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+.btn-primary:hover { background: var(--grad-brand); background-size: 160% 100%; background-position: 100% 0; box-shadow: var(--glow); transform: translateY(-1px); }
+.hero .btn-primary { background: linear-gradient(120deg, #ffffff, #dff7f3); color: #13306a; }
+.btn-glow { box-shadow: 0 0 0 0 rgba(127, 220, 204, 0.6); animation: pulse 2.6s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(127, 220, 204, 0.55); } 70% { box-shadow: 0 0 0 16px rgba(127, 220, 204, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 220, 204, 0); } }
+.tabs a.tab-cta { color: #fff; background: var(--grad-brand); font-weight: 600; }
+.tabs a.tab-cta:hover { color: #fff; box-shadow: var(--glow); }
+.tabs a.tab-cta.active { outline: 2px solid rgba(59, 91, 219, 0.35); outline-offset: 2px; }
+.topbar { background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
+
+/* glass cards with a gradient edge and depth on hover */
+.card, .run-col, .node, .metrics, .qr-card, .sample {
+  border: 1px solid transparent;
+  background: linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)) padding-box,
+              linear-gradient(135deg, rgba(59, 91, 219, 0.35), rgba(25, 179, 160, 0.3), rgba(240, 168, 48, 0.25)) border-box;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.card, .node, .sample { transition: transform 0.35s cubic-bezier(.2,.7,.2,1), box-shadow 0.35s ease; transform-style: preserve-3d; }
+.card:hover, .node:hover, .sample:hover { transform: perspective(900px) translateY(-6px) rotateX(3deg); box-shadow: 0 26px 50px -24px rgba(27, 63, 139, 0.45); }
+.card-amber { background: linear-gradient(#fff8ea, #fff8ea) padding-box, linear-gradient(135deg, #f0a830, #f6c56b) border-box; }
+.flow { perspective: 1200px; }
+.node { border-top: 1px solid transparent; }
+.node .n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 700; background: var(--grad-brand); box-shadow: 0 6px 14px -6px rgba(59, 91, 219, 0.7); }
+.node.human .n { background: linear-gradient(135deg, #0b8f7d, #19b3a0); }
+.node.ai .tag { color: #fff; background: linear-gradient(120deg, #1b3f8b, #3b5bdb); border-color: transparent; }
+.node.human .tag { color: #fff; background: linear-gradient(120deg, #0b8f7d, #19b3a0); border-color: transparent; }
+.metric { background: transparent; }
+
+/* floating 3D spheres on the pages */
+.page { position: relative; }
+.page::before, .page::after {
+  content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none;
+  animation: float 9s ease-in-out infinite;
+}
+.page::before { width: 150px; height: 150px; top: 24px; right: 3%;
+  background: radial-gradient(circle at 32% 30%, #ffffff 0%, #b8f0e7 22%, #19b3a0 55%, #0b6f61 100%);
+  box-shadow: 0 40px 60px -30px rgba(11, 143, 125, 0.6); opacity: 0.55; }
+.page::after { width: 64px; height: 64px; top: 150px; right: 17%;
+  background: radial-gradient(circle at 32% 30%, #ffffff 0%, #c9d3ff 22%, #4c5fd7 55%, #1b3f8b 100%);
+  box-shadow: 0 30px 50px -26px rgba(59, 91, 219, 0.6); opacity: 0.5; animation-delay: -4s; }
+@keyframes float { 50% { transform: translate3d(0, -18px, 0) rotate(8deg); } }
+
+/* ── Get help: the app in a glowing 3D phone ── */
+.help-page { max-width: 1200px; }
+.help-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 56px; align-items: center; }
+.help-copy .lede { margin-top: 14px; }
+.help-steps { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; counter-reset: h; }
+.help-steps li { counter-increment: h; display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+.help-steps li::before { content: counter(h); grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 700; background: var(--grad-brand); box-shadow: 0 10px 20px -10px rgba(59, 91, 219, 0.8); transform: perspective(300px) rotateY(-12deg); }
+.help-steps b { color: #13306a; }
+.help-steps span { color: var(--text-2); font-size: 14.5px; }
+.help-safe { border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; background: linear-gradient(120deg, rgba(25, 179, 160, 0.12), rgba(59, 91, 219, 0.1)); border: 1px solid rgba(25, 179, 160, 0.3); }
+.help-safe p { margin: 0 0 6px; font-size: 14.5px; color: var(--text); }
+.help-lines a { color: var(--royal); font-weight: 600; }
+.app-stage { position: relative; display: grid; place-items: center; padding: 20px; }
+.app-stage::before { /* halo */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; filter: blur(40px); z-index: -1;
+  background: conic-gradient(from 120deg, rgba(76, 95, 215, 0.45), rgba(25, 179, 160, 0.45), rgba(240, 168, 48, 0.35), rgba(76, 95, 215, 0.45));
+  animation: spin 18s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.app-device { --rx: 4deg; --ry: -10deg; width: 400px; padding: 12px; border-radius: 46px; background: linear-gradient(150deg, #24365c, #0f1d3a 50%, #2a3f6b); box-shadow: 0 0 0 1px rgba(255,255,255,0.12) inset, 0 50px 90px -30px rgba(13, 35, 80, 0.75); }
+.app-device iframe { display: block; width: 100%; height: min(800px, 78vh); border: 0; border-radius: 34px; background: #f4f7fc; }
+.app-offline { max-width: 340px; text-align: center; color: var(--text-2); }
+@media (max-width: 900px) {
+  .help-grid { grid-template-columns: 1fr; gap: 24px; }
+  .app-device { --rx: 0deg; --ry: 0deg; width: 100%; max-width: 440px; padding: 8px; border-radius: 30px; }
+  .app-device iframe { height: 86vh; border-radius: 24px; }
+  .help-page { padding-top: 32px; }
+  .app-stage { padding: 0; }
+  .page::before, .page::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, .page::before, .page::after, .app-stage::before, .btn-glow { animation: none; }
+  .card:hover, .node:hover, .sample:hover { transform: none; }
+}

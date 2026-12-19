@@ -19,7 +19,7 @@ pip install pydantic pytest
 python3 server.py
 ```
 
-Then open **http://localhost:8000** for the app and **http://localhost:8000/booth/** for the booth website. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
+Then open **http://localhost:8000**: one website with the project showcase and, under **Get help**, the working assistant (the app on its own is at http://localhost:8000/app/). Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
 
 ### Voice assistant: free and local (recommended)
 
@@ -78,7 +78,7 @@ assistant and still needs a fluent Hindi speaker to check it, line by line, in
 
 ### Booth timed test
 
-Open **http://localhost:8000/?study=1** to time a volunteer on a made-up case (consent first; only step
+Open **http://localhost:8000/app/?study=1** to time a volunteer on a made-up case (consent first; only step
 times, Back/Help taps and a 1–7 ease score are kept, in the git-ignored `study/results.csv`).
 `python3 scripts/study_report.py` writes the summary. How to run it: [docs/usability-test.md](docs/usability-test.md).
 
@@ -123,7 +123,7 @@ Never commit `.env`. If a key leaks, delete it in the Anthropic Console at once.
 ## Run
 
 ```bash
-python3 server.py      # the seven-step web app, http://localhost:8000
+python3 server.py      # the website at http://localhost:8000 (the app alone at /app/)
 streamlit run app.py   # the earlier Streamlit prototype
 pytest
 ```

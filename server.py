@@ -623,21 +623,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "Something in the request was not right."})
 
     def serve_static(self, path: str) -> None:
-        if path == "/booth":
+        # One website: the showcase (site/) at /, the working app (web/) at /app/. /booth/ is an old address.
+        if path in ("/booth", "/app"):
             self.send_response(301)
-            self.send_header("Location", "/booth/")
+            self.send_header("Location", path + "/")
             self.end_headers()
             return
-        if path.startswith("/booth/"):  # the booth website (site/)
-            rel = path[len("/booth/"):] or "index.html"
-            target = (SITE / rel).resolve()
-            if SITE not in target.parents or not target.is_file():
-                raise ApiError(404, "Not found.")
-        else:
-            rel = "index.html" if path in ("/", "") else path.lstrip("/")
+        if path.startswith("/app/"):
+            rel = path[len("/app/"):] or "index.html"
             target = (WEB / rel).resolve()
             if WEB not in target.parents or not target.is_file():
                 target = WEB / "index.html"  # single-page app
+        else:
+            rel = path[len("/booth/"):] if path.startswith("/booth/") else path.lstrip("/")
+            rel = rel or "index.html"
+            target = (SITE / rel).resolve()
+            if SITE not in target.parents or not target.is_file():
+                target = (WEB / rel).resolve()  # the app's own files (/app.js, /styles.css, /voice.js …)
+                if WEB not in target.parents or not target.is_file():
+                    raise ApiError(404, "Not found.")
         raw = target.read_bytes()
         rng = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
         if rng and (rng.group(1) or rng.group(2)):  # Safari needs ranges to play video

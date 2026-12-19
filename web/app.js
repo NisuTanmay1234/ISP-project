@@ -10,6 +10,7 @@
 const STORE = "gha-state-v1";
 const CASES = "gha-cases-v1";
 let CFG = null;
+const EMBED = new URLSearchParams(location.search).get("embed") === "1"; // shown inside the website's “Get help” tab
 let IMG = null; // screenshot data URL, kept in memory only
 const ui = { overlay: null, open: null, phase: null, toastTimer: null };
 
@@ -1477,7 +1478,7 @@ const ACTIONS = {
   continue() { onContinue(); },
   welcome() { S.screen = "welcome"; render(true); },
   start() { S.screen = "flow"; goStep(1); },
-  home() { if (window.speechSynthesis) speechSynthesis.cancel(); S.screen = "home"; render(true); },
+  home() { if (window.speechSynthesis) speechSynthesis.cancel(); if (EMBED) return goStep(1); S.screen = "home"; render(true); },
   "new-case"() {
     const lang = S.lang;
     sessionStorage.removeItem(STORE);
@@ -1805,7 +1806,8 @@ window.GHA = {
   }
   const untouched = !S || (S.max === 1 && !S.intake?.msgs?.some((m) => m.role === "user") && !S.caseId);
   if (!S) S = freshState();
-  if (untouched) S.screen = savedCases().length ? "welcome" : "home";
+  if (untouched) S.screen = EMBED ? "flow" : savedCases().length ? "welcome" : "home";
+  if (EMBED) document.documentElement.classList.add("embed");
   if (S.step === 7 && S.caseId) { render(); loadCase(S.caseId); return; }
   if (S.step === 6 && S.checkedKey !== S.draftsKey) { render(); maybeCheck(); return; }
   if (S.step > S.max) S.step = S.max;

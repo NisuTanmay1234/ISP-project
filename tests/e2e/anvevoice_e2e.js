@@ -46,7 +46,7 @@ const FAKE_WIDGET = `
   page.on("pageerror", (e) => errors.push(e.message));
   const S = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("gha-state-v1") || "{}"));
 
-  await page.goto(BASE + "/");
+  await page.goto(BASE + "/app/");
   await page.waitForSelector('[data-act="start"]'); await page.click('[data-act="start"]');
   await page.waitForSelector("#chat-input");
   await page.waitForSelector("#fake-anve-orb", { timeout: 8000 });

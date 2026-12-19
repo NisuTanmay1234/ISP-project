@@ -32,9 +32,9 @@ const webp = (png, out) => execFileSync("python3", ["-c",
     await pause(700);
   };
 
-  await p.goto(BASE + "/");
+  await p.goto(BASE + "/app/");
   await p.evaluate(() => { sessionStorage.clear(); localStorage.clear(); });
-  await p.goto(BASE + "/");
+  await p.goto(BASE + "/app/");
   await pause(1200); await p.click('[data-act="start"]');
   await p.waitForSelector(".msg.agent");
   mark("Step 1: the assistant asks what happened, one question at a time, and explains what to do now.");
@@ -91,7 +91,7 @@ const webp = (png, out) => execFileSync("python3", ["-c",
   await ctx.close();
   const poster = path.join(tmp, "poster.png"); // the first screen, in a fresh browser
   const fresh = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  await fresh.goto(BASE + "/"); await fresh.click('[data-act="start"]'); await fresh.waitForSelector(".msg.agent"); await fresh.waitForTimeout(400);
+  await fresh.goto(BASE + "/app/"); await fresh.click('[data-act="start"]'); await fresh.waitForSelector(".msg.agent"); await fresh.waitForTimeout(400);
   await fresh.screenshot({ path: poster });
   webp(poster, path.join(ASSETS, "demo-poster.webp"));
   await b.close();

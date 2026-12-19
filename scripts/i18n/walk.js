@@ -34,7 +34,7 @@ async function grab(p, where) {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   const g = (w) => grab(p, w);
-  await p.goto(BASE + "/"); await p.waitForSelector('[data-act="start"]');
+  await p.goto(BASE + "/app/"); await p.waitForSelector('[data-act="start"]');
   if (LANG === "hi") { await p.click('[data-act="lang"]'); }
   await g("home"); await p.click('[data-act="start"]'); // the landing page
   await p.waitForSelector("#chat-input");
@@ -89,7 +89,7 @@ async function grab(p, where) {
   await p.click('[data-act="start-over"]'); await g("start-over"); await p.click('#layer [data-act="close"]');
   await p.click('[data-act="calendar"]').catch(() => {}); await p.waitForTimeout(200); await g("toast");
   await p.click('[data-act="start-over"]'); await p.click('#layer [data-act="new-case"]'); await p.waitForTimeout(300); await g("new case");
-  await p.goto(BASE + "/"); await p.waitForTimeout(500); await g("reload");
+  await p.goto(BASE + "/app/"); await p.waitForTimeout(500); await g("reload");
   const wel = p.locator('[data-act="welcome"]'); if (await wel.count()) { await wel.click(); await g("welcome"); await p.fill("#open-id", "GH-XXXX"); await p.click('[data-act="open-case"] >> nth=0'); await p.waitForTimeout(500); await g("welcome bad id"); }
   console.log(JSON.stringify(Object.fromEntries(seen), null, 1));
   if (errors.length) console.error("page errors:", errors);

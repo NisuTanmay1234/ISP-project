@@ -119,7 +119,7 @@ def loader_js() -> str:
             return "/* voice assistant off: no ANVEVOICE_EMBED_ID in .env */\n"
         src = f"{ANVEVOICE_LOADER}?embedId={eid}"
         return ("(function () {\n"
-                "  if (document.querySelector('script[data-gha-voice]')) return;\n"
+                "  if (document.querySelector('script[data-gha-voice]') || /[?&]embed=1/.test(location.search)) return;\n"
                 "  var s = document.createElement('script');\n"
                 f"  s.src = {json.dumps(src)};\n"
                 "  s.defer = true; s.async = true; s.setAttribute('data-gha-voice', 'anvevoice');\n"
@@ -129,7 +129,7 @@ def loader_js() -> str:
                 "})();\n")
     if p in ("openai", "local"):
         return ("(function () {\n"
-                "  if (document.querySelector('script[data-gha-voice]')) return;\n"
+                "  if (document.querySelector('script[data-gha-voice]') || /[?&]embed=1/.test(location.search)) return;  // inside the site: the site has its own\n"
                 f"  window.GHA_VOICE_PROVIDER = {json.dumps(p)};\n"
                 "  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/voice.css'; document.head.appendChild(l);\n"
                 f"  var s = document.createElement('script'); s.src = '/voice.js'; s.setAttribute('data-gha-voice', {json.dumps(p)});\n"

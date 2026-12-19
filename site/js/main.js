@@ -20,10 +20,23 @@
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
     document.body.dataset.view = name;
     if (name === "try") startRecorded();
+    if (name === "help") loadApp();
     window.scrollTo({ top: 0 });
     viewListeners.forEach((cb) => { try { cb(); } catch (e) { /* never break the page */ } });
   }
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+  // ── Get help: the working app, loaded inside the site the first time the tab opens ──
+  function loadApp() {
+    const f = $("#app-frame");
+    if (!f || f.src) return;
+    appReady.then(() => {
+      if (!engine) { f.hidden = true; $("#app-offline").hidden = false; return; }
+      const hi = window.SiteLang && window.SiteLang.lang === "hi";
+      f.src = f.dataset.src + (hi ? "&lang=hi" : "");
+      $("#app-full").href = "/app/" + (hi ? "?lang=hi" : "");
+    });
+  }
 
   // ── Demo media: video if configured ─────────────────────────
   if (cfg.demoVideoUrl) {
@@ -377,7 +390,7 @@ Please record this dispute, take action on the receiving account, and send me a 
 
   // ── Bridge for the PaisaBodyguard voice dock (web/voice.js) ──
   // Read-only: which tab is open, open a tab, and read a tab's text so answers come from the page.
-  const TITLES = { overview: "Overview", how: "How it works", try: "Try it", evidence: "Evidence", team: "Team" };
+  const TITLES = { overview: "Overview", help: "Get help", how: "How it works", try: "Try it", evidence: "Evidence", team: "Team" };
   let signedIn = false;
   window.Auth.getUser().then((u) => { signedIn = Boolean(u); });
   window.BOOTH = {

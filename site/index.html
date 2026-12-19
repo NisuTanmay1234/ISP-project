@@ -22,6 +22,7 @@
     </a>
     <nav class="tabs" aria-label="Sections">
       <a href="#overview" data-nav="overview">Overview</a>
+      <a href="#help" data-nav="help" class="tab-cta">Get help</a>
       <a href="#how" data-nav="how">How it works</a>
       <a href="#try" data-nav="try">Try it</a>
       <a href="#evidence" data-nav="evidence">Evidence</a>
@@ -41,13 +42,13 @@
         <h1 class="display">The first hour after a fraud decides whether the money can be stopped.</h1>
         <p class="lede" data-cfg="pitch"></p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#try" data-nav="try">Try it <span aria-hidden="true">→</span></a>
+          <a class="btn btn-primary btn-glow" href="#help" data-nav="help">Talk to the assistant <span aria-hidden="true">→</span></a>
           <a class="btn btn-ghost" href="#how" data-nav="how">How it works</a>
-          <a class="btn btn-ghost app-link" href="/" hidden>Open the app <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href="#try" data-nav="try">Try a sample</a>
         </div>
         <ul class="facts">
           <li><span class="fact-k">For</span>People in India who have just lost money to a UPI scam</li>
-          <li><span class="fact-k">Gives</span>A checked 1930 call script, complaint fields, a bank letter and a deadline tracker</li>
+          <li><span class="fact-k">Gives</span>Next steps, a checked incident summary, complaint fields, a bank letter and a deadline tracker</li>
           <li><span class="fact-k">Never</span>Files, calls, moves money, or asks for an OTP, PIN or fee</li>
         </ul>
       </div>
@@ -61,6 +62,33 @@
             <span class="device-glare" aria-hidden="true"></span>
           </figure>
           <figcaption class="media-cap">Real screen recording · one case, start to finish · synthetic data</figcaption>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ GET HELP: the working app, inside the site ═══════════════ -->
+    <section class="view page help-page" id="view-help" data-view="help" hidden>
+      <div class="help-grid">
+        <div class="help-copy">
+          <p class="eyebrow">Get help</p>
+          <h2 class="display-sm">Talk to Golden Hour Assistant</h2>
+          <p class="lede">Tell the assistant what happened, by voice or text, in English or Hindi. It asks one question at a time, explains what to do now, and walks you through all seven steps to a checked case summary.</p>
+          <ol class="help-steps">
+            <li><b>Talk</b><span>Explain what happened in your own words.</span></li>
+            <li><b>Check</b><span>Review the incident summary and fix anything.</span></li>
+            <li><b>Report</b><span>Use your prepared details with 1930, cybercrime.gov.in and your bank.</span></li>
+          </ol>
+          <div class="help-safe">
+            <p><b>Your safety first.</b> The assistant never asks for an OTP, UPI PIN or password, never promises your money back, and never reports anything for you.</p>
+            <p class="help-lines"><a href="tel:1930">Call 1930</a> · <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a> · <a href="tel:112">Emergency 112</a></p>
+          </div>
+          <a class="btn btn-ghost btn-sm" id="app-full" href="/app/" target="_blank" rel="noopener">Open full screen <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="app-stage">
+          <div class="app-device tilt">
+            <iframe id="app-frame" title="Golden Hour Assistant" allow="microphone; clipboard-write" data-src="/app/?embed=1"></iframe>
+          </div>
+          <p class="app-offline" id="app-offline" hidden>The assistant runs on the Golden Hour Assistant server. Start it with the app, then reload this page.</p>
         </div>
       </div>
     </section>
@@ -163,7 +191,7 @@
           <button role="tab" aria-selected="false" data-mode="sandbox">Live sandbox</button>
           <button role="tab" aria-selected="false" data-mode="video">Walkthrough video</button>
         </div>
-        <a class="btn btn-primary btn-sm app-link" href="/" hidden>Open the full app <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-primary btn-sm" href="#help" data-nav="help">Open the assistant <span aria-hidden="true">→</span></a>
       </div>
 
       <!-- Example run -->

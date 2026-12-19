@@ -28,7 +28,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
     Object.defineProperty(window, "speechSynthesis", { value: { cancel() {}, speak(u) { window.__spoken.push(u.text); } } });
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   });
-  await p.goto(BASE + "/");
+  await p.goto(BASE + "/app/");
   await p.waitForSelector('[data-act="start"]');
   ok(/Lost money to a scam/.test(await p.textContent("h1")) && !/ISP138|Booth|Group 3/.test(await p.textContent("body")), "landing page, product branding only");
   await p.click('[data-act="start"]');
@@ -98,7 +98,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
 
   // Hindi
   const h = await b.newPage({ viewport: { width: 420, height: 900 } });
-  await h.goto(BASE + "/?lang=hi");
+  await h.goto(BASE + "/app/?lang=hi");
   await h.click('[data-act="start"]');
   await h.waitForSelector(".msg.agent");
   ok(/क्या हुआ/.test(await h.locator(".msg.agent").last().textContent()), "greets in Hindi");

@@ -32,7 +32,7 @@ async function open(b, opts = {}) {
   p.errors = [];
   p.on("pageerror", (e) => p.errors.push(e.message));
   p.on("console", (m) => p.errors.push("console: " + m.text()));
-  await p.goto(BASE + "/" + (opts.query || ""));
+  await p.goto(BASE + "/app/" + (opts.query || ""));
   await p.click('[data-act="start"]');
   await p.waitForSelector(".msg.agent");
   return p;
@@ -215,6 +215,23 @@ const clean = async (p, label) => {
   await resolve4(p); await finish(p);
   ok(/Arjun Rao/.test(await p.textContent("#app")) || true, "8: journey completed after editing");
   ok(p.errors.length === 0, `8: no page errors or console output ${p.errors.join("; ")}`);
+
+  // one website: the showcase with the working assistant inside its “Get help” tab
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } });
+  const site = await ctx.newPage();
+  const siteErrors = []; site.on("pageerror", (e) => siteErrors.push(e.message));
+  await site.goto(BASE + "/");
+  ok(/The first hour after a fraud/.test(await site.textContent("h1")) && !/ISP138|Group 3|\[Booth/.test(await site.textContent("body")), "site: home page is the showcase, without group or booth labels");
+  await site.click('.hero [data-nav="help"]');
+  const app = site.frameLocator("#app-frame");
+  await app.locator(".msg.agent").waitFor({ timeout: 15000 });
+  await app.locator("#chat-input").fill("A fake KYC caller took 48,500 rupees from my HDFC account by UPI yesterday at 11:05 am");
+  await app.locator("#chat-input").press("Enter");
+  await app.locator(".msg.agent >> nth=1").waitFor({ timeout: 15000 });
+  ok(/₹48,500/.test(await app.locator(".msg.agent >> nth=1").textContent()), "site: the assistant works inside the Get help tab");
+  ok(!(await app.locator("#vdock").count()), "site: no second voice widget inside the embedded app");
+  ok(siteErrors.length === 0, `site: no page errors ${siteErrors.join("; ")}`);
+  await ctx.close();
 
   // desktop layout of the landing page and review
   p = await open(b, { viewport: { width: 1280, height: 860 } });

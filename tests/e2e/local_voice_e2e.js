@@ -39,7 +39,7 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
     window.__heardPeak = 0;
     setInterval(() => { const v = document.querySelector(".v-avatar"); if (v && document.querySelector("#vdock").dataset.state === "speaking") window.__heardPeak = Math.max(window.__heardPeak, parseFloat(getComputedStyle(v).getPropertyValue("--lvl")) || 0); }, 50);
   });
-  await page.goto(BASE + "/");
+  await page.goto(BASE + "/app/");
   await page.waitForSelector('[data-act="start"]'); await page.click('[data-act="start"]');
   await page.waitForSelector("#vdock", { timeout: 10000 });
   const status = await page.evaluate(() => fetch("/api/voice/status").then((r) => r.json()));

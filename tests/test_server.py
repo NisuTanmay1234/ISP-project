@@ -41,8 +41,10 @@ def call(base, method, path, body=None):
 
 
 def test_index_and_config(base):
-    with urllib.request.urlopen(base + "/") as r:
-        assert b"Golden Hour Assistant" in r.read()
+    with urllib.request.urlopen(base + "/app/") as r:
+        assert b"/app.js" in r.read()
+    with urllib.request.urlopen(base + "/") as r:  # one website: the showcase, with the app inside
+        assert b'data-view="help"' in r.read()
     status, cfg = call(base, "GET", "/api/config")
     assert status == 200 and len([s for s in cfg["samples"] if not s["hard"]]) == 6
 
@@ -91,6 +93,11 @@ def test_booth_site_served(base):
     with urllib.request.urlopen(req) as r:
         assert r.status == 206 and len(r.read()) == 100
     assert call(base, "GET", "/booth/../server.py")[0] == 404
+    assert call(base, "GET", "/../server.py")[0] == 404
+    with urllib.request.urlopen(base + "/app/../server.py") as r:  # never the file itself
+        assert b"import" not in r.read()
+    with urllib.request.urlopen(base + "/app.js") as r:
+        assert r.status == 200
 
 
 def test_read_flags_scam_signs_and_unsure_fields(base):
