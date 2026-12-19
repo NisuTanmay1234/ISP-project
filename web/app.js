@@ -617,6 +617,7 @@ function speak(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/•/g, ""));
+  u.rate = 1.2; // the default sounds slow; this is closer to normal conversation
   u.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
   u.onstart = () => { setV("speaking"); render(); };
   u.onend = () => {
