@@ -28,8 +28,17 @@ SCAM_TYPES = [
     "QR code / 'receive money'",
     "Screen-sharing app",
     "Unauthorised debit (I didn't make it)",
+    "Fake customer care",
+    "Phishing (fake SMS, email or website)",
+    "OTP or card fraud",
+    "Impersonation (relative, friend or boss)",
+    "Fake loan app",
+    "Online shopping / marketplace",
     "Other",
 ]
+NCRP_SUB = {"Unauthorised debit (I didn't make it)": "Internet banking related fraud",
+            "OTP or card fraud": "Debit/credit card fraud / SIM swap fraud",
+            "Fake customer care": "Fraud call / vishing"}
 
 BANKS = ["State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank", "Kotak Mahindra Bank",
          "Punjab National Bank", "Bank of Baroda", "Canara Bank", "Union Bank of India", "Bank of India",
@@ -429,7 +438,7 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
     script = "\n".join(f"{x['tag'].upper()}: {x['text']}" for x in lines["en"])
     ncrp = {
         "Category": "Online Financial Fraud",
-        "Sub-category": "Internet banking related fraud" if tri.scam_type.startswith("Unauthorised") else "UPI related frauds",
+        "Sub-category": NCRP_SUB.get(tri.scam_type, "UPI related frauds"),
         "Amount lost (₹)": amt,
         "Date and time of transaction": txn_dt.strftime("%d/%m/%Y %H:%M"),
         "Bank / wallet of victim": bank,

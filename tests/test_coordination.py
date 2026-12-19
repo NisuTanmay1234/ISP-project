@@ -21,16 +21,17 @@ def chat(answers, lang="en"):
 
 
 def test_handoff_intake_then_triage_then_guidance():
-    r = chat(["Someone on AnyDesk took 15,000 rupees from my SBI account an hour ago", "Asha", "upi", "no", "yes"])
+    r = chat(["Someone on AnyDesk took 15,000 rupees from my SBI account an hour ago", "upi", "no", "no", "no",
+              "AnyDesk, I have removed it now", "Asha"])
     assert r["done"] and r["urgent"]  # classified as urgent from the time it happened
     assert r["guidance"]["urgent"] and any("screen-sharing" in s for s in r["guidance"]["steps"])
     assert "This is urgent" in r["reply"] and guidance.is_safe(r["reply"])
 
 
 def test_contradiction_is_asked_about():
-    r = chat(["fake KYC call", "Asha", "25000", "it was ₹30,000 in total actually"])
+    r = chat(["fake KYC call", "yesterday 2 pm", "25000", "it was ₹30,000 in total actually"])
     assert r["slot"] == "clarify_amount" and "₹25,000" in r["reply"] and "₹30,000" in r["reply"]
-    r = chat(["fake KYC call", "Asha", "25000", "it was ₹30,000 in total actually", "the first one"])
+    r = chat(["fake KYC call", "yesterday 2 pm", "25000", "it was ₹30,000 in total actually", "the first one"])
     assert r["fields"]["amount"]["value"] == 25000
 
 
@@ -70,7 +71,7 @@ def test_documents_checklist_and_file_checks(tmp_path):
 def test_endpoints(base, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(documents, "UPLOADS", tmp_path)
     s, r = call(base, "POST", "/api/intake", {"messages": [], "lang": "hi"})
-    assert s == 200 and "स्वागत" in r["reply"]
+    assert s == 200 and "नमस्ते" in r["reply"] and r["speech"]
     s, r = call(base, "POST", "/api/intake/review", {"values": {"story": "x"}})
     assert s == 200 and not r["ok"]
     s, r = call(base, "POST", "/api/advice", {"about": {"scam_type": "Fake KYC call", "datetime": "2027-01-06T10:00"}})
@@ -91,3 +92,21 @@ def test_errors_reveal_nothing_internal(base):  # noqa: F811
     assert s in (400, 422) and "detail" not in r and "Traceback" not in str(r)
     s, d = call(base, "POST", "/api/drafts", {k: v for k, v in CASE.items() if k in ("about", "proof", "details")})
     assert s == 200 and "agents" not in d
+
+
+def test_urgent_advice_comes_early_and_only_once():
+    r = chat(["I lost money on a refund link", "today at 9:45 am"])
+    assert "calling 1930 now" in r["reply"] and r["urgent"] and r["slot"] == "amount"
+    assert "1 9 3 0" in r["speech"] and "₹" not in r["speech"]  # said digit by digit, never as "one thousand nine hundred"
+    r = chat(["I lost money on a refund link", "today at 9:45 am", "5000"])
+    assert "calling 1930 now" not in r["reply"]
+
+
+def test_new_scam_types_reach_guidance_and_documents():
+    from agents import demo, intake
+    assert intake._scam("I called a customer care number I found on Google") == "Fake customer care"
+    assert intake._scam("my boss messaged from a new number asking for gift cards") == "Impersonation (relative, friend or boss)"
+    assert intake._scam("I ordered a phone on OLX and paid the seller") == "Online shopping / marketplace"
+    assert intake._scam("the instant loan app keeps threatening me") == "Fake loan app"
+    for t in demo.SCAM_TYPES[:-1]:
+        assert t in guidance.BY_TYPE and t in documents.BY_TYPE and t in intake.FOLLOWUP, t

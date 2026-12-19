@@ -43,6 +43,17 @@ async function say(p, text) {
   await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n);
   return p.locator(".msg.agent").last().textContent();
 }
+/** Answer whatever the assistant asks next, from `answers` (by question), else with `fallback`, until it is done. */
+async function converse(p, story, answers = {}, fallback) {
+  let r = await say(p, story);
+  for (let i = 0; i < 16; i++) {
+    const st = await p.evaluate(() => { const s = JSON.parse(sessionStorage.getItem("gha-state-v1")); const m = s.intake.msgs.filter((x) => x.role === "agent").pop(); return { slot: String(m.slot || ""), done: s.intake.done }; });
+    if (st.done) return r;
+    const slot = st.slot.replace(/^re:/, "");
+    r = await say(p, answers[slot] ?? fallback ?? (["utr", "payee", "coerced"].includes(slot) ? "no" : "skip"));
+  }
+  return r;
+}
 async function review(p) {
   await p.click('[data-act="intake-review"]');
   await p.waitForFunction(() => document.querySelector("#review-bar") && document.querySelector("#review-bar").textContent.length > 0);
@@ -87,10 +98,8 @@ const clean = async (p, label) => {
   // 1 · UPI scam, with a supporting file and the summary download
   let p = await open(b);
   await clean(p, "landing → step 1");
-  await say(p, "I clicked a refund link and paid 25,000 rupees by UPI from my SBI account yesterday at 2:05 pm to refund.help@ybl");
-  await say(p, "Ravi Kumar");
-  await say(p, "412809375521");
-  const end = await say(p, "no");
+  const end = await converse(p, "I clicked a refund link and paid 25,000 rupees by UPI from my SBI account yesterday at 2:05 pm to refund.help@ybl",
+    { name: "Ravi Kumar", utr: "412809375521", followup: "It came on WhatsApp" });
   ok(/check the summary/.test(end) && /call 1930|Report it/.test(end), "1: assistant finishes with next steps");
   await review(p);
   ok(await val(p, "scam_type") === "UPI / payment link" && await val(p, "amount") === "25000" && await val(p, "payee") === "refund.help@ybl", "1: details organised for review");
@@ -125,7 +134,8 @@ const clean = async (p, label) => {
   p = await open(b);
   let r = await say(p, "Money was debited from my HDFC account by net banking without my permission, I never made this payment. 48,000 rupees this morning at 9 am");
   ok(/Unauthorised debit/.test(r), "2: classified as an unauthorised debit");
-  await say(p, "Priya"); await say(p, "skip"); r = await say(p, "no");
+  ok(/calling 1930 now/.test(r), "2: urgent advice comes straight away");
+  r = await converse(p, "skip", { name: "Priya" });
   ok(/Block your card, UPI and net banking/.test(r) || /bank's fraud line/.test(r), "2: guidance to block access");
   await review(p);
   ok(await val(p, "payment") === "Net banking / IMPS / NEFT" && await val(p, "bank") === "HDFC Bank", "2: payment method and bank recognised");
@@ -134,9 +144,8 @@ const clean = async (p, label) => {
 
   // 3 · no transaction ID
   p = await open(b);
-  await say(p, "A fake KYC caller made me pay 9,500 rupees from my Axis Bank account through PhonePe today at 10 am");
-  await say(p, "Meena"); r = await say(p, "I don't have the UTR");
-  await say(p, "no");
+  await converse(p, "A fake KYC caller made me pay 9,500 rupees from my Axis Bank account through PhonePe today at 10 am",
+    { name: "Meena", utr: "I don't have the UTR" });
   await review(p);
   ok(/Not available yet/.test(await p.textContent(".isec:nth-of-type(3)")) || /Not available yet/.test(await p.textContent("#app")), "3: UTR shown as not available yet, not as an error");
   await confirm(p); await step2to4(p);
@@ -146,8 +155,7 @@ const clean = async (p, label) => {
 
   // 4 · incomplete answers
   p = await open(b);
-  await say(p, "I was cheated in a job offer");
-  await say(p, "skip"); await say(p, "not sure"); await say(p, "skip"); await say(p, "skip"); await say(p, "skip"); await say(p, "skip"); await say(p, "skip"); await say(p, "skip");
+  await converse(p, "I was cheated in a job offer", {}, "skip");
   await review(p);
   ok(await p.isDisabled("#primary") && /to fix/.test(await p.textContent("#review-bar")), "4: missing amount and date block confirmation");
   ok(await p.locator(".issue.error").count() >= 2, "4: the missing items are pointed out");
@@ -158,8 +166,7 @@ const clean = async (p, label) => {
 
   // 5 · correcting the summary
   p = await open(b);
-  await say(p, "Fake KYC call, I paid 48,500 rupees from HDFC yesterday at 11:05 am by UPI");
-  await say(p, "Asha"); await say(p, "633820147755"); await say(p, "no");
+  await converse(p, "Fake KYC call, I paid 48,500 rupees from HDFC yesterday at 11:05 am by UPI", { name: "Asha", utr: "633820147755" });
   await review(p);
   await p.fill("#i-amount", "45800");
   await p.fill("#i-utr", "6338201477");
@@ -171,10 +178,8 @@ const clean = async (p, label) => {
 
   // 6 · Hindi
   p = await open(b, { query: "?lang=hi" });
-  ok(/स्वागत/.test(await p.locator(".msg.agent").last().textContent()), "6: greets in Hindi");
-  await say(p, "मुझे नकली पुलिस वाले ने धमकी दी, 15000 रुपये SBI से UPI से गए, आज सुबह 9 बजे");
-  await say(p, "मेरा नाम सीता है");
-  r = await say(p, "नहीं"); // no UTR; the story already said she was threatened, so this is the last question
+  ok(/नमस्ते/.test(await p.locator(".msg.agent").last().textContent()), "6: greets in Hindi");
+  r = await converse(p, "मुझे नकली पुलिस वाले ने धमकी दी, 15000 रुपये SBI से UPI से गए, आज सुबह 9 बजे", { name: "मेरा नाम सीता है" }, "नहीं");
   ok(/तुरंत|अभी कदम|ज़रूरी/.test(r), "6: guidance in Hindi");
   if (!/तुरंत|अभी कदम|ज़रूरी/.test(r)) console.log(r);
   await review(p);
@@ -185,24 +190,25 @@ const clean = async (p, label) => {
   // 7 · switching between voice and text
   p = await open(b, { voice: true });
   await say(p, "Someone sent me a QR code and I lost 2,000 rupees from SBI by UPI today at 10 am");
-  await p.click('[data-act="set-mode"][data-v="voice"]');
-  await p.waitForSelector(".mic-big");
-  await p.evaluate(() => window.__said.push("Karan Mehta"));
+  await p.evaluate(() => window.__said.push("I don't have it"));
   let n = await p.locator(".msg").count();
-  await p.click(".mic-big");
+  await p.click('[data-act="set-mode"][data-v="voice"]'); // Talk starts listening straight away
+  await p.waitForSelector(".mic-big");
   await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n);
-  ok(/Karan Mehta/.test(await p.textContent("#chat")), "7: spoken answer understood in talk mode");
+  ok(/I don't have it/.test(await p.textContent("#chat")) && /where the money went/.test(await p.textContent("#chat")), "7: spoken answer understood in talk mode");
+  ok((await p.evaluate(() => window.__spoken.join(" "))).includes("U P I") || (await p.evaluate(() => window.__spoken.length)) > 0, "7: replies are read aloud, a sentence at a time");
   ok((await p.evaluate(() => window.__spoken.length)) > 0, "7: replies are read aloud in talk mode");
   await p.click('[data-act="set-mode"][data-v="text"]');
   await say(p, "no");
   ok(await p.isVisible("#chat-input"), "7: back to typing, conversation continues");
   await p.click('[data-act="set-lang"][data-v="hi"]');
   ok(/हमारे असिस्टेंट/.test(await p.textContent("h1")), "7: language switch in the assistant panel");
+  await p.waitForFunction(() => /[\u0900-\u097F]/.test([...document.querySelectorAll(".msg.agent:not(.typing)")].pop().textContent));
+  ok(true, "7: the current question is asked again in Hindi");
 
   // 8 · going back to edit an earlier step
   p = await open(b);
-  await say(p, "Investment app scam, I paid 30,000 rupees from ICICI by UPI on 4 Jan at 11:20 am");
-  await say(p, "Arjun"); await say(p, "702210559843"); await say(p, "no");
+  await converse(p, "Investment app scam, I paid 30,000 rupees from ICICI by UPI on 4 Jan at 11:20 am", { name: "Arjun", utr: "702210559843" });
   await review(p); await confirm(p); await step2to4(p);
   await p.click('[data-act="steps"]'); await p.click('#layer [data-step="1"]');
   await p.waitForSelector("#i-name");

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from agents import documents, guidance, intake, review, triage
+from agents import demo, documents, guidance, intake, review, triage
 from agents.models import TriageResult
 
 
@@ -21,26 +21,38 @@ def _when(value: str) -> datetime | None:
         return None
 
 
-def classify(scam_type: str, coerced: str, when: str, story: str, now: datetime) -> TriageResult | None:
-    """Triage with what we know. Without a date there is no urgency to compute, so None."""
+def classify(scam_type: str, coerced: str, when: str, story: str, now: datetime, use_ai: bool = True) -> TriageResult | None:
+    """Triage with what we know. Without a date there is no urgency to compute, so None.
+    During the chat (use_ai=False) only the code rules run, so a turn never waits for the AI."""
     dt = _when(when)
     if dt is None or dt > now:
         return None
+    if not use_ai:
+        return demo.triage(scam_type or "Other", coerced == "yes", dt, now)
     return triage.triage(scam_type or "Other", coerced == "yes", dt, now, story)[0]
 
 
 def intake_turn(messages: list[dict], lang: str, now: datetime) -> dict:
+    hi = 1 if lang == "hi" else 0
     r = intake.turn(messages, lang, now)
     f = {k: str(v.get("value", "")) for k, v in r["fields"].items()}
-    tri = classify(f.get("scam_type", ""), f.get("coerced", ""), f.get("datetime", ""), f.get("story", ""), now)
+    tri = classify(f.get("scam_type", ""), f.get("coerced", ""), f.get("datetime", ""), f.get("story", ""), now, use_ai=False)
     r["urgent"] = bool(tri and tri.urgency == "high")
-    last_agent = next((m.get("slot") for m in reversed(messages) if m.get("role") == "agent"), None)
+    last_agent = intake._base(next((m.get("slot") for m in reversed(messages) if m.get("role") == "agent"), None))
+    said_urgent = any(u[:40] in str(m.get("text")) for m in messages if m.get("role") == "agent" for u in intake.URGENT_NOW)
+    if r["urgent"] and not r["done"] and not said_urgent and messages:  # the 1930 advice as soon as we know it is urgent
+        r["parts"].insert(len(r["parts"]) - 1, [intake.URGENT_NOW[hi]] * 2)
     if r["done"] and last_agent not in (None, "more"):  # the conversation just finished: say what to do now
         g = guidance.advise(tri, lang, f.get("payment", ""))
         r["guidance"] = g.model_dump()
-        r["reply"] += "\n\n" + g.headline + ":\n" + "\n".join("• " + s for s in g.steps[:3])
+        r["parts"].append([g.headline + ":\n" + "\n".join("• " + s for s in g.steps[:3]),
+                           g.headline + ". " + " ".join(g.steps[:3])])
+    intake.finish(r, hi)
     if not guidance.is_safe(r["reply"]):  # a quoted answer must never make the assistant say something unsafe
-        r["reply"] = intake.Q.get(r["slot"], intake.UPDATED)[1 if lang == "hi" else 0]
+        q = intake.Q.get(intake._base(r["slot"]), intake.UPDATED)[hi]
+        r["parts"] = [[q, q]]
+        intake.finish(r, hi)
+    del r["parts"]
     return r
 
 

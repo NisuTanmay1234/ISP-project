@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-524 lines and 83 patterns.
+540 lines and 83 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -21,6 +21,16 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Next | आगे | |
 | ☐ | Done | हो गया | |
 | ☐ | Ready | तैयार | |
+| ☐ | Tap the microphone to interrupt | बीच में बोलने के लिए माइक्रोफ़ोन दबाएँ | |
+| ☐ | I'm listening. Tap again when you're done. | मैं सुन रहा हूँ। बोल लें, फिर दोबारा दबाएँ। | |
+| ☐ | One moment… | एक पल… | |
+| ☐ | Tap the microphone and speak | माइक्रोफ़ोन दबाएँ और बोलें | |
+| ☐ | Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud. | आपके ब्राउज़र की स्पीच सेवा आपकी आवाज़ को टेक्स्ट में बदलती है। OTP, PIN या पासवर्ड कभी बोलकर न बताएँ। | |
+| ☐ | I'm done, review my details | हो गया, मेरी जानकारी देखें | |
+| ☐ | Play this again | इसे फिर से सुनें | |
+| ☐ | What I've noted so far | अब तक मैंने क्या लिखा | |
+| ☐ | Interrupt and talk | बीच में बोलें | |
+| ☐ | Something went wrong. Please try again in a moment. | कुछ गड़बड़ हो गई। कृपया थोड़ी देर में फिर से कोशिश करें। | |
 | ☐ | View | देखें | |
 | ☐ | Download | डाउनलोड करें | |
 | ☐ | Approve | मंज़ूर करें | |
@@ -93,6 +103,12 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Police / 'digital arrest' | पुलिस / 'डिजिटल अरेस्ट' | |
 | ☐ | QR code / 'receive money' | QR कोड / 'पैसे पाएँ' | |
 | ☐ | Screen-sharing app | स्क्रीन-शेयरिंग ऐप | |
+| ☐ | Fake customer care | नकली कस्टमर केयर | |
+| ☐ | Phishing (fake SMS, email or website) | फ़िशिंग (नकली SMS, ईमेल या वेबसाइट) | |
+| ☐ | OTP or card fraud | OTP या कार्ड फ़्रॉड | |
+| ☐ | Impersonation (relative, friend or boss) | किसी और बनकर ठगी (रिश्तेदार, दोस्त या बॉस) | |
+| ☐ | Fake loan app | नकली लोन ऐप | |
+| ☐ | Online shopping / marketplace | ऑनलाइन शॉपिंग / मार्केटप्लेस | |
 | ☐ | Other | कुछ और | |
 | ☐ | When did the money leave? | पैसा कब गया? | |
 | ☐ | Just now | अभी-अभी | |

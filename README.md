@@ -1,6 +1,6 @@
 # Golden Hour Assistant
 
-Helps someone who has just lost money to an online payment scam: they talk to an AI assistant (voice or text, English or Hindi), confirm a structured incident summary, and get guidance on what to do now, the details for 1930 and cybercrime.gov.in, a bank dispute letter, a deadline tracker and a case summary. It never files, calls or contacts a bank for anyone, and never asks for an OTP or PIN. How the agents work together: [ADR 015](docs/adr/015-ai-first-step-1-and-agent-coordination.md).
+Helps someone who has just lost money to an online payment scam: they talk to an AI assistant (voice or text, English or Hindi), confirm a structured incident summary, and get guidance on what to do now, the details for 1930 and cybercrime.gov.in, a bank dispute letter, a deadline tracker and a case summary. It never files, calls or contacts a bank for anyone, and never asks for an OTP or PIN. How the agents work together: [ADR 015](docs/adr/015-ai-first-step-1-and-agent-coordination.md). [ADR 016](docs/adr/016-natural-step-1-conversation.md) makes the conversation more natural: urgent advice first, amounts in words, answers to questions, empathy, natural speech and interrupting by voice.
 
 Booth website: [`site/`](site/README.md) · Design: [docs/DESIGN.md](docs/DESIGN.md) · Rules for contributors and Claude Code: [CLAUDE.md](CLAUDE.md)
 

@@ -163,6 +163,8 @@ const ICON = {
   phone: '<svg class="icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
   headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
   info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+  speaker: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>',
   upload: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>',
 };
 const hint = (text) => `<p class="hint">${ICON.info}<span>${text}</span></p>`;
@@ -353,7 +355,7 @@ function topbar() {
     ? `<span class="pill-btn" style="cursor:default">Golden Hour Assistant</span>`
     : `<button class="pill-btn" data-act="steps" aria-haspopup="dialog" aria-label="${esc(t("step", S.step))}: open the list of steps">${esc(t("step", S.step))} <span aria-hidden="true">⌄</span></button>`;
   return `<div class="topbar">${left}${mid}
-    <button class="circle lang" data-act="lang" aria-label="${S.lang === "en" ? "हिंदी में देखें" : "Show in English"}">A/अ</button>
+    ${S.step === 1 && S.intake.view === "chat" && S.screen !== "welcome" ? "" : `<button class="circle lang" data-act="lang" aria-label="${S.lang === "en" ? "हिंदी में देखें" : "Show in English"}">A/अ</button>`}
     <button class="help-btn" data-act="help" aria-haspopup="dialog">${ICON.headset}${esc(t("help"))}</button></div>`;
 }
 function progress() {
@@ -485,26 +487,39 @@ function setV(st) {
   const el = $("#vstate"); if (el) { el.textContent = VSTATE[st]; el.dataset.st = st; }
   const panel = $(".assistant"); if (panel) panel.dataset.st = st;
 }
+const NOTED_KEYS = ["amount", "datetime", "scam_type", "payment", "bank", "app", "utr", "payee"];
+function notedChips() {
+  const F = S.intake.fields || {};
+  const show = (k, v) => k === "amount" ? `₹${fmtInr(+v)}` : k === "datetime" ? fmtDt(String(v).includes("T") ? v : v + "T00:00").replace(/, 12:00 AM$|, 00:00$/, "") : k === "utr" ? `UTR ${String(v).slice(-4).padStart(8, "•")}` : String(v);
+  const chips = NOTED_KEYS.filter((k) => F[k] && String(F[k].value ?? "")).map((k) => `<span class="nchip ${F[k].status === "ok" ? "ok" : ""}">${ICON.check || "✓"}<span>${esc(show(k, F[k].value))}</span></span>`);
+  return chips.length ? `<div class="noted" aria-label="What I've noted so far">${chips.join("")}</div>` : "";
+}
 function view1() {
   const I = S.intake;
   if (I.view === "review") return viewReview();
   if (!I.msgs.length && !I.busy) setTimeout(() => intakeTurn(""), 0);
   const voice = I.mode === "voice";
-  const msgs = I.msgs.map((m) => `<div class="msg ${m.role}" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("");
+  const canSay = Boolean(window.speechSynthesis);
+  const msgs = I.msgs.map((m, i) => m.role === "agent"
+    ? `<div class="msg agent" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}${canSay ? `<button class="replay" data-act="replay" data-i="${i}" aria-label="${S.lang === "hi" ? "इसे फिर से सुनें" : "Play this again"}">${ICON.speaker}</button>` : ""}</div>`
+    : `<div class="msg user" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("");
   const seg = (act, items, cur, keep) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${v === cur ? "on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}" ${keep ? "data-no-tr" : ""}>${l}</button>`).join("")}</div>`;
   const busy = I.busy ? "disabled" : "";
+  const hint = vstate === "speaking" ? "Tap the microphone to interrupt" : vstate === "listening" ? "I'm listening. Tap again when you're done." : vstate === "thinking" ? "One moment…" : "Tap the microphone and speak";
   const voiceCtl = `<div class="voice-ctl">
-      <button class="mic-big ${rec ? "on" : ""}" id="mic" data-act="chat-mic" ${busy} aria-label="${rec ? "Stop listening" : "Start talking"}">${ICON.mic}</button>
+      <button class="mic-big ${rec ? "on" : ""}" id="mic" data-act="chat-mic" ${busy} aria-label="${rec ? "Stop listening" : vstate === "speaking" ? "Interrupt and talk" : "Start talking"}">${ICON.mic}</button>
       <div class="vmeter" id="vmeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="row vbtns">
-        <button class="btn small secondary" data-act="stop-speaking" ${vstate === "speaking" ? "" : "disabled"}>Stop speaking</button>
-        <button class="btn small secondary" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>End conversation</button>
-      </div></div>`;
+      <p class="vhint" aria-live="polite">${esc(hint)}</p>
+      ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">Stop speaking</button>` : ""}
+    </div>`;
   const textCtl = `<div class="composer">
       <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${busy}>${esc(I.draft || "")}</textarea>
       ${SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Answer by voice"}" ${busy}>${ICON.mic}</button>` : ""}
       <button class="circle send" data-act="chat-send" aria-label="Send" ${busy}>${ICON.send}</button>
     </div>`;
+  const offer = I.langOffer ? `<div class="lang-offer" data-no-tr>${I.langOffer === "hi" ? "हिंदी में बात करें?" : "Continue in English?"}
+      <button class="btn small" data-act="set-lang" data-v="${I.langOffer}">${I.langOffer === "hi" ? "हाँ, हिंदी" : "Yes, English"}</button>
+      <button class="btn small secondary" data-act="lang-offer-no">${S.lang === "hi" ? "नहीं" : "No"}</button></div>` : "";
   return `${topbar()}${progress()}${heading(1)}
     ${I.urgent ? `<div class="box urgent" role="alert"><b>This sounds urgent.</b> If you haven't yet, call 1930 now: a quick report gives the best chance to have the money put on hold. <a href="tel:1930" data-act="dialled">Call 1930</a></div>` : infoStrip()}
     <section class="assistant" data-st="${vstate}" aria-label="Golden Hour Assistant">
@@ -513,16 +528,18 @@ function view1() {
         <span class="as-name"><b>Golden Hour Assistant</b><small id="vstate" data-st="${vstate}" aria-live="polite">${VSTATE[vstate]}</small></span>
         ${seg("set-lang", [["en", "English"], ["hi", "हिंदी"]], S.lang, true)}
       </header>
-      <div class="chat" id="chat" aria-live="polite">${msgs}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
+      ${notedChips()}
+      <div class="chat" id="chat" aria-live="polite">${msgs}${rec && ui.liveText ? `<div class="msg user live" id="live-cap" data-no-tr>${esc(ui.liveText)}</div>` : ""}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
       <div class="as-foot">
+        ${offer}
         ${SR ? `<div class="mode">${seg("set-mode", [["text", "Type"], ["voice", "Talk"]], voice ? "voice" : "text")}</div>` : ""}
         ${voice && SR ? voiceCtl : textCtl}
       </div>
     </section>
-    ${SR ? "" : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
+    ${SR ? (voice ? `<p class="hint">Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud.</p>` : "") : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
     <p class="fine-note">The assistant helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.</p>
     <div class="spacer"></div>
-    <button class="btn ${I.done ? "" : "secondary"}" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>Review my details</button>`;
+    <button class="btn ${I.done ? "" : "secondary"}" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>${I.done ? "Review my details" : "I'm done, review my details"}</button>`;
 }
 function intakeInput(k, kind) {
   const v = iv(k);
@@ -591,47 +608,104 @@ function viewReview() {
 async function intakeTurn(text, viaVoice) {
   const I = S.intake;
   if (I.busy) return;
-  if (text) { I.msgs.push({ role: "user", text }); unconfirm(); }
+  if (text) {
+    I.msgs.push({ role: "user", text }); unconfirm();
+    // Writing in the other language? Offer to switch, once.
+    const dev = (text.match(/[\u0900-\u097F]/g) || []).length, lat = (text.match(/[A-Za-z]/g) || []).length;
+    const want = S.lang === "en" && dev > lat ? "hi" : S.lang === "hi" && dev === 0 && lat > 12 ? "en" : "";
+    if (want && !I.langOffered) { I.langOffer = want; I.langOffered = true; } else I.langOffer = "";
+  }
   I.busy = true; I.draft = ""; I.review = null;
   setV("thinking");
   render(); scrollChat();
   try {
-    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs });
+    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, ai }) => ({ role, slot, text, ...(ai !== undefined ? { ai } : {}) })) });
     if (text && "ai" in r) I.msgs[I.msgs.length - 1].ai = r.ai; // keep the local AI's reading so it isn't asked again
-    if (text && r.hide_last) I.msgs[I.msgs.length - 1].text = S.lang === "hi" ? "•••• (हटा दिया गया: OTP, PIN या पासवर्ड कभी न बताएँ)" : "•••• (removed: never share an OTP, PIN or password)";
+    if (text && r.redacted) I.msgs[I.msgs.length - 1].text = r.redacted; // an OTP, PIN or password is never kept
     I.fields = r.fields;
     I.done = r.done;
     I.urgent = r.urgent;
     if (r.guidance) I.guidance = r.guidance;
-    I.msgs.push({ role: "agent", slot: r.slot, text: r.reply });
+    I.msgs.push({ role: "agent", slot: r.slot, text: r.reply, speech: r.speech });
     I.busy = false;
     setV("idle");
-    if (viaVoice || I.mode === "voice") speak(r.reply);
-  } catch (e) { toast(e.message); I.busy = false; setV("idle"); }
+    if (viaVoice || I.mode === "voice") speak(r.speech || r.reply);
+  } catch (e) { toast("Something went wrong. Please try again in a moment."); I.busy = false; setV("idle"); }
   render(); scrollChat();
   const box = $("#chat-input"); if (box && (text || !EMBED) && !viaVoice && I.mode !== "voice") box.focus(); // inside the website, the greeting must not pull the page down
 }
 function scrollChat() { const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight; }
 function unconfirm() { S.start.details_confirmed = false; touched(1); }
-function speak(text) {
-  if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/•/g, ""));
-  u.rate = 1.2; // the default sounds slow; this is closer to normal conversation
-  u.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
-  u.onstart = () => { setV("speaking"); render(); };
-  u.onend = () => {
-    if (vstate !== "speaking") return;
-    setV("idle"); render();
-    // hands-free: in talk mode, listen again after the assistant finishes (until the conversation is done)
-    if (S.intake.mode === "voice" && !S.intake.done && S.step === 1 && S.intake.view === "chat") listen();
-  };
-  speechSynthesis.speak(u);
+
+/* ---------- the assistant's voice: the best voice on this device, a sentence at a time ---------- */
+let voicePick = {}, sayGen = 0;
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { voicePick = {}; };
+function pickVoice(lang) {
+  if (lang in voicePick) return voicePick[lang];
+  const all = window.speechSynthesis && speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+  if (!all.length) return null;
+  const pool = all.filter((v) => (lang === "hi" ? /^hi/i : /^en[-_]IN/i).test(v.lang));
+  const any = pool.length ? pool : lang === "hi" ? [] : all.filter((v) => /^en/i.test(v.lang));
+  // Free voices that sound most natural first: Edge "Natural", Google, then Apple's premium/enhanced ones.
+  const prefs = lang === "hi" ? [/natural/i, /google/i, /premium|enhanced/i, /swara|madhur|lekha|kalpana|hemant/i]
+    : [/natural/i, /neerja|prabhat/i, /google/i, /premium|enhanced/i, /rishi|veena|isha|sangeeta/i];
+  let best = null;
+  for (const re of prefs) { best = any.find((v) => re.test(v.name)); if (best) break; }
+  return (voicePick[lang] = best || any[0] || null);
 }
-function stopSpeaking() { if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); render(); }
+function sentences(text) {
+  return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
+}
+function handsFree() { return S.intake.mode === "voice" && !S.intake.done && S.step === 1 && S.intake.view === "chat"; }
+function speak(text) {
+  if (!window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const gen = ++sayGen, parts = sentences(text), v = pickVoice(S.lang);
+  parts.forEach((part, i) => {
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = S.lang === "hi" ? 1.1 : 1.2; // the default sounds slow; this is closer to normal conversation
+    if (i === 0) u.onstart = () => { if (gen !== sayGen) return; setV("speaking"); render(); startBargeIn(text); };
+    if (i === parts.length - 1) u.onend = () => {
+      if (gen !== sayGen || vstate !== "speaking") return;
+      stopBargeIn(); setV("idle"); render();
+      if (handsFree()) listen(); // hands-free: listen again when the assistant has finished
+    };
+    speechSynthesis.speak(u); // one sentence each: starts sooner, and long speech isn't cut off
+  });
+}
+function stopSpeaking() { sayGen++; stopBargeIn(); if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); render(); }
+
+/* ---------- interrupting by voice (Chrome and Edge): stop talking when the person starts talking ---------- */
+let barge = null;
+function words(t) { return String(t).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []; }
+function startBargeIn(saying) {
+  if (!SR || IS_SAFARI || barge || !handsFree()) return;
+  const own = new Set(words(saying));
+  try {
+    barge = new SR();
+    barge.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
+    barge.interimResults = true; barge.continuous = true;
+    barge.onresult = (e) => {
+      const text = Array.from(e.results, (r) => r[0].transcript).join(" ").trim();
+      const heard = words(text);
+      const fresh = heard.filter((w) => !own.has(w)); // the assistant's own voice coming back through the speakers is ignored
+      if (fresh.length >= 2 && fresh.length / heard.length > 0.5) {
+        stopBargeIn(); sayGen++; speechSynthesis.cancel(); setV("idle");
+        setTimeout(() => listen(text), 150); // keep everything they said, not only the new words
+      }
+    };
+    barge.onerror = () => {};
+    barge.onend = () => { if (barge && vstate === "speaking") { try { barge.start(); } catch (e) { barge = null; } } };
+    barge.start();
+  } catch (e) { barge = null; }
+}
+function stopBargeIn() { if (!barge) return; const b = barge; barge = null; b.onend = null; try { b.abort(); } catch (e) { /* already stopped */ } }
+
 async function startMeter() {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const an = ctx.createAnalyser(); an.fftSize = 256;
     ctx.createMediaStreamSource(stream).connect(an);
@@ -650,22 +724,43 @@ function stopMeter() {
   if (!meter) return;
   cancelAnimationFrame(meter.raf); meter.stream.getTracks().forEach((t) => t.stop()); meter.ctx.close(); meter = null;
 }
-function listen() {
+/** Live captions: what the person is saying, shown as they say it. */
+function live(text) {
+  ui.liveText = text;
+  let el = $("#live-cap");
+  if (!el && text && $("#chat")) { el = document.createElement("div"); el.className = "msg user live"; el.id = "live-cap"; el.setAttribute("data-no-tr", ""); $("#chat").appendChild(el); }
+  if (el) { if (text) el.textContent = text; else el.remove(); }
+  scrollChat();
+}
+let silentTries = 0;
+function listen(heardSoFar = "") {
   if (rec) { rec.stop(); return; }
+  stopBargeIn(); sayGen++;
   if (window.speechSynthesis) speechSynthesis.cancel();
   let said = "";
+  const join = (t) => (heardSoFar ? heardSoFar + " " : "") + t;
   rec = new SR();
   rec.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
   rec.interimResults = true;
-  rec.onresult = (e) => {
-    said = Array.from(e.results, (r) => r[0].transcript).join(" ");
-    const box = $("#chat-input"); if (box) box.value = said;
+  rec.onresult = (e) => { said = Array.from(e.results, (r) => r[0].transcript).join(" "); live(join(said)); };
+  rec.onerror = (e) => {
+    if (e.error === "aborted") return;
+    if (e.error === "no-speech" && handsFree() && silentTries < 1) { // silence: one gentle nudge, then wait for a tap
+      silentTries++;
+      rec.onend = () => { rec = null; stopMeter(); setV("idle"); live(""); render(); speak(S.lang === "hi" ? "आराम से बोलिए, मैं सुन रहा हूँ।" : "Take your time. I'm listening."); };
+      return;
+    }
+    toast(MIC_ERRORS[e.error] || "I couldn't hear that. Try again, or type.");
   };
-  rec.onerror = (e) => toast(MIC_ERRORS[e.error] || "I couldn't hear that. Try again, or type.");
-  rec.onend = () => { rec = null; stopMeter(); setV("idle"); render(); if (said.trim()) intakeTurn(said.trim(), true); };
+  rec.onend = () => {
+    rec = null; stopMeter(); setV("idle"); live(""); render();
+    const all = join(said).trim();
+    if (all) { silentTries = 0; intakeTurn(all, true); }
+  };
   try { rec.start(); } catch (e) { rec = null; toast("I couldn't hear that. Try again, or type."); return; }
   setV("listening");
   render();
+  if (heardSoFar) live(heardSoFar);
   if (!IS_SAFARI) startMeter(); // in Safari a second microphone user stops the speech recognition
 }
 /** The confirmed answers fill in steps 2 and 4, so nobody types them twice. */
@@ -1473,8 +1568,12 @@ const ACTIONS = {
   },
   lang() {
     S.lang = S.lang === "en" ? "hi" : "en";
-    if (!S.intake.msgs.some((m) => m.role === "user")) S.intake.msgs = []; // greet again in the new language
+    const I = S.intake;
+    const mid = I.msgs.some((m) => m.role === "user");
+    if (!mid) I.msgs = []; // greet again in the new language
     render();
+    // mid-conversation: ask the current question again, in the new language
+    if (mid && S.screen !== "home" && S.screen !== "welcome" && S.step === 1 && I.view === "chat" && !I.done && !I.busy) { stopSpeaking(); intakeTurn(""); }
   },
   close() { closeOverlay(); },
   "close-bg"(el, ev) { if (ev.target === el && !String(ui.overlay?.kind).startsWith("study")) closeOverlay(); },
@@ -1501,9 +1600,12 @@ const ACTIONS = {
     loadCase(id);
   },
   "chat-send"() { const box = $("#chat-input"); const text = (box ? box.value : "").trim(); if (text) intakeTurn(text); },
-  "chat-mic"() { if (SR) listen(); },
+  "chat-mic"() { silentTries = 0; if (vstate === "speaking") stopSpeaking(); if (SR) listen(); },
+  replay(el) { const m = S.intake.msgs[+el.dataset.i]; if (m) { sayGen++; speak(m.speech || m.text); } },
+  "lang-offer-no"() { S.intake.langOffer = ""; render(); },
   "intake-review"() {
     if (rec) { rec.onend = null; rec.stop(); rec = null; }
+    stopBargeIn(); sayGen++; live("");
     stopMeter(); if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle");
     S.intake.view = "review"; S.intake.review = null; render(true);
   },
@@ -1511,9 +1613,10 @@ const ACTIONS = {
   "set-mode"(el) {
     S.intake.mode = el.dataset.v;
     if (el.dataset.v === "text") { if (rec) rec.stop(); stopSpeaking(); }
+    else if (SR && !S.intake.busy && !rec) { save(); render(); listen(); return; } // Talk: start listening straight away
     save(); render();
   },
-  "set-lang"(el) { if (S.lang !== el.dataset.v) ACTIONS.lang(); },
+  "set-lang"(el) { S.intake.langOffer = ""; if (S.lang !== el.dataset.v) ACTIONS.lang(); else render(); },
   "intake-back"() {
     const I = S.intake;
     I.view = "chat";

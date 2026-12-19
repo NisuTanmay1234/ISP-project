@@ -36,16 +36,16 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   const say = async (text) => { const n = await p.locator(".msg").count(); await p.fill("#chat-input", text); await p.keyboard.press("Enter"); await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n); };
   const last = () => p.locator(".msg.agent").last().textContent();
 
-  ok(/welcome to Golden Hour Assistant/.test(await last()) && /what happened/i.test(await last()) && /OTP, PIN or password/.test(await last()), "welcomes, says what it can't do, asks what happened");
+  ok(/Hello, I'm here to help/.test(await last()) && /what happened/i.test(await last()) && /OTP, PIN or password/.test(await last()), "welcomes briefly, says it never asks for secrets, asks what happened");
   ok(await p.isVisible('a[href="tel:1930"]') && !(await p.$('#called')), "1930 is offered as information, never required");
   ok(await p.isDisabled('[data-act="intake-review"]'), "nothing to review before the first answer");
   await say("I got a fake KYC call and paid 48,500 rupees from my HDFC account by Google Pay");
-  ok(/Amount lost: ₹48,500/.test(await last()) && /name/i.test(await last()), "understands the story and asks the next question");
+  ok(/Amount lost: ₹48,500/.test(await last()) && /When did the money leave/.test(await last()), "understands the story and asks when it happened");
+  ok(/48,500/.test(await p.textContent(".noted")), "what was understood is shown above the chat");
   await say("my OTP is 445566");
-  ok(/don't share an OTP/.test(await last()), "warns about the OTP and does not keep it");
-  await say("My name is Asha Verma");
+  ok(/hidden that code/.test(await last()) && !/445566/.test(await p.textContent("#chat")), "hides the OTP and does not keep it");
   await say("hmm");
-  ok(/didn't catch that/.test(await last()) && /When did the money leave/.test(await last()), "asks again when the answer is unclear");
+  ok(/didn't catch that/.test(await last()) && /today, yesterday, or earlier/.test(await last()), "asks again, more simply, when the answer is unclear");
   // voice answer
   await p.evaluate(() => window.__said.push("yesterday at 11:05 am"));
   const n = await p.locator(".msg").count();
@@ -54,7 +54,10 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(/5 Jan 2027, 11:05/.test(await last()), "a spoken answer is understood");
   ok((await p.evaluate(() => window.__spoken.length)) > 0, "the reply to a spoken answer is read aloud");
   await say("633820147755");
-  await say("no");
+  await say("no"); // where the money went: not known
+  await say("no"); // not threatened
+  await say("no"); // nothing more about the caller
+  await say("My name is Asha Verma");
   ok(/check the summary/.test(await last()), "finishes and points to the summary");
   ok(!(await p.textContent("#chat")).includes("445566"), "OTP never shown back");
 
@@ -104,7 +107,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(/क्या हुआ/.test(await h.locator(".msg.agent").last().textContent()), "greets in Hindi");
   await h.fill("#chat-input", "मुझे नौकरी के नाम पर ठगा गया, 15000 रुपये गए"); await h.keyboard.press("Enter");
   await h.waitForFunction(() => document.querySelectorAll(".msg").length >= 3 && !document.querySelector(".typing"));
-  ok(/₹15,000/.test(await h.locator(".msg.agent").last().textContent()) && /नाम/.test(await h.locator(".msg.agent").last().textContent()), "understands Hindi and asks the next question in Hindi");
+  ok(/₹15,000/.test(await h.locator(".msg.agent").last().textContent()) && /पैसा कब गया/.test(await h.locator(".msg.agent").last().textContent()), "understands Hindi and asks the next question in Hindi");
   ok(errors.length === 0, `no page errors ${errors.join("; ")}`);
   await b.close();
   console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");

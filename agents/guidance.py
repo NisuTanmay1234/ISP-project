@@ -46,6 +46,18 @@ BY_TYPE = {
                            "स्क्रीन-शेयरिंग ऐप अभी अनइंस्टॉल करें, फिर बैंक के अपने ऐप से UPI PIN और नेट-बैंकिंग पासवर्ड बदलें।"),
     "Unauthorised debit (I didn't make it)": ("Block your card, UPI and net banking from the bank's app or fraud line now, so nothing more can be taken.",
                                               "बैंक के ऐप या फ़्रॉड हेल्पलाइन से अभी अपना कार्ड, UPI और नेट बैंकिंग ब्लॉक करें, ताकि और पैसा न जाए।"),
+    "Fake customer care": ("Take customer-care numbers only from the company's own app or website, never from a search result or a social-media post. If they made you install an app, uninstall it.",
+                           "कस्टमर-केयर नंबर सिर्फ़ कंपनी के अपने ऐप या वेबसाइट से लें, सर्च रिज़ल्ट या सोशल-मीडिया पोस्ट से कभी नहीं। अगर उन्होंने कोई ऐप इंस्टॉल करवाया, तो उसे हटा दें।"),
+    "Phishing (fake SMS, email or website)": ("If you typed a password or card details on that page, change the password from your bank's own app and ask the bank to block the card.",
+                                              "अगर आपने उस पेज पर पासवर्ड या कार्ड की जानकारी डाली, तो बैंक के अपने ऐप से पासवर्ड बदलें और बैंक से कार्ड ब्लॉक करवाएँ।"),
+    "OTP or card fraud": ("Ask your bank to block the card now, from its app or fraud line. An OTP is only for payments you make yourself.",
+                          "बैंक के ऐप या फ़्रॉड हेल्पलाइन से अभी कार्ड ब्लॉक करवाएँ। OTP सिर्फ़ उन पेमेंट के लिए होता है जो आप ख़ुद करते हैं।"),
+    "Impersonation (relative, friend or boss)": ("Call the real person on the number you already had before you send anything more. Report the fake profile in the app.",
+                                                 "कुछ भी और भेजने से पहले असली व्यक्ति को उसी नंबर पर कॉल करें जो आपके पास पहले से था। ऐप में नकली प्रोफ़ाइल की शिकायत करें।"),
+    "Fake loan app": ("Don't pay any more “fees” and don't give in to threats about your contacts or photos. Uninstall the app and keep screenshots of the messages.",
+                      "और कोई “फ़ीस” न दें और कॉन्टैक्ट या फ़ोटो को लेकर दी गई धमकियों के आगे न झुकें। ऐप हटा दें और मैसेज के स्क्रीनशॉट रखें।"),
+    "Online shopping / marketplace": ("Don't pay any more “delivery” or “release” charges. Keep the listing, the seller's profile and the chat.",
+                                      "और कोई “डिलीवरी” या “रिलीज़” चार्ज न दें। विज्ञापन, विक्रेता की प्रोफ़ाइल और चैट सँभालकर रखें।"),
 }
 HEADLINE = {"high": ("This is urgent", "यह ज़रूरी है"), "medium": ("Report it today", "आज ही शिकायत करें"),
             "low": ("What to do next", "आगे क्या करें")}

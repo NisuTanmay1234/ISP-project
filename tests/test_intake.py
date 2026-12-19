@@ -1,7 +1,7 @@
-"""Step 1 intake: reads answers, never invents, never keeps an OTP, asks again when unclear."""
+"""Step 1 intake: reads answers, never invents, never keeps an OTP, asks again when unclear, sounds like a person."""
 from datetime import datetime
 
-from agents import intake
+from agents import guidance, intake
 
 NOW = datetime(2027, 1, 6, 10, 30)
 
@@ -11,6 +11,8 @@ def talk(answers, lang="en"):
     for a in answers:
         msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": a}]
         r = intake.turn(msgs, lang, NOW)
+        if r.get("redacted"):
+            msgs[-1]["text"] = r["redacted"]  # the browser keeps only the hidden version
     return r
 
 
@@ -19,12 +21,25 @@ def val(r, k):
 
 
 def test_full_conversation():
-    r = talk(["A fake KYC caller made me pay", "Asha Verma", "48,500", "yesterday at 11:05 am", "UPI",
-              "HDFC through Google Pay", "6338 2014 7755", "no"])
+    r = talk(["A fake KYC caller made me pay", "yesterday at 11:05 am", "48,500", "UPI", "HDFC through Google Pay",
+              "6338 2014 7755", "kyc.help@okaxis", "no", "the number was 9876543210", "Asha Verma"])
     assert r["done"]
     assert (val(r, "name"), val(r, "amount"), val(r, "datetime")) == ("Asha Verma", 48500, "2027-01-05T11:05")
     assert (val(r, "scam_type"), val(r, "bank"), val(r, "app"), val(r, "utr")) == ("Fake KYC call", "HDFC Bank", "Google Pay", "633820147755")
-    assert val(r, "coerced") == "no" and r["fields"]["amount"]["status"] == "ok"
+    assert val(r, "coerced") == "no" and r["fields"]["amount"]["status"] == "ok" and val(r, "payee") == "kyc.help@okaxis"
+    assert "9876543210" in val(r, "story") and "phone" not in r["fields"]  # the scammer's number is not the person's phone
+
+
+def test_questions_come_in_a_caring_order():
+    order = []
+    r = intake.turn([], "en", NOW)
+    msgs = []
+    for a in ["Someone cheated me", "today 9 am", "5000", "a payment link", "upi", "sbi", "no", "no", "no", "sms", "Ravi"]:
+        order.append(r["slot"])
+        msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": a}]
+        r = intake.turn(msgs, "en", NOW)
+    assert order == ["story", "datetime", "amount", "scam_type", "payment", "bank", "utr", "payee", "coerced", "followup", "name"]
+    assert r["done"]
 
 
 def test_nothing_invented():
@@ -33,18 +48,56 @@ def test_nothing_invented():
     assert not r["done"]
 
 
-def test_unclear_answer_is_asked_again_then_left_for_review():
+def test_a_greeting_is_not_the_story():
+    r = talk(["Hello"])
+    assert "story" not in r["fields"] and r["slot"] == "re:story" and "in your own words" in r["reply"]
+    r = talk(["Hello", "I clicked a link and lost money"])
+    assert val(r, "story") == "I clicked a link and lost money" and r["slot"] == "datetime"
+
+
+def test_unclear_answer_is_asked_again_more_simply_then_left_for_review():
     r = talk(["It was a job offer", "skip", "a lot"])
-    assert "didn't catch" in r["reply"] and "How much" in r["reply"]
+    assert "didn't catch" in r["reply"] and "Roughly how much" in r["reply"]
     r = talk(["It was a job offer", "skip", "a lot", "hmm"])
-    assert "amount" not in r["fields"] and "When did the money leave" in r["reply"]
+    assert "amount" not in r["fields"] and "review screen" in r["reply"] and "How did the money go" in r["reply"]
     assert "amount" not in talk(["It was a job offer", "skip", "not sure"])["fields"]  # "not sure" = not provided
 
 
-def test_otp_is_never_kept():
+def test_amounts_in_words_english_hindi_hinglish():
+    assert intake._amount("twenty five thousand rupees", True) == 25000
+    assert intake._amount("पच्चीस हज़ार", True) == 25000
+    assert intake._amount("pachees hazaar", True) == 25000 and intake._amount("dedh lakh", True) == 150000
+    assert intake._amount("saadhe teen lakh", True) == 350000 and intake._amount("a lakh", True) == 100000
+    assert intake._amount("they took 5000", False) == 5000 and intake._amount("15000 chale gaye", False) == 15000
+    assert intake._amount("how do I find it", True) is None and intake._amount("do you need it", True) is None
+    assert intake._amount("pachees hazaar nahi", True) is None  # a correction, not the amount
+    assert intake._amount("at 9 pm I paid", False) is None
+
+
+def test_otp_is_hidden_but_the_story_is_kept():
     r = talk(["My OTP is 445566, the caller wanted it"])
-    assert r["hide_last"] and "don't share an OTP" in r["reply"]
-    assert "story" not in r["fields"] and "445566" not in str(r["fields"])
+    assert r["hide_last"] and "hidden that code" in r["reply"] and "445566" not in r["redacted"]
+    assert "445566" not in str(r["fields"]) and val(r, "story").startswith("My OTP is ••••")
+    r = talk(["A fake customer care person asked for my OTP and I gave it, 40000 went"])
+    assert not r["hide_last"] and val(r, "amount") == 40000 and val(r, "scam_type") == "Fake customer care"
+    assert intake.redact("my pin code is 380015") == ("my pin code is 380015", False)
+
+
+def test_questions_are_answered_then_the_question_is_asked_again():
+    r = talk(["Someone took money from my account", "will I get my money back?"])
+    assert "can't promise" in r["reply"] and r["slot"] == "re:datetime" and "When did the money leave" in r["reply"]
+    assert guidance.is_safe(r["reply"]) and "didn't catch" not in r["reply"]
+    r = talk(["Someone took money from my account", "will I get my money back?", "hmm", "still no idea of the time"])
+    assert "datetime" not in r["fields"]  # the question didn't use up one of the two tries: asked again, then skipped
+    r = talk(["refund link", "yesterday 2 pm", "is the bank responsible?"])
+    assert "5 calendar days" in r["reply"] and "RBI rule" in r["reply"]  # from rules/rulebook.json
+
+
+def test_empathy_is_short_and_not_repeated():
+    r = talk(["please help I am so scared, my whole salary is gone"])
+    assert r["reply"].startswith("I'm really sorry") and "When did the money leave" in r["reply"]
+    r = talk(["please help I am so scared, my whole salary is gone", "I'm so worried, it was today at 9"])
+    assert "I'm really sorry" not in r["reply"] and "stressful" in r["reply"]
 
 
 def test_details_said_in_passing_need_confirmation():
@@ -53,16 +106,26 @@ def test_details_said_in_passing_need_confirmation():
     assert val(r, "datetime") == "2027-01-05T15:00" and val(r, "scam_type") == "UPI / payment link"
 
 
+def test_spoken_reply_sounds_natural():
+    r = talk(["I lost ₹25,000 from SBI yesterday around 3 pm through a refund link"])
+    assert "25,000 rupees" in r["speech"] and "a payment link" in r["speech"] and "3 PM" in r["speech"]
+    assert "Noted:" not in r["speech"] and "₹" not in r["speech"] and "“" not in r["speech"]
+    assert intake.spoken("UTR 633820147755, call 1930") == "U T R 6 3 3 8, 2 0 1 4, 7 7 5 5, call 1 9 3 0"
+
+
 def test_hindi():
-    r = talk(["नकली पुलिस वाले ने धमकी दी", "मेरा नाम सीता है", "15000 रुपये", "आज सुबह 9 बजे"], "hi")
-    assert val(r, "name") == "सीता" and val(r, "amount") == 15000 and val(r, "datetime") == "2027-01-06T09:00"
-    assert "datetime" in r["fields"] and "पेमेंट" in r["reply"]  # next question in Hindi
+    r = talk(["नकली पुलिस वाले ने धमकी दी", "आज सुबह 9 बजे", "15000 रुपये"], "hi")
+    assert val(r, "amount") == 15000 and val(r, "datetime") == "2027-01-06T09:00"
+    assert "कैसे" in r["reply"] and "UPI" in r["reply"]  # next question in Hindi: how did the money go
+    assert "ठीक है: 15,000 रुपये" in r["speech"]
     assert talk(["नकली लिंक"], "hi")["fields"].get("datetime") is None  # "नकली" is not "कल"
 
 
-def test_no_utr():
-    r = talk(["refund link", "skip", "500", "today 2 pm", "upi", "sbi", "no I don't have it"])
-    assert r["fields"]["utr"]["none"] and "coerced" in r["reply"] or "threatened" in r["reply"]
+def test_no_utr_then_payee():
+    r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "no I don't have it"])
+    assert r["fields"]["utr"]["none"] and "where the money went" in r["reply"]
+    r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "T2501061030123456789"])
+    assert r["fields"]["utr"]["none"] and "T2501061030123456789" in val(r, "story")  # another kind of reference, kept
 
 
 def test_local_ai_reads_unclear_answers_but_cannot_invent(monkeypatch):

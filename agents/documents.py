@@ -35,6 +35,14 @@ BY_TYPE = {
                            ("The caller's phone number", "कॉल करने वाले का नंबर")],
     "Unauthorised debit (I didn't make it)": [("Every debit SMS or alert you didn't make", "हर वह डेबिट SMS या अलर्ट जो आपने नहीं किया"),
                                               ("When you last used your card, UPI or net banking yourself", "आपने आख़िरी बार ख़ुद कार्ड, UPI या नेट बैंकिंग कब इस्तेमाल की")],
+    "Fake customer care": [("The number you called and where you found it (screenshot of the search or post)", "आपने जिस नंबर पर कॉल किया और वह कहाँ मिला (सर्च या पोस्ट का स्क्रीनशॉट)"),
+                           ("Your call log", "आपका कॉल लॉग")],
+    "Phishing (fake SMS, email or website)": [("The SMS, email or website address (screenshot)", "SMS, ईमेल या वेबसाइट का पता (स्क्रीनशॉट)")],
+    "OTP or card fraud": [("The OTP SMS and the debit alerts", "OTP वाला SMS और डेबिट अलर्ट"),
+                          ("The caller's phone number, if someone called", "अगर किसी ने कॉल किया, तो उसका नंबर")],
+    "Impersonation (relative, friend or boss)": [("The fake profile or number and the chat (screenshots)", "नकली प्रोफ़ाइल या नंबर और चैट (स्क्रीनशॉट)")],
+    "Fake loan app": [("The app's name and screenshots of its messages or threats", "ऐप का नाम और उसके मैसेज या धमकियों के स्क्रीनशॉट")],
+    "Online shopping / marketplace": [("The listing, the seller's profile and your chat (screenshots)", "विज्ञापन, विक्रेता की प्रोफ़ाइल और आपकी चैट (स्क्रीनशॉट)")],
 }
 
 
