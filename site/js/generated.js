@@ -267,13 +267,19 @@ window.RESULTS = {
       "label": "Server time per case",
       "measured": "0.6 ms",
       "target": "< 2 s",
-      "note": "Median, read + draft + check, on a laptop. No AI calls in this build"
+      "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },
     {
       "label": "AI cost per case",
       "measured": "₹0",
       "target": "< ₹10",
-      "note": "This build uses code stand-ins. The Claude version is not built or measured yet"
+      "note": "Free models on the laptop: tesseract.js for screenshots, Qwen3 for drafting and checking"
+    },
+    {
+      "label": "Ready to call 1930: real people",
+      "measured": "not yet",
+      "target": "< 3 min",
+      "note": "The booth timed test (?study=1) is ready; results appear here after the booth"
     }
   ]
 };

@@ -25,7 +25,7 @@ from pydantic import ValidationError
 import hashlib
 
 from agents import checker as checker_agent
-from agents import demo, llm, prechecks, tracker, validation, voice
+from agents import demo, llm, prechecks, study, tracker, validation, voice
 from agents import drafter as drafter_agent
 from agents import triage as triage_agent
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
@@ -537,6 +537,9 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json(200, voice.mint_client_secret(context=ctx if ctx in voice.CONTEXTS else "app"))
                     except voice.VoiceError as e:
                         raise ApiError(e.status, e.message)
+                if method == "POST" and path == "/api/study":
+                    study.record(study.StudyRun.model_validate(self.body()))
+                    return self.send_json(200, {"saved": True})
                 if method == "POST" and path == "/api/ack":
                     return self.send_json(200, api_ack(self.body()))
                 if method == "POST" and path == "/api/case":

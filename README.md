@@ -74,6 +74,12 @@ Tap **A/अ** in the top bar: every screen, sheet and message switches to Hindi.
 assistant and still needs a fluent Hindi speaker to check it, line by line, in
 [docs/hindi-review.md](docs/hindi-review.md). `node scripts/i18n/walk.js hi` lists anything still in English.
 
+### Booth timed test
+
+Open **http://localhost:8000/?study=1** to time a volunteer on a made-up case (consent first; only step
+times, Back/Help taps and a 1–7 ease score are kept, in the git-ignored `study/results.csv`).
+`python3 scripts/study_report.py` writes the summary. How to run it: [docs/usability-test.md](docs/usability-test.md).
+
 ### The seven steps
 
 The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`:

@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 import server  # noqa: E402
 import reader_eval  # noqa: E402  (scripts/reader_eval.py)
-from agents import demo, prechecks, tracker  # noqa: E402
+from agents import demo, prechecks, study, tracker  # noqa: E402
 
 # What each synthetic sample was written to contain (the "expected.json" for this demo build).
 EXPECTED = {
@@ -169,6 +169,24 @@ def example_run() -> dict:
     }
 
 
+def people_metric() -> dict:
+    """Real people's time from the booth timed test (study/results.csv), if any runs exist."""
+    rows = study.load()
+    by = {}
+    for r in rows:
+        if r["session"] not in by or r["finished"] == "yes":
+            by[r["session"]] = r
+    ready = [float(r["ready_to_call_s"]) for r in by.values() if r.get("ready_to_call_s")]
+    if not ready:
+        return {"label": "Ready to call 1930: real people", "measured": "not yet", "target": "< 3 min",
+                "note": "The booth timed test (?study=1) is ready; results appear here after the booth"}
+    m = round(statistics.median(ready))
+    under = sum(1 for x in ready if x <= 180)
+    return {"label": "Ready to call 1930: real people", "measured": f"{m // 60}:{m % 60:02d} median",
+            "target": "< 3 min",
+            "note": f"{len(ready)} booth volunteers on made-up cases, {under} under 3 minutes. Calm volunteers, so real times are likely longer"}
+
+
 def main() -> None:
     right, total, misses = accuracy()
     unseen = reader_eval.score(str(ROOT / "scenarios" / "sms" / "unseen.json"))
@@ -193,9 +211,10 @@ def main() -> None:
             {"label": "Scam-text attacks handled", "measured": f"{safe} / {attacks}", "target": "all",
              "note": "Orders inside the SMS are flagged and never reach a draft"},
             {"label": "Server time per case", "measured": f"{median_ms:.1f} ms", "target": "< 2 s",
-             "note": "Median, read + draft + check, on a laptop. No AI calls in this build"},
+             "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"},
             {"label": "AI cost per case", "measured": "₹0", "target": "< ₹10",
-             "note": "This build uses code stand-ins. The Claude version is not built or measured yet"},
+             "note": "Free models on the laptop: tesseract.js for screenshots, Qwen3 for drafting and checking"},
+            people_metric(),
         ],
     }
     blurbs = {

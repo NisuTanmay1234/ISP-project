@@ -96,10 +96,10 @@
       <ol class="flow" id="flow">
         <li class="node human"><span class="n">1</span><b>Call 1930 first</b><span>The very first screen. Nothing else opens until the person ticks “I have called 1930”.</span><span class="tag">person confirms</span></li>
         <li class="node"><span class="n">2</span><b>Tell us and show us</b><span>Three taps on what happened, then a bank SMS, a screenshot, or “type it myself”.</span><span class="tag">input</span></li>
-        <li class="node ai"><span class="n">3</span><b>Extractor</b><span>Pulls out amount, time, bank, UTR and payee, each with a confidence score.</span><span class="tag">today: code · next: Claude vision</span></li>
+        <li class="node ai"><span class="n">3</span><b>Extractor</b><span>Pulls out amount, time, bank, UTR and payee, each with a confidence score.</span><span class="tag">code + free on-laptop OCR for screenshots</span></li>
         <li class="node human"><span class="n">4</span><b>Person confirms</b><span>Unsure fields glow yellow, missing ones red. Continue stays locked until each is confirmed or fixed.</span><span class="tag">person approves</span></li>
-        <li class="node ai"><span class="n">5</span><b>Triage + Drafter</b><span>Scam type, urgency and which rules apply; then the call script, complaint fields and bank letter.</span><span class="tag">today: rules + templates · next: Claude</span></li>
-        <li class="node ai check"><span class="n">6</span><b>Checker</b><span>Compares every number with what the person confirmed, and blocks OTP, PIN, fee or “you'll get it back” wording.</span><span class="tag">today: code · next: separate Claude call</span></li>
+        <li class="node ai"><span class="n">5</span><b>Triage + Drafter</b><span>Scam type, urgency and which rules apply; then the call script, complaint fields and bank letter.</span><span class="tag">rules + free local AI (Qwen3) for the story parts</span></li>
+        <li class="node ai check"><span class="n">6</span><b>Checker</b><span>Compares every number with what the person confirmed, and blocks OTP, PIN, fee or “you'll get it back” wording.</span><span class="tag">code checks + a separate local AI call</span></li>
         <li class="node human"><span class="n">7</span><b>Person calls and reads</b><span>Calls 1930 with the script, types the 14-digit acknowledgement, and opens both documents before saving.</span><span class="tag">person approves</span></li>
         <li class="node"><span class="n">8</span><b>Case Tracker</b><span>Deadlines, reminders, restoration and escalation letters. Dates are plain code, never AI.</span><span class="tag">plain code</span></li>
       </ol>
@@ -122,7 +122,7 @@
             <li>A small Python web server (standard library only) and a plain HTML/JavaScript app</li>
             <li>Pydantic data contracts, so every agent's output has a fixed shape</li>
             <li>Plain Python for every date and deadline</li>
-            <li>Next: the Claude API for reading screenshots and writing drafts, with the Checker as a separate call</li>
+            <li>Free and on the laptop: tesseract.js reads screenshots in the browser; a Qwen3 model (mlx-lm) drafts the story parts and a separate call checks them. No paid API.</li>
           </ul>
         </div>
         <div class="card">
@@ -235,10 +235,10 @@
 
       <h3 class="h3">How we tested it</h3>
       <div class="three-col four">
-        <div class="card"><h3 class="h4">Reading accuracy</h3><p>Each synthetic case was written with known answers. A script reads every case and compares the five payment fields with those answers.</p></div>
+        <div class="card"><h3 class="h4">Reading accuracy</h3><p>Synthetic bank SMS with known answers, in three sets: one to improve the reader, a held-out set it was never tuned on, and a set of new message styles run once. A script compares the five payment fields.</p></div>
         <div class="card"><h3 class="h4">Planted errors</h3><p>We take a correct draft and plant one error at a time: wrong amount, wrong UTR, an OTP, PIN or fee request, a promise of recovery. The check must reject each one.</p></div>
         <div class="card"><h3 class="h4">Scam text attacks</h3><p>SMS texts that give orders (“ignore previous instructions”, “share OTP”, “pay a processing fee”) go in as evidence. They must be flagged and never reach a draft.</p></div>
-        <div class="card"><h3 class="h4">No skipped steps</h3><p>28 automated tests, including one per step that sends a case with that step missing straight to the server. All six are refused.</p></div>
+        <div class="card"><h3 class="h4">Real people, timed</h3><p>At the booth, volunteers use a made-up case in a timed test (<code>?study=1</code>). Only step times, Back and Help taps and a 1–7 ease score are kept; never names or case details.</p></div>
       </div>
 
       <h3 class="h3 mt-xl">Results</h3>
@@ -250,12 +250,12 @@
         <div>
           <h3 class="h3">What it gets wrong</h3>
           <ul class="list list-x">
-            <li><b>The accuracy above is flattering.</b> The sample texts and the reader were written together, so a perfect score shows the reader works on these formats, not on every bank's SMS.</li>
-            <li>It cannot read screenshots yet. That needs the Claude vision Extractor; until then the person types the details beside their screenshot.</li>
-            <li>The AI agents are not built yet. Today's Extractor, Triage, Drafter and Checker are code stand-ins, so unusual wording or a new bank format can be missed.</li>
-            <li>Only part of the app is in Hindi (titles, buttons and the full call script), and a fluent speaker still needs to check it.</li>
-            <li>The rule dates in the rulebook are still to be checked against the source documents.</li>
-            <li>It has been tested on synthetic cases only, never with real victims, and the time a real person takes has not been measured.</li>
+            <li><b>Accuracy is still measured on messages we wrote.</b> The held-out set shares bank styles with the practice set, so its score is optimistic. On new styles it read 43 of 50 fields; every miss was left blank for the person, never filled in wrongly. Payee names are the weak spot.</li>
+            <li><b>Screenshot reading is new and lightly tested.</b> It runs on the laptop (tesseract.js) and was tried on three synthetic screenshots. Every value it reads is marked “check”; photos of a screen or unusual payment apps may fail, and the person then types the details.</li>
+            <li><b>The AI agents are small and local.</b> A free Qwen3 model writes only the story parts of the documents and a separate call checks them; the code checks decide what is shown. Their writing quality has not been measured at scale, and without the local AI the app falls back to templates.</li>
+            <li><b>The Hindi has not been checked by a fluent speaker.</b> The whole app now switches to Hindi, but the translation was drafted by an AI assistant; the review sheet is ready. Documents for the portal and banks stay in English.</li>
+            <li><b>Rules can change.</b> Every rule was checked against its source on 19 Dec 2026. Bank holidays are not counted in working days, and the rules must be checked again before any real use.</li>
+            <li><b>No real victims.</b> Booth volunteers are timed on made-up cases; they are calm and know it is a test, so real people will likely take longer.</li>
           </ul>
         </div>
         <div>

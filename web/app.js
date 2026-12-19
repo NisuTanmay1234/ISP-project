@@ -297,7 +297,10 @@ function gate(step) {
       const e = Object.values(errors2());
       return e.length ? { ok: false, why: `Still needed: ${e.join(", ")}.` } : { ok: true };
     }
-    case 3: return proofReady() ? { ok: true } : { ok: false, why: "Upload a screenshot, paste the SMS, try a sample, or tap “Type instead”." };
+    case 3:
+      if (STUDY && ["sms", "image"].includes(S.proof.kind) && proofReady())
+        return { ok: false, why: "For the timed test, use “Try a sample case” or type the details from your test card." };
+      return proofReady() ? { ok: true } : { ok: false, why: "Upload a screenshot, paste the SMS, try a sample, or tap “Type instead”." };
     case 4: {
       if (!S.read) return { ok: false, why: "Add your proof first." };
       const u = unresolved(), e = errors4();
@@ -776,6 +779,22 @@ function overlayHtml() {
       ${hint("You can change this later.")}
       <div class="row"><button class="btn secondary" data-act="close">Cancel</button><button class="btn" id="upd-save" data-act="save-update" ${ok ? "" : "disabled"}>Save update</button></div>`, "Update your case");
   }
+  if (o.kind === "study-consent") {
+    return sheet(`<h2>Timed test</h2><p class="sub">Help us see how long the app takes for a real person.</p>
+      <ul><li>Use the made-up case on your test card, or tap “Try a sample case”. Never use your own bank details.</li>
+      <li>We record only how long each step takes, how often you tap Back or Help, and how easy it felt (1–7).</li>
+      <li>No names, numbers you type, or case details are sent. You can stop at any time.</li></ul>
+      <div class="box">There is no right or wrong. We are testing the app, not you.</div>
+      <div class="row"><button class="btn secondary" data-act="study-decline">No thanks</button><button class="btn" data-act="study-agree">I agree, start</button></div>`, "Timed test");
+  }
+  if (o.kind === "study-done") {
+    const secs = Math.round((STUDY.done - STUDY.t0) / 1000);
+    const scale = [1, 2, 3, 4, 5, 6, 7].map((n) => `<button class="chip" role="radio" aria-checked="${o.ease === n}" data-act="study-ease" data-value="${n}">${n}</button>`).join("");
+    return sheet(`<h2>Thank you!</h2><p class="sub">You finished in ${Math.floor(secs / 60)} min ${secs % 60} s.</p>
+      <p><b>Overall, how easy was this?</b><br><small>1 = very hard, 7 = very easy</small></p>
+      <div class="chips" role="radiogroup" aria-label="How easy was this?">${scale}</div>
+      <div class="row" style="margin-top:12px"><button class="btn secondary" data-act="study-send" data-skip="1">Skip</button><button class="btn" data-act="study-send" ${o.ease ? "" : "disabled"}>Send</button></div>`, "Thank you");
+  }
   if (o.kind === "start-over") {
     return sheet(`<h2>Start over?</h2><p class="sub">Only needed if you are reporting a different scam.</p>
       <button class="btn secondary" data-act="new-case" style="margin:8px 0">Start a new case (keep this one saved)</button>
@@ -803,7 +822,7 @@ function renderOverlay() {
 /* ---------------- render ---------------- */
 
 function render(focusTitle = false) {
-  $("#banner").textContent = t("banner") + (S.step === 7 || S.screen === "welcome" ? ` · ${S.lang === "hi" ? "आज" : "today"} ${CFG.today_label}` : "");
+  $("#banner").textContent = t("banner") + (STUDY && !STUDY.sent ? " · Timed test" : "") + (S.step === 7 || S.screen === "welcome" ? ` · ${S.lang === "hi" ? "आज" : "today"} ${CFG.today_label}` : "");
   document.documentElement.lang = S.lang;
   const app = $("#app");
   app.innerHTML = S.screen === "welcome" ? viewWelcome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
@@ -812,7 +831,51 @@ function render(focusTitle = false) {
   bridgeListeners.forEach((cb) => { try { cb(); } catch (e) { /* a listener must never break the app */ } });
 }
 
+/* ---------------- booth timed test (opt-in with ?study=1) ----------------
+ * Records only how long each step takes, back and help taps, and a 1–7 ease score. No names, case details or
+ * typed text are sent. Saved by the server in study/results.csv (git-ignored); see docs/usability-test.md. */
+const STUDY_KEY = "gha-study";
+let STUDY = (() => { try { return JSON.parse(sessionStorage.getItem(STUDY_KEY)); } catch (e) { return null; } })();
+function studySave() { if (STUDY) sessionStorage.setItem(STUDY_KEY, JSON.stringify(STUDY)); else sessionStorage.removeItem(STUDY_KEY); }
+function studyStart() {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("");
+  STUDY = { session: id, t0: Date.now(), at: Date.now(), cur: 1, spent: [0, 0, 0, 0, 0, 0, 0], ready: null, backs: 0, help: 0, sent: false };
+  studySave();
+}
+function studyStep(n) {
+  if (!STUDY || STUDY.sent) return;
+  const now = Date.now();
+  STUDY.spent[STUDY.cur - 1] += (now - STUDY.at) / 1000;
+  STUDY.cur = n; STUDY.at = now;
+  if (n >= 5 && STUDY.ready == null) STUDY.ready = (now - STUDY.t0) / 1000;
+  studySave();
+}
+function studyPayload(finished, ease) {
+  const now = Date.now();
+  const spent = STUDY.spent.slice();
+  if (!finished) spent[STUDY.cur - 1] += (now - STUDY.at) / 1000;
+  return {
+    session: STUDY.session, lang: S.lang, device: innerWidth < 700 ? "phone" : "computer",
+    proof_kind: S.proof.kind === "sample" || S.proof.kind === "manual" ? S.proof.kind : "none",
+    finished, ready_to_call_s: STUDY.ready == null ? null : Math.round(STUDY.ready * 10) / 10,
+    total_s: Math.round((finished ? STUDY.done - STUDY.t0 : now - STUDY.t0) / 100) / 10,
+    step_s: spent.map((x, i) => (i < STUDY.cur ? Math.round(x * 10) / 10 : null)),
+    backs: STUDY.backs, help_opens: STUDY.help, ease: ease || null,
+  };
+}
+function studyFinish() {
+  if (!STUDY || STUDY.sent || STUDY.done) return;
+  STUDY.done = Date.now();
+  studySave();
+  openOverlay({ kind: "study-done", ease: 0 });
+}
+addEventListener("pagehide", () => {
+  if (!STUDY || STUDY.sent || STUDY.done) return;
+  try { navigator.sendBeacon("/api/study", JSON.stringify(studyPayload(false))); } catch (e) { /* best effort */ }
+});
+
 function goStep(n) {
+  studyStep(n);
   S.screen = "flow";
   S.step = n;
   ui.open = null;
@@ -821,6 +884,7 @@ function goStep(n) {
   render(true);
   if (n === 6) maybeCheck();
   if (n === 7 && S.caseId && !S.caseView) loadCase(S.caseId);
+  if (n === 7 && S.caseId) studyFinish();
 }
 function next(from) {
   S.max = Math.max(S.max, from + 1);
@@ -1011,12 +1075,33 @@ function icsFor(dateIso, title, desc) {
 /* ---------------- events ---------------- */
 
 const ACTIONS = {
-  back() { if (S.step > 1) goStep(S.caseId && S.step === 7 ? 7 : S.step - 1); },
+  back() { if (STUDY) { STUDY.backs++; studySave(); } if (S.step > 1) goStep(S.caseId && S.step === 7 ? 7 : S.step - 1); },
   steps() { openOverlay({ kind: "steps" }); },
-  help() { openOverlay({ kind: "help" }); },
+  help() { if (STUDY) { STUDY.help++; studySave(); } openOverlay({ kind: "help" }); },
+  "study-agree"() {
+    const lang = S.lang;
+    sessionStorage.removeItem(STORE);
+    S = freshState(); S.lang = lang; IMG = null;
+    studyStart();
+    ui.overlay = null; renderOverlay();
+    goStep(1);
+  },
+  "study-decline"() { history.replaceState(null, "", location.pathname); closeOverlay(); },
+  "study-ease"(el) { ui.overlay.ease = +el.dataset.value; renderOverlay(); },
+  async "study-send"(el) {
+    const ease = el.dataset.skip ? 0 : ui.overlay.ease;
+    try {
+      await api("POST", "/api/study", studyPayload(true, ease));
+      STUDY.sent = true; studySave();
+      toast("Saved. Thank you!");
+    } catch (e) { toast(e.message); return; }
+    STUDY = null; studySave();
+    history.replaceState(null, "", location.pathname);
+    closeOverlay(); render();
+  },
   lang() { S.lang = S.lang === "en" ? "hi" : "en"; render(); },
   close() { closeOverlay(); },
-  "close-bg"(el, ev) { if (ev.target === el) closeOverlay(); },
+  "close-bg"(el, ev) { if (ev.target === el && !String(ui.overlay?.kind).startsWith("study")) closeOverlay(); },
   goto(el) {
     const n = +el.dataset.step;
     if (S.caseId ? n !== 7 : n > S.max) return;
@@ -1307,4 +1392,5 @@ window.GHA = {
   if (S.step === 6 && S.checkedKey !== S.draftsKey) { render(); maybeCheck(); return; }
   if (S.step > S.max) S.step = S.max;
   render();
+  if (new URLSearchParams(location.search).get("study") === "1" && !STUDY) openOverlay({ kind: "study-consent" });
 })();

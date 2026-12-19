@@ -357,6 +357,23 @@ window.GHA_HI = {
 "Start a new case (keep this one saved)": "नया केस शुरू करें (यह केस सेव रहेगा)",
 "Delete this case?": "यह केस मिटाएँ?",
 "Your details, documents and deadlines will be deleted from the app's saved cases. This cannot be undone.": "आपकी जानकारी, दस्तावेज़ और समय-सीमाएँ ऐप के सेव किए हुए केसों से मिट जाएँगी। इसे वापस नहीं लाया जा सकता।",
+"Timed test": "समय वाला टेस्ट",
+"Help us see how long the app takes for a real person.": "हमें यह देखने में मदद करें कि एक असली व्यक्ति को ऐप में कितना समय लगता है।",
+"Use the made-up case on your test card, or tap “Try a sample case”. Never use your own bank details.": "अपने टेस्ट कार्ड पर दिया बनाया हुआ केस इस्तेमाल करें, या “नमूना केस आज़माएँ” दबाएँ। अपनी असली बैंक जानकारी कभी न डालें।",
+"We record only how long each step takes, how often you tap Back or Help, and how easy it felt (1–7).": "हम सिर्फ़ यह दर्ज करते हैं कि हर चरण में कितना समय लगा, आपने कितनी बार “पीछे” या “मदद” दबाया, और यह कितना आसान लगा (1–7)।",
+"No names, numbers you type, or case details are sent. You can stop at any time.": "कोई नाम, आपके लिखे नंबर या केस की जानकारी नहीं भेजी जाती। आप कभी भी रुक सकते हैं।",
+"There is no right or wrong. We are testing the app, not you.": "इसमें कुछ सही या ग़लत नहीं है। हम ऐप को परख रहे हैं, आपको नहीं।",
+"No thanks": "नहीं, धन्यवाद",
+"I agree, start": "मैं सहमत हूँ, शुरू करें",
+"Thank you!": "धन्यवाद!",
+"Thank you": "धन्यवाद",
+"Overall, how easy was this?": "कुल मिलाकर, यह कितना आसान था?",
+"How easy was this?": "यह कितना आसान था?",
+"1 = very hard, 7 = very easy": "1 = बहुत मुश्किल, 7 = बहुत आसान",
+"Skip": "छोड़ें",
+"Send": "भेजें",
+"Saved. Thank you!": "सेव हो गया। धन्यवाद!",
+"For the timed test, use “Try a sample case” or type the details from your test card.": "समय वाले टेस्ट में “नमूना केस आज़माएँ” दबाएँ या अपने टेस्ट कार्ड से जानकारी लिखें।",
 "Bad request.": "अनुरोध सही नहीं था।",
 "Not found.": "नहीं मिला।",
 "Something in the request was not right.": "अनुरोध में कुछ सही नहीं था।",
@@ -655,6 +672,14 @@ window.GHA_HI = {
 [
 "^(.+) ✓$",
 "{1} ✓"
+],
+[
+"^You finished in (\\d+) min (\\d+) s\\.$",
+"आपने $1 मिनट $2 सेकंड में पूरा किया।"
+],
+[
+"^(.+) · Timed test(.*)$",
+"{1} · समय वाला टेस्ट$2"
 ],
 [
 "^Request failed \\((\\d+)\\)$",
