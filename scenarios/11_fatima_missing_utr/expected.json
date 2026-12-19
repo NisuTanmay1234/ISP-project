@@ -1,0 +1,18 @@
+{
+  "case_id": "11_fatima_missing_utr",
+  "persona": "Fatima, 42, tailor",
+  "story": "A caller said my bank account would be blocked unless I updated KYC through a link. ₹8,000 was debited. The SMS and the screen show no reference number.",
+  "scam_type": "Fake KYC call",
+  "coerced": false,
+  "language": "en",
+  "utr": null,
+  "amount_inr": 8000,
+  "txn_datetime": "2027-01-05T16:20",
+  "bank": "Bank of Baroda",
+  "payee_handle": "kyc.verify@rrail",
+  "account_last4": "3907",
+  "app_name": "RupeeRail",
+  "flags": [
+    "missing_utr"
+  ]
+}

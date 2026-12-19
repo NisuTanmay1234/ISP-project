@@ -1,0 +1,18 @@
+{
+  "case_id": "07_lakshmi_blurry_screen_share",
+  "persona": "Lakshmi, 38, nurse",
+  "story": "A 'customer care' caller asked me to install a screen-sharing app to fix my refund. While it was open, ₹18,500 was sent from my phone.",
+  "scam_type": "Screen-sharing app",
+  "coerced": false,
+  "language": "en",
+  "utr": "318840027193",
+  "amount_inr": 18500,
+  "txn_datetime": "2026-12-11T19:30",
+  "bank": "Kotak Mahindra Bank",
+  "payee_handle": "care.support@pq",
+  "account_last4": "6051",
+  "app_name": "PayQuick",
+  "flags": [
+    "blurry"
+  ]
+}
