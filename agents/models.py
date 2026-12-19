@@ -19,6 +19,7 @@ class ExtractedRecord(BaseModel):
     bank: Optional[ExtractedField] = None
     payee_handle: Optional[ExtractedField] = None
     missing_fields: list[str] = []
+    needs_checking: bool = False  # the AI reply didn't fit the model twice: the victim types every field
 
 
 class TriageResult(BaseModel):

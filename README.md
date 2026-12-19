@@ -101,6 +101,9 @@ cp .env.example .env             # then put your key after ANTHROPIC_API_KEY=
 
 Never commit `.env`. If a key leaks, delete it in the Anthropic Console at once.
 
+To use the AI agents instead of the demo stand-ins, also set `GHA_USE_AI=1` in `.env` (model: `GHA_MODEL`,
+default `claude-sonnet-5-5`). Every Claude call goes through `agents/llm.py`; tests use fakes and never call the API.
+
 ## Run
 
 ```bash

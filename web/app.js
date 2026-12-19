@@ -779,6 +779,8 @@ async function readProof() {
   render(true);
   try {
     const body = p.kind === "sample" ? { kind: "sample", sample_id: p.sample_id } : { kind: p.kind, text: p.text, has_image: p.has_image };
+    // Only with the AI Extractor on (GHA_USE_AI=1) does the screenshot leave the browser.
+    if (CFG.ai_extractor && p.kind === "image" && IMG && IMG.length < 7500000) body.image_data = IMG;
     const [res] = await Promise.all([api("POST", "/api/read", body), new Promise((r) => setTimeout(r, 700))]);
     if (key !== S.readKey) {
       S.read = res;
