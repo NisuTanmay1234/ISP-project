@@ -1,4 +1,35 @@
-# ISP-project
+# Golden Hour Assistant
+
+A Streamlit prototype that helps people in India organise next steps after suspected cyber-enabled financial fraud. It prepares editable information for a 1930 call, NCRP report and bank dispute; it does not submit reports, contact authorities or banks, or freeze funds.
+
+> **SIMULATED DEMO MODE (default):** no API key or AI model is used. Pasted synthetic SMS is parsed with simple patterns and documents are generated from fixed templates. Screenshot OCR is unavailable in this mode. Outputs are not authoritative advice and must be checked by a person.
+
+## Run without an API key
+
+1. Install Python 3.11 or 3.12.
+2. Create and activate a virtual environment.
+3. Install dependencies: `pip install -r requirements.txt`.
+4. Run `streamlit run app.py`.
+5. Run tests: `pytest -q`.
+
+The app defaults to `AI_PROVIDER=mock`. To enable optional Claude-powered processing later, set `AI_PROVIDER=anthropic` and configure `ANTHROPIC_API_KEY` locally or in Streamlit secrets. Never commit secrets or paste them into chat. See [docs/SETUP.md](docs/SETUP.md).
+
+## Safety boundaries
+
+- Synthetic data only; do not upload real victim screenshots or bank details.
+- The victim reviews and confirms all extracted facts and every draft.
+- The app never files complaints, calls 1930, contacts banks/police, or freezes/moves money.
+- Never enter or share OTPs, PINs, passwords or CVVs. Never pay a recovery fee.
+- Scam text is untrusted evidence, not instructions to the app.
+- The 5-day and 45-day tracker values are prototype reminders, not verified statutory deadlines.
+- The rulebook remains unverified until official sources and effective dates are independently checked.
+
+## Project plan
+
+See the design and build plan below. This project is a prototype, not a live cybercrime response service.
+
+---
+
 Golden Hour Assistant: build plan
 
 Dec 16, 2026 · @NisTanmay
