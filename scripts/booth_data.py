@@ -143,7 +143,7 @@ def example_run() -> dict:
                   "chat": "Step 2 answers: Fake KYC call · money left today · not forced to pay."},
         "steps": [
             {"agent": "Step 1 · Call 1930 first", "human": True, "note": "The victim ticks “I have called 1930” before anything else opens."},
-            {"agent": "Extractor (code stand-in)", "ms": round(t_read, 1),
+            {"agent": "Extractor (code reader, local AI off)", "ms": round(t_read, 1),
              "note": f"Read 5 of 5 fields. {', '.join(unsure) or 'None'} marked “please check”.", "out": fields},
             {"agent": "Step 4 · Victim confirms", "human": True,
              "note": "The highlighted UTR had to be confirmed against the SMS before Continue unlocked."},

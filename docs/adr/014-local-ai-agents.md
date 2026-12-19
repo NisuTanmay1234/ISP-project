@@ -1,4 +1,4 @@
-# 014. Triage, Drafter and Checker on a free local model
+# 014. Extractor, Triage, Drafter and Checker on a free local model
 
 Date: 19 Dec 2026 · Status: accepted (the Anthropic agents in DESIGN.md stay possible; nothing paid is required)
 
@@ -10,6 +10,9 @@ The team has no paid API budget, and the Mac already downloads a Qwen3 model for
 - **Server:** `mlx_lm.server` (mlx-lm, MIT) with the same Qwen3 4-bit model, started by `scripts/local_voice/run.sh`
   on `127.0.0.1:8766`. `agents/llm.py` talks to it with OpenAI-compatible Chat Completions and only accepts a
   localhost address (`LOCAL_LLM_URL`).
+- **Extractor** (`agents/extractor.py`, added 19 Dec): the code reader (`agents/demo.read_sms`) always runs; the AI reads
+  the same SMS or screenshot text, and only values actually printed in the evidence are kept. Where the two differ, or
+  only the AI found a field, it is marked "Check" for the person to confirm.
 - **Triage** (`agents/triage.py`): the code rules stay in charge. The AI only suggests a scam type when the person
   chose "Other" and wrote what happened.
 - **Drafter** (`agents/drafter.py`): writes only the story parts (the NCRP description and the letter's opening

@@ -27,6 +27,7 @@ import hashlib
 from agents import checker as checker_agent
 from agents import demo, llm, prechecks, study, tracker, validation, voice
 from agents import drafter as drafter_agent
+from agents import extractor as extractor_agent
 from agents import triage as triage_agent
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
@@ -102,13 +103,14 @@ def api_read(body: dict) -> dict:
             # Text read from the screenshot in the browser (tesseract.js). Same reader as an SMS, but every
             # field it finds is marked "please check": the person confirms each one against the screenshot.
             ocr_text = demo.normalize_ocr(ocr_text)
-            rec = demo.read_sms(ocr_text)
+            rec, ext = extractor_agent.extract(ocr_text, source="screenshot")
             fields = record_view(rec)
             for v in fields.values():
                 if v["status"] == "clear":
                     v["status"] = "check"
             found = sum(1 for v in fields.values() if v["value"])
             return {"fields": fields, "evidence_text": "", "scam_signs": demo.scam_signs(ocr_text), "readable": found > 0,
+                    "extractor": ext,
                     "note": (f"Read {found} of 5 details from your screenshot. Check each one against it." if found
                              else "We couldn't find payment details in the screenshot. Type them from it.")}
         empty = {"value": "", "status": "missing", "confidence": 0}
@@ -117,10 +119,10 @@ def api_read(body: dict) -> dict:
                 "note": "We couldn't read the screenshot here. Type the details from it." if kind == "image" else ""}
     else:
         raise ApiError(400, "Unknown kind of proof.")
-    rec = demo.read_sms(text, bank_hint)
+    rec, ext = extractor_agent.extract(text, bank_hint)
     readable = rec.amount_inr is not None or rec.utr is not None
     return {"fields": record_view(rec), "evidence_text": demo.mask(text), "scam_signs": demo.scam_signs(text),
-            "readable": readable,
+            "readable": readable, "extractor": ext,
             "note": "" if readable else "We couldn't find payment details in this text."}
 
 

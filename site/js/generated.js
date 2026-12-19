@@ -15,7 +15,7 @@ window.EXAMPLE_RUN = {
       "note": "The victim ticks “I have called 1930” before anything else opens."
     },
     {
-      "agent": "Extractor (code stand-in)",
+      "agent": "Extractor (code reader, local AI off)",
       "ms": 0.2,
       "note": "Read 5 of 5 fields. None marked “please check”.",
       "out": [
@@ -58,7 +58,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Drafter (templates) + check",
-      "ms": 0.5,
+      "ms": 0.4,
       "note": "Wrote the call script (English and Hindi), 9 NCRP fields and a bank letter, then checked them: passed."
     },
     {
@@ -272,7 +272,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "0.7 ms",
+      "measured": "0.6 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },

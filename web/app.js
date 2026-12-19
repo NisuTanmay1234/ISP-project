@@ -572,6 +572,7 @@ function view4() {
   return `${topbar()}${progress()}
     ${p.kind === "manual" ? `<h1 id="title" tabindex="-1">Type the details</h1><p class="sub">Copy them from your bank app or SMS. Tap a row to fill it in.</p>` : heading(4)}
     ${r?.note ? `<div class="box check">${esc(r.note)}</div>` : ""}
+    ${r?.extractor ? `<p class="sub agents-note" id="extractor-note">${esc(extractorNote(r.extractor))}</p>` : ""}
     <div class="card">${ev}${rows}
       <div class="legend">${pill("done", "Clear")}${pill("check", "Check")}${pill("urgent", "Missing")}</div>
       ${p.kind === "manual" || p.kind === "image" ? `<div class="box urgent" style="margin-top:12px">Never type your OTP, PIN or full card number here.</div>` : ""}
@@ -608,6 +609,14 @@ function view5() {
       <p class="hint" style="margin:0">After the call you get an SMS with a 14-digit number. It starts with 3 for a 1930 call, or 2 if you filed on cybercrime.gov.in.</p>
     </div>
     ${footer(5, t("c5"))}`;
+}
+
+
+function extractorNote(x) {
+  if (x.agent !== "ai") return "Read by code on this computer. (Start the local AI to have it read the proof too.)";
+  const n = (x.filled || []).length + (x.disagreed || []).length;
+  return "Read by code and by the free AI on this computer" +
+    (n ? `; ${n} field${n > 1 ? "s" : ""} where they differed or only the AI found it ${n > 1 ? "are" : "is"} marked Check.` : "; both agreed.");
 }
 
 function view6() {

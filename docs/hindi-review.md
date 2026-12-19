@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-386 lines and 74 patterns.
+388 lines and 75 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -266,6 +266,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Written from a fixed template, then checked by code. (Start the local AI to have it write the story parts.) | एक तय नमूने से लिखा गया, फिर कोड से जाँचा गया। (घटना वाला हिस्सा AI से लिखवाने के लिए लोकल AI चालू करें।) | |
 | ☐ | Written by the free AI on this computer, then checked by code and by a separate AI checker. | इसी कंप्यूटर पर चल रहे मुफ़्त AI ने लिखा, फिर कोड ने और एक अलग AI जाँचकर्ता ने जाँचा। | |
 | ☐ | Written by the free AI on this computer (rewritten once after a check), then checked by code and by a separate AI checker. | इसी कंप्यूटर पर चल रहे मुफ़्त AI ने लिखा (एक जाँच के बाद एक बार दोबारा लिखा), फिर कोड ने और एक अलग AI जाँचकर्ता ने जाँचा। | |
+| ☐ | Read by code on this computer. (Start the local AI to have it read the proof too.) | इसी कंप्यूटर पर कोड ने पढ़ा। (सबूत AI से भी पढ़वाने के लिए लोकल AI चालू करें।) | |
+| ☐ | Read by code and by the free AI on this computer; both agreed. | इसी कंप्यूटर पर कोड और मुफ़्त AI दोनों ने पढ़ा; दोनों एक जैसे निकले। | |
 | ☐ | NCRP complaint | NCRP शिकायत | |
 | ☐ | Ready · not opened | तैयार · अभी खोला नहीं | |
 | ☐ | Read ✓ | पढ़ लिया ✓ | |
@@ -403,6 +405,7 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 
 | ✓ | English pattern | Hindi | Better Hindi |
 |---|---|---|---|
+| ☐ | `^Read by code and by the free AI on this computer; (\d+) fields? where they differed or only the AI found it (?:are\|is) marked Check\.$` | इसी कंप्यूटर पर कोड और मुफ़्त AI दोनों ने पढ़ा; $1 हिस्से जहाँ दोनों अलग थे या सिर्फ़ AI को मिले, उन्हें जाँच के लिए रंगा गया है। | |
 | ☐ | `^Step (\d) of 7$` | चरण $1 / 7 | |
 | ☐ | `^चरण (\d) / 7: open the list of steps$` | चरण $1 / 7: सभी चरणों की सूची खोलें | |
 | ☐ | `^(\d) · (.+)$` | $1 · {2} | |

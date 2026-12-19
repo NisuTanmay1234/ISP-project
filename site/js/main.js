@@ -245,7 +245,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     const out = Object.keys(label).map((k) => [label[k], f[k] && f[k].value ? show(k, f[k].value) : "— not found", f[k] ? f[k].confidence : 0]);
     const missing = Object.keys(label).filter((k) => !(f[k] && f[k].value) && k !== "utr");
     const steps = [
-      { agent: "Extractor (app engine)", ms: tRead, note: `Read ${out.filter((x) => x[2] > 0).length} of 5 fields.` + (read.scam_signs && read.scam_signs.length ? ` Scam sign flagged: ${read.scam_signs.map((x) => x.label).join("; ")}. Only read, never followed.` : ""), out },
+      { agent: read.extractor && read.extractor.agent === "ai" ? "Extractor (code + local AI)" : "Extractor (app engine)", ms: tRead, note: `Read ${out.filter((x) => x[2] > 0).length} of 5 fields.` + (read.scam_signs && read.scam_signs.length ? ` Scam sign flagged: ${read.scam_signs.map((x) => x.label).join("; ")}. Only read, never followed.` : ""), out },
       { agent: "Person confirms", human: true, note: missing.length ? `Missing: ${missing.map((k) => label[k]).join(", ")}. In the app, Continue stays locked until the person types them.` : "In the app, every yellow or red field must be confirmed before Continue unlocks. The sandbox confirms them for you." },
     ];
     if (missing.length) return { steps, blocked: "The app would stop here until the missing fields are typed in." };
