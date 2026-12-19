@@ -6,10 +6,14 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-427 lines and 28 patterns.
+431 lines and 28 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
+| ☐ | Starting a case isn't available right now. | अभी केस शुरू नहीं हो सकता। | |
+| ☐ | Please try again in a few minutes. If you have just lost money, don't wait: call | कृपया कुछ मिनट बाद फिर कोशिश करें। अगर अभी-अभी पैसे गए हैं, तो इंतज़ार न करें: कॉल करें | |
+| ☐ | now, free and 24 hours, or report at | अभी, मुफ़्त और 24 घंटे, या रिपोर्ट करें | |
+| ☐ | Golden Hour Assistant: start your case | Golden Hour Assistant: अपना केस शुरू करें | |
 | ☐ | Sample case | नमूना केस | |
 | ☐ | When | कब | |
 | ☐ | Counted from the day you call 1930 | 1930 पर कॉल वाले दिन से गिनी जाती हैं | |

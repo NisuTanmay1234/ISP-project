@@ -6,11 +6,12 @@
   <title>Golden Hour Assistant</title>
   <meta name="description" content="Lost money to a UPI scam? Call 1930, then build your case step by step.">
   <link rel="icon" href="/booth/assets/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#0c0d10">
+  <meta name="theme-color" content="#0f1328">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add("embed");</script>
 </head>
 <body>
   <main class="phone" id="phone">
@@ -24,6 +25,11 @@
   <script src="/i18n-hi.js"></script>
   <script src="/app.js"></script>
   <!-- The voice assistant chosen in .env (VOICE_PROVIDER): AnveVoice by default, or PaisaBodyguard (OpenAI). -->
-  <script src="/api/voice/loader.js" defer></script>
+  <!-- Inside the website the site's own voice assistant is already on the page, so this one isn't loaded. -->
+  <script>
+    if (!document.documentElement.classList.contains("embed")) {
+      const v = document.createElement("script"); v.src = "/api/voice/loader.js"; v.defer = true; document.body.appendChild(v);
+    }
+  </script>
 </body>
 </html>

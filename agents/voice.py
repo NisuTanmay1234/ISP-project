@@ -209,7 +209,7 @@ TOOLS = [
 
 
 # Booth website tools: only look at and move around the site's own tabs.
-SITE_SECTIONS = ["overview", "how", "try", "safety"]
+SITE_SECTIONS = ["overview", "start", "how", "try", "safety"]
 SITE_TARGETS = ["start_button", "try_button", "demo_video", "steps", "app_screens", "sandbox", "walkthrough_video",
                 "sample_warning", "never_do", "privacy", "questions", "disclaimer", "sign_in"]
 SITE_TOOLS = [

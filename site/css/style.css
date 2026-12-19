@@ -553,6 +553,19 @@ html[lang="hi"] .display, html[lang="hi"] .display-sm, html[lang="hi"] h1 { line
 .faq summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; border-radius: 6px; }
 .fine a { color: var(--amber); }
 
+/* Start my case: the assistant fills the page under the top bar. */
+.app-view { padding: 0; }
+#app-frame { display: block; width: 100%; height: calc(100vh - 63px); height: calc(100dvh - 63px); border: 0; background: transparent; }
+.app-offline { text-align: left; }
+body[data-view="start"] .foot { display: none; }
+.tabs a.tab-start { color: var(--amber); }
+.tabs a.tab-start.active { color: var(--amber); }
+@media (max-width: 900px) {
+  body[data-view="start"] main { padding-bottom: 0; }
+  #app-frame { height: calc(100dvh - 63px - 66px); }
+  .tabs a.tab-start { font-weight: 600; }
+}
+
 /* Project notes page only */
 .project-note { position: relative; z-index: 2; margin: 0; padding: 8px var(--pad); font-size: 13px; color: var(--paper-2); background: var(--ink-3); border-bottom: 1px solid var(--line); }
 .project-note a { color: var(--amber); }

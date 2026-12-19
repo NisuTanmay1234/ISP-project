@@ -46,6 +46,21 @@
     .then((c) => { if (c && c.scam_types) { engine = c; $$(".app-link").forEach((a) => (a.hidden = false)); } })
     .catch(() => {});
 
+  // ── Start my case: the full seven-step assistant runs inside the website (the app in embedded mode) ──
+  // It uses the same server, agents and step gates as the app; only the page around it is the website's.
+  // The site's language goes along; the case itself is kept in this browser tab, so a reload resumes it.
+  function openAssistant() {
+    const frame = on("#app-frame");
+    if (!frame || frame.dataset.loaded) return;
+    appReady.then(() => {
+      if (!engine) { frame.hidden = true; $("#app-offline").hidden = false; return; }
+      const lang = window.SiteLang && window.SiteLang.lang === "hi" ? "hi" : "en";
+      frame.src = `/?embed=1&lang=${lang}`;
+      frame.dataset.loaded = "1";
+    });
+  }
+  viewListeners.push(() => { if (currentView === "start") openAssistant(); });
+
   // ── 3D tilt that follows the pointer (devices, screenshots, QR card) ──
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && matchMedia("(pointer: fine)").matches) {
     $$(".tilt").forEach((el) => {

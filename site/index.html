@@ -22,6 +22,7 @@
     </a>
     <nav class="tabs" aria-label="Sections">
       <a href="#overview" data-nav="overview">Home</a>
+      <a href="#start" data-nav="start" class="tab-start">Start my case</a>
       <a href="#how" data-nav="how">How it helps</a>
       <a href="#try" data-nav="try">Try it</a>
       <a href="#safety" data-nav="safety">Safety</a>
@@ -40,7 +41,7 @@
         <h1 class="display">The first hour after a fraud decides whether the money can be stopped.</h1>
         <p class="lede">Lost money to a UPI scam? Golden Hour Assistant guides you step by step, from the 1930 helpline call to your cybercrime complaint, your bank letter and every deadline after.</p>
         <div class="cta-row">
-          <a class="btn btn-primary app-link" href="/" hidden>Start my case</a>
+          <a class="btn btn-primary" href="#start" data-nav="start">Start my case</a>
           <a class="btn btn-ghost" href="#try" data-nav="try">Try a sample</a>
           <a class="btn btn-ghost" href="#how" data-nav="how">How it helps</a>
         </div>
@@ -61,6 +62,16 @@
           </figure>
           <figcaption class="media-cap">One case, start to finish</figcaption>
         </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ START MY CASE: the full assistant, inside the website ═══════════════ -->
+    <section class="view app-view" id="view-start" data-view="start" hidden>
+      <iframe id="app-frame" title="Golden Hour Assistant: start your case" allow="microphone; clipboard-write"></iframe>
+      <div class="app-offline page" id="app-offline" hidden>
+        <h2 class="display-sm">Starting a case isn't available right now.</h2>
+        <p class="lede">Please try again in a few minutes. If you have just lost money, don't wait: call <b>1930</b> now, free and 24 hours, or report at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>.</p>
+        <a class="btn btn-primary" href="tel:1930">Call 1930</a>
       </div>
     </section>
 
@@ -144,7 +155,7 @@
           <button role="tab" aria-selected="true" data-mode="sandbox">Try a sample</button>
           <button role="tab" aria-selected="false" data-mode="video">Watch a walkthrough</button>
         </div>
-        <a class="btn btn-primary btn-sm app-link" href="/" hidden>Start my case</a>
+        <a class="btn btn-primary btn-sm" href="#start" data-nav="start">Start my case</a>
       </div>
 
       <div class="mode" data-mode-panel="sandbox">
