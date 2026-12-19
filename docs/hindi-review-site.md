@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-311 lines and 28 patterns.
+312 lines and 28 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -316,6 +316,7 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Sign-in link sent. Open it on this device. | साइन इन लिंक भेज दिया गया। इसे इसी डिवाइस पर खोलें। | |
 | ☐ | Signing in… | साइन इन हो रहा है… | |
 | ☐ | Something went wrong. Try again. | कुछ गड़बड़ हुई। फिर से कोशिश करें। | |
+| ☐ | Privacy policy | गोपनीयता नीति | |
 | ☐ | Continue with Google | Google से आगे बढ़ें | |
 | ☐ | Sign up with Google | Google से साइन अप करें | |
 | ☐ | or use email | या ईमेल से | |

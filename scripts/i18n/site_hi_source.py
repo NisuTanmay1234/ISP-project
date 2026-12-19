@@ -339,6 +339,7 @@ EXACT = {
     "Sign-in link sent. Open it on this device.": "साइन इन लिंक भेज दिया गया। इसे इसी डिवाइस पर खोलें।",
     "Signing in…": "साइन इन हो रहा है…",
     "Something went wrong. Try again.": "कुछ गड़बड़ हुई। फिर से कोशिश करें।",
+    "Privacy policy": "गोपनीयता नीति",
     "Continue with Google": "Google से आगे बढ़ें",
     "Sign up with Google": "Google से साइन अप करें",
     "or use email": "या ईमेल से",
