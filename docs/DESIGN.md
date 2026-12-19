@@ -84,7 +84,9 @@ The app is designed for someone who is panicking: the most urgent action comes f
 1. **Act now:** "Call 1930 now" with a one-line reason, and a button to start.
 2. **What happened:** a short chat: when, how much, how the money was sent.
 3. **Upload evidence:** payment screenshot or pasted bank SMS.
-4. **Confirm details:** extracted fields beside the screenshot; low-confidence fields highlighted for the victim to fix.
+
+   Screens 2–3 can instead be done by talking to the **voice intake bot** (Sarvam AI, ADR 014): it asks fixed questions out loud in English or Hindi, and typing always works. It only proposes values; nothing counts until the victim confirms it on screen 4.
+4. **Confirm details:** extracted fields beside the screenshot; low-confidence fields highlighted for the victim to fix. Every value the intake bot proposed is highlighted too, and must be confirmed or fixed.
 5. **Call script and call companion:** the 1930 script shown as soon as the amount, UTR and time are confirmed. While the victim is on the call, it stays on screen in large text with a tick box beside each detail. After the call: a field for the 14-digit acknowledgement number from the SMS (checked in code), and one box, "What did the officer tell you to do?", saved to the case history. No call recording.
 6. **Your documents:** NCRP complaint fields and bank letter, each with a copy button, after the Checker passes them.
 7. **Case tracker:** acknowledgement number entry, deadlines, reminders, and escalation drafts that need the victim's approval.
@@ -94,7 +96,7 @@ The app is designed for someone who is panicking: the most urgent action comes f
 - Large buttons and short screens that work on a phone browser
 - One task per screen, with progress shown ("Step 3 of 7")
 - Account numbers masked to the last 4 digits on screen
-- English and Hindi from day one; voice input is future work
+- English and Hindi from day one; voice input through the intake bot (ADR 014), with typing always available
 
 ## 3. Architecture
 

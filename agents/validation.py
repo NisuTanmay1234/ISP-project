@@ -14,6 +14,9 @@ from agents import demo, prechecks, tracker
 
 WHEN_CHOICES = ("just_now", "1_2_hours", "today", "earlier")
 COERCED_CHOICES = ("yes", "no", "not_sure")
+METHOD_CHOICES = ("upi_app", "qr", "bank_transfer", "other")
+# Step-4 rows the voice intake bot can fill in (ADR 014). Each one it fills is only a proposal.
+INTAKE_KEYS = ("scam_type", "method", "coerced", "story", "amount", "datetime", "bank", "utr", "payee")
 
 
 def step1(data: dict) -> dict[str, str]:
@@ -36,6 +39,8 @@ def step2(about: dict, today: date) -> dict[str, str]:
             errors["when_date"] = "Pick the date the money left."
     if about.get("coerced") not in COERCED_CHOICES:
         errors["coerced"] = "Tell us if you were threatened or forced to pay."
+    if about.get("method") and about.get("method") not in METHOD_CHOICES:
+        errors["method"] = "Choose how the money was sent."
     name = (about.get("name") or "").strip()
     if name and not re.fullmatch(r"[A-Za-z\u0900-\u097F .'-]{2,60}", name):
         errors["name"] = "Use letters only (2 to 60)."
@@ -47,7 +52,18 @@ def step2(about: dict, today: date) -> dict[str, str]:
     return errors
 
 
-def step3(proof: dict) -> dict[str, str]:
+def intake_lists(intake: dict | None) -> tuple[set[str], set[str]]:
+    """(proposed, confirmed) row names from the voice intake bot record; anything malformed is ignored."""
+    intake = intake if isinstance(intake, dict) else {}
+
+    def names(key: str) -> set[str]:
+        value = intake.get(key)
+        return {k for k in value if isinstance(k, str)} if isinstance(value, list) else set()
+
+    return names("proposed"), names("confirmed")
+
+
+def step3(proof: dict, intake: dict | None = None) -> dict[str, str]:
     kind = proof.get("kind")
     if kind == "sms" and (proof.get("text") or "").strip():
         return {}
@@ -55,6 +71,10 @@ def step3(proof: dict) -> dict[str, str]:
         return {}
     if kind in ("manual", "sample"):
         return {}
+    if kind == "intake":  # answered by talking to the intake bot: only counts if it proposed something
+        proposed, _ = intake_lists(intake)
+        if proposed and proposed <= set(INTAKE_KEYS):
+            return {}
     return {"proof": "Upload a screenshot, paste the bank SMS, or choose to type the details."}
 
 
@@ -65,9 +85,19 @@ def parse_txn_datetime(text: str) -> datetime | None:
         return None
 
 
-def step4(details: dict, now: datetime) -> dict[str, str]:
-    """The confirmed payment details. Every highlighted field must have been confirmed or fixed."""
+def step4(details: dict, now: datetime, intake: dict | None = None) -> dict[str, str]:
+    """The confirmed payment details. Every highlighted field must have been confirmed or fixed.
+
+    `intake` is the voice intake bot's record (ADR 014): every row it proposed must also be in its
+    `confirmed` list, which the browser fills only from the victim's own (trusted) clicks on step 4.
+    """
     errors = {}
+    proposed, confirmed = intake_lists(intake)
+    if proposed - set(INTAKE_KEYS):
+        errors["intake"] = "Unknown answers from the intake bot."
+    elif proposed - confirmed:
+        n = len(proposed - confirmed)
+        errors["intake"] = f"Confirm {n} answer{'s' if n > 1 else ''} the intake bot filled in (yellow rows)."
     err = prechecks.check_amount(details.get("amount") or "")
     if err:
         errors["amount"] = err

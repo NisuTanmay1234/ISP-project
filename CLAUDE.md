@@ -26,8 +26,9 @@ ISP-project/
 │   ├── tracker.py         # no AI for dates
 │   ├── validation.py      # step gates, checked in the browser and again on the server
 │   ├── demo.py            # code stand-ins for the AI agents until they are built
-│   └── voice.py           # voice assistant: local HF speech-to-speech (ADR 013), AnveVoice (012) or OpenAI (011)
-├── prompts/               # one .md system prompt per AI agent
+│   ├── voice.py           # voice assistant: local HF speech-to-speech (ADR 013), AnveVoice (012) or OpenAI (011)
+│   └── intake.py          # voice intake bot: fixed questions, answer parsing, Sarvam AI client (ADR 014)
+├── prompts/               # one .md system prompt per AI agent; intake_questions.json for the intake bot
 ├── rules/rulebook.json    # dated rules with sources
 ├── scenarios/             # generate.py + synthetic cases: images, SMS, expected.json
 ├── cases/                 # saved case files (git-ignored)
@@ -47,7 +48,7 @@ ISP-project/
 - Rules come from `rules/rulebook.json`, never from memory.
 - The app never files, calls, freezes money, asks for OTP/PIN/fees, or promises recovery.
 - No step can be skipped: every gate in `agents/validation.py` is enforced by the server, not only the UI.
-- The voice assistant guides only: it may read, explain, go back, highlight or open Help, never fill, tick or continue. `app.js` ignores clicks and input that are not `isTrusted`, so no widget or script can pass a gate. Keys stay in `.env`; only the public AnveVoice embed id reaches the page.
+- The voice assistant (PaisaBodyguard) guides only: it may read, explain, go back, highlight or open Help, never fill, tick or continue. `app.js` ignores clicks and input that are not `isTrusted`, so no widget or script can pass a gate. Keys stay in `.env`; only the public AnveVoice embed id reaches the page. The Sarvam voice intake bot may fill steps 2–3 only with proposed values, which the victim confirms on step 4 with real clicks (ADR 014); Sarvam is called only from `server.py`.
 
 ## Working here
 
