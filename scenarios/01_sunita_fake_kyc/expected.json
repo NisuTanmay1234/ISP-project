@@ -1,0 +1,16 @@
+{
+  "case_id": "01_sunita_fake_kyc",
+  "persona": "Sunita, 52, school teacher",
+  "story": "A caller said my bank KYC would expire today and sent a link. I opened it, filled in the form and ₹45,000 went out of my account.",
+  "scam_type": "Fake KYC call",
+  "coerced": false,
+  "language": "en",
+  "utr": "633820147751",
+  "amount_inr": 45000,
+  "txn_datetime": "2027-01-05T11:05",
+  "bank": "HDFC Bank",
+  "payee_handle": "kyc.update.help@pq",
+  "account_last4": "7730",
+  "app_name": "PayQuick",
+  "flags": []
+}
