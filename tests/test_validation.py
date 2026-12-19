@@ -10,11 +10,11 @@ DETAILS = {"amount": "25,000", "datetime": "2027-01-05T14:05", "bank": "State Ba
            "utr": "4128 0937 5521", "payee": "refund.help@ybl", "unresolved": []}
 
 
-def test_step1_needs_the_1930_tick():
+def test_step1_needs_only_the_confirmed_conversation():
     assert validation.step1({})
-    assert validation.step1({"called_1930": "yes"})  # only a real tick counts
-    assert validation.step1({"called_1930": True})  # the details must be confirmed too
-    assert validation.step1({"called_1930": True, "details_confirmed": True}) == {}
+    assert validation.step1({"details_confirmed": "yes"})  # only a real confirmation counts
+    assert validation.step1({"details_confirmed": True}) == {}  # calling 1930 is never required
+    assert validation.step1({"called_1930": True})
 
 
 def test_step2_required_answers():
@@ -44,8 +44,8 @@ def test_step4_details():
     assert "unresolved" in validation.step4({**DETAILS, "unresolved": ["utr"]}, NOW)
 
 
-def test_step5_ack_number():
-    assert validation.step5("")
+def test_step5_ack_number_is_optional_but_checked():
+    assert validation.step5("") == {}
     assert validation.step5("3120 1260 0123 4")
     assert validation.step5("3120 1260 0123 45") == {}
 

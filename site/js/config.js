@@ -9,9 +9,6 @@ window.SITE_CONFIG = {
   pitch:
     "Golden Hour Assistant walks people in India who have just lost money to a UPI scam from the 1930 helpline call to a checked complaint, a bank letter and a deadline tracker, in seven steps they cannot skip.",
 
-  team: "ISP138 Group 3",
-  course: "ISP138 project showcase, December 2026",
-  booth: "[Booth no.]",
   contactEmail: "[team-email@ahduni.edu.in]",
 
   // id = enrolment number. Add a role (e.g. role: "Extractor") to show it under the name.

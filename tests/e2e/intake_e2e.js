@@ -29,12 +29,15 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   });
   await p.goto(BASE + "/");
+  await p.waitForSelector('[data-act="start"]');
+  ok(/Lost money to a scam/.test(await p.textContent("h1")) && !/ISP138|Booth|Group 3/.test(await p.textContent("body")), "landing page, product branding only");
+  await p.click('[data-act="start"]');
   await p.waitForSelector(".msg.agent");
   const say = async (text) => { const n = await p.locator(".msg").count(); await p.fill("#chat-input", text); await p.keyboard.press("Enter"); await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n); };
   const last = () => p.locator(".msg.agent").last().textContent();
 
-  ok(/what happened/i.test(await last()) && /OTP, PIN or password/.test(await last()), "greets, says what it can't do, asks what happened");
-  ok(await p.isVisible('.call-strip a[href="tel:1930"]'), "Call 1930 stays on screen");
+  ok(/welcome to Golden Hour Assistant/.test(await last()) && /what happened/i.test(await last()) && /OTP, PIN or password/.test(await last()), "welcomes, says what it can't do, asks what happened");
+  ok(await p.isVisible('a[href="tel:1930"]') && !(await p.$('#called')), "1930 is offered as information, never required");
   ok(await p.isDisabled('[data-act="intake-review"]'), "nothing to review before the first answer");
   await say("I got a fake KYC call and paid 48,500 rupees from my HDFC account by Google Pay");
   ok(/Amount lost: ₹48,500/.test(await last()) && /name/i.test(await last()), "understands the story and asks the next question");
@@ -62,15 +65,15 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(await val("scam_type") === "Fake KYC call" && await val("bank") === "HDFC Bank" && await val("payment") === "UPI", "review shows scam type, bank and method");
   ok(await p.locator(".irow.s-check").count() > 0, "details picked up in passing are marked “Needs confirmation”");
   ok(await p.locator(".irow.s-opt").count() >= 1, "optional missing items are shown as not provided");
-  ok(await p.isDisabled("#primary"), "Confirm stays locked until the 1930 tick");
+  ok(!(await p.$("#called")), "no 1930 tick on the review screen");
   // edit, go back, add, review again
   await p.fill("#i-amount", "48000");
   await p.click('[data-act="intake-back"]');
   await say("The money went to kyc.update.help@okaxis");
   await p.click('[data-act="intake-review"]');
   ok(await val("payee") === "kyc.update.help@okaxis" && await val("amount") === "48000", "back to the chat adds details and keeps edits");
-  await p.click('label[for="called"]');
-  ok(!(await p.isDisabled("#primary")), "Confirm unlocks after the tick");
+  await p.waitForSelector("#primary:not([disabled])");
+  ok(/Everything needed/.test(await p.textContent("#review-bar")), "the review check passes, so Confirm unlocks");
   await p.click("#primary");
   await p.waitForSelector("#q-scam");
   ok(await p.getAttribute('.chip[data-value="Fake KYC call"]', "aria-checked") === "true" && await p.getAttribute('.chip[data-value="earlier"]', "aria-checked") === "true", "step 2 is filled in from the conversation");
@@ -84,7 +87,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(!(await p.isDisabled("#primary")), "step 4 needs no retyping");
   await p.click("#primary");
   await p.waitForSelector("#ack");
-  await p.fill("#ack", "31201260012345");
+  ok(!(await p.isDisabled("#primary")), "step 5: continue without a 1930 acknowledgement number");
   await p.click("#primary");
   await p.waitForSelector('[data-act="view-ncrp"]', { timeout: 60000 });
   await p.click('[data-act="view-ncrp"]'); await p.click('#layer [data-act="close"]');
@@ -96,6 +99,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   // Hindi
   const h = await b.newPage({ viewport: { width: 420, height: 900 } });
   await h.goto(BASE + "/?lang=hi");
+  await h.click('[data-act="start"]');
   await h.waitForSelector(".msg.agent");
   ok(/क्या हुआ/.test(await h.locator(".msg.agent").last().textContent()), "greets in Hindi");
   await h.fill("#chat-input", "मुझे नौकरी के नाम पर ठगा गया, 15000 रुपये गए"); await h.keyboard.press("Enter");

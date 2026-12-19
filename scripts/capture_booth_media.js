@@ -35,8 +35,9 @@ const webp = (png, out) => execFileSync("python3", ["-c",
   await p.goto(BASE + "/");
   await p.evaluate(() => { sessionStorage.clear(); localStorage.clear(); });
   await p.goto(BASE + "/");
+  await pause(1200); await p.click('[data-act="start"]');
   await p.waitForSelector(".msg.agent");
-  mark("Step 1: a short chat notes the details; the Call 1930 bar stays on screen.");
+  mark("Step 1: the assistant asks what happened, one question at a time, and explains what to do now.");
   await pause(900);
   await say("A caller said my KYC was expiring and I paid 48,500 rupees from HDFC by UPI");
   await say("Asha Verma");
@@ -45,17 +46,16 @@ const webp = (png, out) => execFileSync("python3", ["-c",
   await say("no");
   await shot(1);
   await p.click('[data-act="intake-review"]');
-  mark("The review screen: unsure items are highlighted; the person ticks the 1930 call and confirms.");
+  mark("The incident summary: unsure items are highlighted; the person checks it and confirms.");
   await pause(1500);
   await p.mouse.wheel(0, 1600); await pause(900);
-  await p.click('label[for="called"]'); await pause(600);
   await p.click("#primary");
   await p.waitForSelector("#q-scam");
-  mark("Step 2: already filled in from the conversation.");
+  mark("Step 2: already filled in from the conversation, with what to do now.");
   await pause(1200);
   await shot(2);
   await p.click("#primary");
-  mark("Step 3: a synthetic bank SMS is loaded.");
+  mark("Step 3: an example bank SMS is loaded; documents to keep ready are listed.");
   await p.click('[data-act="samples"]'); await pause(800);
   await p.click('#layer [data-act="pick-sample"] >> nth=1'); await pause(900);
   await p.click("#primary");
@@ -69,9 +69,9 @@ const webp = (png, out) => execFileSync("python3", ["-c",
   }
   await p.click("#primary");
   await p.waitForSelector("#ack");
-  mark("Step 5: the call script, then the 14-digit acknowledgement number.");
+  mark("Step 5: the two official ways to report and what to say; the acknowledgement number is optional.");
   await pause(1500);
-  await p.locator("#ack").pressSequentially("31201260012345", { delay: 60 });
+  await p.locator("#ack").pressSequentially("31201260012345", { delay: 60 }); // optional: shows the number being added
   await pause(500);
   await shot(5);
   await p.click("#primary");
@@ -91,7 +91,7 @@ const webp = (png, out) => execFileSync("python3", ["-c",
   await ctx.close();
   const poster = path.join(tmp, "poster.png"); // the first screen, in a fresh browser
   const fresh = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  await fresh.goto(BASE + "/"); await fresh.waitForSelector(".msg.agent"); await fresh.waitForTimeout(400);
+  await fresh.goto(BASE + "/"); await fresh.click('[data-act="start"]'); await fresh.waitForSelector(".msg.agent"); await fresh.waitForTimeout(400);
   await fresh.screenshot({ path: poster });
   webp(poster, path.join(ASSETS, "demo-poster.webp"));
   await b.close();

@@ -631,7 +631,8 @@
   /* ---------- tools (read-only, guide-only) ---------- */
   const TARGETS = {
     continue: "#primary",
-    called_checkbox: 'label[for="called"]',
+    chat_box: '#chat-input, #mic',
+    review_summary: '#review-bar, .isec',
     call_1930: '#app a[href="tel:1930"]',
     scam_questions: "#q-scam",
     upload: "label.drop",
@@ -844,11 +845,11 @@
 
   fetch("/api/voice/status").then((r) => r.json()).then((s) => {
     st.configured = Boolean(s.configured);
-    // On the booth website, show the dock only when voice is actually switched on.
-    if (CTX === "website" && !st.configured) { dock.remove(); return; }
+    // Show the dock only when voice is actually switched on: customers never see setup messages.
+    if (!st.configured) { dock.remove(); return; }
     dock.hidden = false;
     paint();
-  }).catch(() => { st.configured = false; if (CTX === "website") dock.remove(); else paint(); });
+  }).catch(() => { st.configured = false; dock.remove(); });
   paint();
   renderLog();
 

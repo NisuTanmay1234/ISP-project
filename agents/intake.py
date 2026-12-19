@@ -17,6 +17,7 @@ PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "
 APPS = [("Google Pay", r"\bg\s?pay\b|google\s?pay"), ("PhonePe", r"phone\s?pe|फ़?फोन\s?पे"), ("Paytm", r"\bpaytm\b(?!\s+payments)"),
         ("BHIM", r"\bbhim\b"), ("Amazon Pay", r"amazon\s?pay"), ("WhatsApp Pay", r"whats\s?app\s?pay"), ("CRED", r"\bcred\b")]
 SCAM_WORDS = [
+    ("Unauthorised debit (I didn't make it)", r"unauthori[sz]ed|didn'?t (make|do|authori[sz]e)|without my (permission|knowledge)|i never (made|paid|sent)|hack|मैंने नहीं (किया|भेजा)|बिना (बताए|पूछे)|मेरी जानकारी के बिना"),
     ("Fake KYC call", r"\bkyc\b|केवाईसी"),
     ("Police / 'digital arrest'", r"police|arrest|\bcbi\b|customs|narcotics|पुलिस|गिरफ़?्?तार|अरेस्ट"),
     ("Investment / job", r"\bjob\b|invest|trading|\btask|part[-\s]?time|work from home|नौकरी|निवेश|ट्रेडिंग"),
@@ -36,11 +37,12 @@ LABELS = {
     "payee": ("Paid to", "किसे भेजा"), "phone": ("Phone", "फ़ोन"), "coerced": ("Forced to pay", "मजबूर किया गया"),
 }
 Q = {
-    "story": ("Hello. I'll help you get your complaint details ready, one question at a time. I can't call 1930, "
-              "stop the money or file anything for you: you do that yourself. Never tell me an OTP, PIN or password.\n\n"
-              "In a few words, what happened?",
-              "नमस्ते। मैं एक-एक सवाल पूछकर आपकी शिकायत की जानकारी तैयार करने में मदद करूँगा। मैं 1930 पर कॉल, पैसा रोकना या "
-              "शिकायत दर्ज नहीं कर सकता: यह आपको ख़ुद करना है। मुझे कभी OTP, PIN या पासवर्ड न बताएँ।\n\nकुछ शब्दों में बताएँ, क्या हुआ?"),
+    "story": ("Hello, and welcome to Golden Hour Assistant. I'm here to help you understand what happened and get your "
+              "report ready, one question at a time. I can't call 1930, stop the money or file anything for you, and "
+              "I'll never ask for an OTP, PIN or password.\n\nIn a few words, what happened?",
+              "नमस्ते, गोल्डन ऑवर असिस्टेंट में आपका स्वागत है। मैं एक-एक सवाल पूछकर यह समझने और आपकी शिकायत तैयार करने में मदद करूँगा "
+              "कि क्या हुआ। मैं आपकी ओर से 1930 पर कॉल, पैसा रोकना या शिकायत दर्ज नहीं कर सकता, और कभी OTP, PIN या पासवर्ड नहीं माँगूँगा।"
+              "\n\nकुछ शब्दों में बताएँ, क्या हुआ?"),
     "name": ("What is your name? It goes on your letters. You can say “skip”.",
              "आपका नाम क्या है? यह आपके पत्रों में लिखा जाएगा। चाहें तो “छोड़ें” कहें।"),
     "scam_type": ("What kind of scam was it? For example: a payment link, a fake KYC call, a job or investment offer, "
@@ -58,10 +60,12 @@ Q = {
 }
 RETRY = ("Sorry, I didn't catch that.", "माफ़ कीजिए, मैं समझ नहीं पाया।")
 NOTED = ("Noted", "लिख लिया")
-DONE = ("Thank you. That's everything I need for now. Please check the summary: you can fix anything there, "
-        "and then call 1930 yourself if you haven't yet.",
-        "धन्यवाद। अभी के लिए इतनी जानकारी काफ़ी है। कृपया सारांश जाँचें: वहाँ आप कुछ भी ठीक कर सकते हैं, "
-        "और अगर अभी तक नहीं किया है तो 1930 पर ख़ुद कॉल करें।")
+DONE = ("Thank you. That's everything I need for now. On the next screen you can check the summary and fix anything.",
+        "धन्यवाद। अभी के लिए इतनी जानकारी काफ़ी है। अगली स्क्रीन पर आप सारांश जाँच सकते हैं और कुछ भी ठीक कर सकते हैं।")
+CLARIFY = ("amount", "datetime", "bank", "utr", "scam_type", "payment", "coerced", "name")
+CLARIFY_Q = ("Earlier you said {old}, but just now {new}. Which one is right?",
+             "पहले आपने {old} बताया था, पर अभी {new}। इनमें से कौन सा सही है?")
+FIRST = r"\b(first|earlier|the first|old|previous)\b|पहला|पहले वाला"
 UPDATED = ("Thanks, I've updated your details. Please check the summary again.", "धन्यवाद, मैंने आपकी जानकारी अपडेट कर दी है। कृपया सारांश फिर से जाँचें।")
 SENSITIVE_WARN = ("Please don't share an OTP, PIN, password or CVV with anyone, including me. I didn't keep that message. "
                   "Banks, 1930 and the police never ask for them.",
@@ -210,8 +214,11 @@ def _when(text: str, now: datetime, known_day: date | None = None) -> tuple[str 
 def _field(fields: dict, key: str, value, status: str) -> None:
     if value in (None, ""):
         return
-    if status == "check" and fields.get(key, {}).get("status") == "ok":
-        return  # something said in passing never replaces a direct answer
+    old = fields.get(key, {})
+    if status == "check" and old.get("status") == "ok":
+        if key in CLARIFY and str(value) != str(old.get("value")) and not old.get("settled"):
+            old["conflict"] = value  # said in passing, clashes with a direct answer: ask which is right
+        return
     fields[key] = {"value": value, "status": status}
 
 
@@ -340,6 +347,24 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         if slot == "story":
             fields["story"] = {"value": text.strip(), "status": "ok"}
             done.add("story")
+        if slot and slot.startswith("clarify_"):
+            key = slot[len("clarify_"):]
+            f = fields.get(key, {})
+            if "conflict" in f:
+                got = _answer(key, text, now, fields)
+                if got and not re.search(FIRST, text, re.I):
+                    _put(fields, key, *got)
+                    fields[key]["settled"] = True
+                elif re.search(FIRST, text, re.I) or tries.get(slot, 0) >= 2:
+                    f.pop("conflict", None)
+                    f["settled"] = True
+                    f["status"] = "ok" if re.search(FIRST, text, re.I) else "check"
+            noted = [key] if fields.get(key, {}).get("value") != before.get(key) else []
+            continue
+        if slot in SLOTS and slot not in ("story", "coerced") and re.search(SKIP, text, re.I) and not _answer(slot, re.sub(SKIP, "", text, flags=re.I), now, fields):
+            done.add(slot)  # "skip" / "don't know" is never taken as the answer itself (e.g. a name "skip")
+            _skim(fields, text, now, "check")
+            continue
         got = _answer(slot, text, now, fields) if slot in SLOTS else None
         if not got and slot in AI_SLOTS:
             # the AI's reading travels with the message, so later turns don't ask the AI again
@@ -361,7 +386,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             if k == "datetime" and "T" not in fields[k]["value"] and not tries.get(k):
                 continue  # we have the day; still ask for the time once
             done.add(k)
-    pending = next((s for s in SLOTS if s not in done), None)
+    clash = next((k for k in CLARIFY if "conflict" in fields.get(k, {})), None)
+    pending = f"clarify_{clash}" if clash else next((s for s in SLOTS if s not in done), None)
     parts = []
     if warn:
         parts.append(SENSITIVE_WARN[hi])
@@ -372,7 +398,11 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         if pending == last_agent and not warn:
             parts.append(RETRY[hi])
         again = pending == "story" and tries.get("story")
-        parts.append(Q[pending][hi].split("\n\n")[-1] if again else Q[pending][hi])
+        if clash:
+            f = fields[clash]
+            parts.append(CLARIFY_Q[hi].format(old=show(clash, f["value"], hi), new=show(clash, f["conflict"], hi)))
+        else:
+            parts.append(Q[pending][hi].split("\n\n")[-1] if again else Q[pending][hi])
     else:
         parts.append(UPDATED[hi] if last_agent in (None, "more") and messages else DONE[hi])
     return {"reply": "\n\n".join(parts), "slot": pending or "more", "done": pending is None, "fields": fields,

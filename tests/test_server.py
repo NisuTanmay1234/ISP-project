@@ -100,12 +100,20 @@ def test_read_flags_scam_signs_and_unsure_fields(base):
     assert res["fields"]["utr"]["status"] == "missing"
 
 
-@pytest.mark.parametrize("skip", ["start", "about", "proof", "details", "ack", "reviewed"])
+@pytest.mark.parametrize("skip", ["start", "about", "proof", "details", "reviewed"])
 def test_case_cannot_skip_a_step(base, skip):
-    body = {**CASE, skip: {} if skip != "ack" else ""}
+    body = {**CASE, skip: {}}
     status, res = call(base, "POST", "/api/case", body)
     assert status == 422, res
     assert res["errors"]
+
+
+def test_case_without_a_1930_report_is_saved(base):
+    status, view = call(base, "POST", "/api/case", {**CASE, "ack": ""})
+    assert status == 200, view
+    assert view["ack"] == "" and any(r["right"] == "Do it now" for r in view["deadlines"])
+    assert "[add your acknowledgement number]" in view["letters"]["restoration"]["text"]
+    assert call(base, "POST", "/api/case", {**CASE, "ack": "123"})[0] == 422  # a typed number must be real
 
 
 def test_full_case_saved_and_updated(base):

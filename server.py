@@ -25,10 +25,10 @@ from pydantic import ValidationError
 import hashlib
 
 from agents import checker as checker_agent
-from agents import demo, intake, llm, prechecks, study, tracker, validation, voice
+from agents import coordinator, demo, documents, llm, prechecks, study, tracker, validation, voice
 from agents import drafter as drafter_agent
 from agents import triage as triage_agent
-from agents.models import CaseFile, ExtractedField, ExtractedRecord
+from agents.models import Attachment, CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -36,7 +36,7 @@ SITE = ROOT / "site"
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 DEMO_NOW = datetime(2027, 1, 6, 10, 30)
 MAX_BODY = 8 * 1024 * 1024  # screenshots are read in the browser; we only get a flag
-STEP_NAMES = ["Call 1930", "What happened", "Add proof", "Check details", "Call script", "Documents",
+STEP_NAMES = ["Your story", "What happened", "Add proof", "Check details", "Report it", "Documents",
               "Your case"]
 
 
@@ -220,7 +220,7 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
         {"label": "No promise of getting money back", "ok": "promises recovery" not in joined},
     ]
     if agents_info.get("checker") == "code + ai" and agents_info.get("drafter") == "ai":
-        checks.append({"label": "A separate AI checker on this computer agrees", "ok": True})
+        checks.append({"label": "A second accuracy check agrees", "ok": True})
     return {
         "triage": tri.model_dump(),
         "call_script": lines,
@@ -243,7 +243,30 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
 
 
 def public(d: dict) -> dict:
-    return {k: v for k, v in d.items() if k not in ("pack", "record")}
+    return {k: v for k, v in d.items() if k not in ("pack", "record", "agents")}  # nothing internal reaches the page
+
+
+def api_upload(body: dict) -> dict:
+    import base64
+    import binascii
+    try:
+        data = base64.b64decode(str(body.get("data") or ""), validate=True)
+    except (binascii.Error, ValueError):
+        raise ApiError(400, "That file could not be read.")
+    err = documents.check(str(body.get("name") or ""), data)
+    if err:
+        raise ApiError(400, err)
+    return documents.save(str(body.get("name") or "file"), data).model_dump()
+
+
+def attachments_from(body: dict) -> list[Attachment]:
+    items = body.get("attachments") or []
+    if not isinstance(items, list) or len(items) > documents.MAX_FILES:
+        raise ApiError(400, f"Up to {documents.MAX_FILES} files can be added.")
+    out = [Attachment.model_validate(a) for a in items]
+    if not all(documents.exists(a) for a in out):
+        raise ApiError(400, "One of the added files is missing. Please add it again.")
+    return out
 
 
 def api_drafts(body: dict) -> dict:
@@ -293,8 +316,12 @@ def case_view(case: CaseFile) -> dict:
             tone = tracker.tone_for(left) if key != "bank_resolution" else ("check" if left <= 7 else "done")
             right = f"{left} day{'s' if left != 1 else ''} left" if left <= 7 else f"by {due:%d %b}"
         rows.append({"title": title, "sub": sub, "right": right, "tone": tone, "due": due.isoformat()})
-    rows.append({"title": "Track complaint", "sub": "on cybercrime.gov.in",
-                 "right": f"Ack {case.ack_number[:4]}…", "tone": "done"})
+    if case.ack_number:
+        rows.append({"title": "Track complaint", "sub": "on cybercrime.gov.in",
+                     "right": f"Ack {case.ack_number[:4]}…", "tone": "done"})
+    else:
+        rows.append({"title": "Report on 1930 or cybercrime.gov.in", "sub": "not reported yet",
+                     "right": "Do it now", "tone": "urgent"})
 
     esc_from = tracker.escalation_from(reported or txn_dt.date(), txn_dt.date())
     regime = case.triage.regime
@@ -320,7 +347,8 @@ def case_view(case: CaseFile) -> dict:
         "case_id": case.case_id,
         "status": case.status,
         "pill": {"tone": pill[0], "text": pill[1]},
-        "ack": case.ack_number,
+        "ack": case.ack_number or "",
+        "attachments": [a.model_dump() for a in case.attachments],
         "ack_kind": tracker.check_ack_number(case.ack_number or "")[1],
         "summary": {
             "Amount": f"₹{prechecks.fmt_inr(amount)}",
@@ -364,7 +392,8 @@ def api_create_case(body: dict) -> dict:
     require(validation.step1(body.get("start") or {}), 1)
     about, details, dt, amount = confirmed(body)
     require(validation.step5(body.get("ack") or ""), 5)
-    ack = re.sub(r"\s", "", body["ack"])
+    ack = re.sub(r"\s", "", body.get("ack") or "") or None
+    attachments = attachments_from(body)
     require(validation.step6(body.get("reviewed") or {}), 6)
     built = build_drafts(about, details, dt, amount, ack, source_for(body.get("proof")))
     if not built["passed"]:
@@ -376,12 +405,14 @@ def api_create_case(body: dict) -> dict:
         triage=demo.triage(about["scam_type"], about.get("coerced") == "yes", dt, now()),
         drafts=built["pack"],
         ack_number=ack,
+        attachments=attachments,
         reported_at=now(),
         deadlines=tracker.compute_deadlines(dt.date()),
         status="reported",
-        history=[f"{stamp} · Called 1930, acknowledgement {ack}",
-                 f"{stamp} · Confirmed the payment details",
-                 f"{stamp} · Read the NCRP fields and the bank letter"],
+        history=[f"{stamp} · Confirmed the details with the assistant",
+                 f"{stamp} · Confirmed the payment details"]
+                + ([f"{stamp} · Added the acknowledgement number {ack}"] if ack else [])
+                + [f"{stamp} · Read the NCRP fields and the bank letter"],
         victim={k: (about.get(k) or "").strip() for k in ("name", "phone") if (about.get(k) or "").strip()},
     )
     tracker.save_case(case)
@@ -399,7 +430,7 @@ def api_update_case(case_id: str, body: dict) -> dict:
     case = get_case(case_id)
     stamp = f"{now():%d %b %Y %H:%M}"
     outcome = body.get("outcome")
-    if outcome not in ("returned", "refused", "waiting", "reported_to_bank"):
+    if outcome not in ("returned", "refused", "waiting", "reported_to_bank", "reported_official"):
         raise ApiError(422, "Choose what happened.", {"outcome": "Choose what happened."})
     ref = (body.get("bank_reference") or "").strip()[:60]
     if ref:
@@ -416,6 +447,14 @@ def api_update_case(case_id: str, body: dict) -> dict:
         txn_day = datetime.strptime(case.record.txn_datetime.value, "%Y-%m-%d %H:%M").date()
         case.deadlines = tracker.compute_deadlines(txn_day, on)
         case.history.append(f"{stamp} · Reported to the bank on {on:%d %b %Y}" + (f" (ref {ref})" if ref else ""))
+    elif outcome == "reported_official":
+        ack = re.sub(r"\s", "", body.get("ack") or "")
+        ok, msg = tracker.check_ack_number(ack)
+        if not ok:
+            raise ApiError(422, msg, {"ack": msg})
+        case.ack_number = ack
+        case.status = "reported"
+        case.history.append(f"{stamp} · Reported to 1930 / cybercrime.gov.in, acknowledgement {ack}")
     elif outcome == "returned":
         case.status = "closed"
         case.history.append(f"{stamp} · Money returned, case closed")
@@ -549,7 +588,15 @@ class Handler(BaseHTTPRequestHandler):
                     msgs = body.get("messages") or []
                     if not isinstance(msgs, list) or len(msgs) > 120 or not all(isinstance(m, dict) for m in msgs):
                         raise ApiError(400, "Bad request.")
-                    return self.send_json(200, intake.turn(msgs, body.get("lang") or "en", now()))
+                    return self.send_json(200, coordinator.intake_turn(msgs, body.get("lang") or "en", now()))
+                if method == "POST" and path == "/api/intake/review":
+                    body = self.body()
+                    return self.send_json(200, coordinator.review_summary(body.get("values") or {}, body.get("lang") or "en", now()))
+                if method == "POST" and path == "/api/advice":
+                    body = self.body()
+                    return self.send_json(200, coordinator.advice(body.get("about") or {}, body.get("lang") or "en", now()))
+                if method == "POST" and path == "/api/upload":
+                    return self.send_json(200, api_upload(self.body()))
                 if method == "POST" and path == "/api/study":
                     study.record(study.StudyRun.model_validate(self.body()))
                     return self.send_json(200, {"saved": True})
@@ -572,7 +619,8 @@ class Handler(BaseHTTPRequestHandler):
         except ApiError as e:
             self.send_json(e.status, {"error": e.message, "errors": e.errors})
         except (ValidationError, KeyError, ValueError, TypeError) as e:
-            self.send_json(400, {"error": "Something in the request was not right.", "detail": str(e)[:200]})
+            self.log_message("bad request: %s", str(e)[:300])  # details stay in the server log
+            self.send_json(400, {"error": "Something in the request was not right."})
 
     def serve_static(self, path: str) -> None:
         if path == "/booth":

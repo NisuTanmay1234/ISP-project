@@ -1,6 +1,6 @@
 # Golden Hour Assistant
 
-Helps a UPI fraud victim act in the first hour after a scam: upload a payment screenshot or bank SMS and get a checked 1930 call script, NCRP complaint fields, a bank dispute letter and a deadline tracker. A student demo on synthetic data only; it never files, calls or contacts a bank for you.
+Helps someone who has just lost money to an online payment scam: they talk to an AI assistant (voice or text, English or Hindi), confirm a structured incident summary, and get guidance on what to do now, the details for 1930 and cybercrime.gov.in, a bank dispute letter, a deadline tracker and a case summary. It never files, calls or contacts a bank for anyone, and never asks for an OTP or PIN. How the agents work together: [ADR 015](docs/adr/015-ai-first-step-1-and-agent-coordination.md).
 
 Booth website: [`site/`](site/README.md) · Design: [docs/DESIGN.md](docs/DESIGN.md) · Rules for contributors and Claude Code: [CLAUDE.md](CLAUDE.md)
 
@@ -88,13 +88,13 @@ The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/w
 
 | Step | Screen | You can't continue until… |
 |---|---|---|
-| 1 | Tell us what happened: a chat (typed or spoken, English or Hindi), then a review screen | you check the details, tick “I have called 1930” and press “Confirm details” |
-| 2 | What happened? | you pick the scam type, when the money left and whether you were forced to pay |
-| 3 | Add your proof | you upload a screenshot, paste the bank SMS, try a sample, or tap “Type instead” |
+| 1 | Talk to our assistant (typed or spoken, English or Hindi), then the incident summary | you review the summary, fix anything marked in red and press “Confirm details” (calling 1930 is never required) |
+| 2 | What happened? (already filled in, plus what to do now) | the scam type, when the money left and whether you were forced to pay are set |
+| 3 | Add your proof (plus documents to keep ready and optional supporting files) | you upload a screenshot, paste the bank SMS, try an example, or tap “Type instead” |
 | 4 | Is this right? | every yellow or red field is confirmed or fixed and passes the checks (12-digit UTR, date not after today) |
-| 5 | Read this on the call | you enter a valid 14-digit acknowledgement number (starts with 3 or 2) |
+| 5 | Report it (1930 or cybercrime.gov.in, with what to say) | nothing required; an acknowledgement number, if typed, must be valid |
 | 6 | Your documents | you open both documents and tick “I have read both and they are correct” |
-| 7 | Your case | the case is saved with its ID, deadlines, next check and letters |
+| 7 | Your case | the case is saved with its ID, deadlines, letters and a downloadable summary |
 
 The browser keeps the Continue button disabled until a step is complete, and the server checks every
 step again (`agents/validation.py`), so no step can be skipped. You can go back to any step you have

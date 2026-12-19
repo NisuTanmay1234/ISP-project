@@ -37,7 +37,7 @@
     <section class="view hero" id="view-overview" data-view="overview">
       <canvas id="scene" class="scene" aria-hidden="true"></canvas>
       <div class="hero-inner">
-        <p class="eyebrow"><span data-cfg="team"></span> · Booth <span data-cfg="booth"></span></p>
+        <p class="eyebrow">Help after an online payment scam</p>
         <h1 class="display">The first hour after a fraud decides whether the money can be stopped.</h1>
         <p class="lede" data-cfg="pitch"></p>
         <div class="cta-row">
@@ -94,13 +94,13 @@
       <h3 class="h3 mt-xl">The agent's steps</h3>
       <p class="muted">Read left to right. <span class="key key-human">Teal</span> steps wait for the person. <span class="key key-ai">Navy</span> steps are agents. Each agent says what it runs on.</p>
       <ol class="flow" id="flow">
-        <li class="node human"><span class="n">1</span><b>Tell us, then confirm</b><span>A short chat, typed or spoken, notes the details. The person checks them, calls 1930 and confirms. Nothing else opens before that.</span><span class="tag">person confirms</span></li>
+        <li class="node human"><span class="n">1</span><b>Talk, then confirm</b><span>A short chat, typed or spoken, notes the details and explains what to do now. The person checks the summary and confirms. Nothing else opens before that.</span><span class="tag">person confirms</span></li>
         <li class="node"><span class="n">2</span><b>Tell us and show us</b><span>Three taps on what happened, then a bank SMS, a screenshot, or “type it myself”.</span><span class="tag">input</span></li>
         <li class="node ai"><span class="n">3</span><b>Extractor</b><span>Pulls out amount, time, bank, UTR and payee, each with a confidence score.</span><span class="tag">code + free on-laptop OCR for screenshots</span></li>
         <li class="node human"><span class="n">4</span><b>Person confirms</b><span>Unsure fields glow yellow, missing ones red. Continue stays locked until each is confirmed or fixed.</span><span class="tag">person approves</span></li>
         <li class="node ai"><span class="n">5</span><b>Triage + Drafter</b><span>Scam type, urgency and which rules apply; then the call script, complaint fields and bank letter.</span><span class="tag">rules + free local AI (Qwen3) for the story parts</span></li>
         <li class="node ai check"><span class="n">6</span><b>Checker</b><span>Compares every number with what the person confirmed, and blocks OTP, PIN, fee or “you'll get it back” wording.</span><span class="tag">code checks + a separate local AI call</span></li>
-        <li class="node human"><span class="n">7</span><b>Person calls and reads</b><span>Calls 1930 with the script, types the 14-digit acknowledgement, and opens both documents before saving.</span><span class="tag">person approves</span></li>
+        <li class="node human"><span class="n">7</span><b>Person reports and reads</b><span>Reports through 1930 or cybercrime.gov.in when ready (the acknowledgement number is optional), and opens both documents before saving.</span><span class="tag">person approves</span></li>
         <li class="node"><span class="n">8</span><b>Case Tracker</b><span>Deadlines, reminders, restoration and escalation letters. Dates are plain code, never AI.</span><span class="tag">plain code</span></li>
       </ol>
 
@@ -110,7 +110,7 @@
         <figure class="shot tilt"><img src="assets/app-1.webp" alt="Step 1: a short chat notes the details, with the Call 1930 bar on screen" loading="lazy" width="390" height="844"><figcaption>1 · Tell us</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-2.webp" alt="Step 2: the three questions, already answered from the chat" loading="lazy" width="390" height="844"><figcaption>2 · What happened</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-4.webp" alt="Step 4: payment details, each confirmed before Continue unlocks" loading="lazy" width="390" height="844"><figcaption>4 · Is this right?</figcaption></figure>
-        <figure class="shot tilt"><img src="assets/app-5.webp" alt="Step 5: the call script with Say, Ask and Never lines" loading="lazy" width="390" height="844"><figcaption>5 · Call script</figcaption></figure>
+        <figure class="shot tilt"><img src="assets/app-5.webp" alt="Step 5: the official ways to report, and what to say on a 1930 call" loading="lazy" width="390" height="844"><figcaption>5 · Call script</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-6.webp" alt="Step 6: both documents read and confirmed" loading="lazy" width="390" height="844"><figcaption>6 · Documents</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-7.webp" alt="Step 7: the case with its deadlines" loading="lazy" width="390" height="844"><figcaption>7 · Your case</figcaption></figure>
       </div>
@@ -214,13 +214,13 @@
             <div class="device-screen"><video src="assets/demo.mp4" poster="assets/demo-poster.webp" controls muted playsinline preload="none"></video></div>
           </figure>
           <ol class="chapters">
-            <li><b>0:01</b> Step 1: a short chat notes the details; the Call 1930 bar stays on screen.</li>
-            <li><b>0:08</b> The review screen: unsure items are highlighted; the person ticks the 1930 call and confirms.</li>
-            <li><b>0:11</b> Step 2: already filled in from the conversation.</li>
-            <li><b>0:12</b> Step 3: a synthetic bank SMS is loaded.</li>
-            <li><b>0:15</b> Step 4: anything unsure is amber and must be confirmed before Continue unlocks.</li>
-            <li><b>0:17</b> Step 5: the call script, then the 14-digit acknowledgement number.</li>
-            <li><b>0:22</b> Step 6: the check runs; both documents are opened and confirmed.</li>
+            <li><b>0:02</b> Step 1: the assistant asks what happened, one question at a time, and explains what to do now.</li>
+            <li><b>0:09</b> The incident summary: unsure items are highlighted; the person checks it and confirms.</li>
+            <li><b>0:12</b> Step 2: already filled in from the conversation, with what to do now.</li>
+            <li><b>0:13</b> Step 3: an example bank SMS is loaded; documents to keep ready are listed.</li>
+            <li><b>0:16</b> Step 4: anything unsure is amber and must be confirmed before Continue unlocks.</li>
+            <li><b>0:17</b> Step 5: the two official ways to report and what to say; the acknowledgement number is optional.</li>
+            <li><b>0:23</b> Step 6: the check runs; both documents are opened and confirmed.</li>
             <li><b>0:28</b> Step 7: the saved case with deadlines in red, amber and teal.</li>
           </ol>
         </div>
@@ -275,7 +275,7 @@
       </div>
 
       <div class="disclaimer">
-        <p><b>Not financial or legal advice.</b> Golden Hour Assistant is a student project and a demo on synthetic data. It does not give financial, legal or investment advice, and it cannot guarantee that any money will be recovered. If you have lost money to fraud in India, call 1930 and report at cybercrime.gov.in.</p>
+        <p><b>Not financial or legal advice.</b> Golden Hour Assistant helps people understand what happened and prepare their report. It does not give financial, legal or investment advice, and it cannot guarantee that any money will be recovered. If you have lost money to fraud in India, call 1930 and report at cybercrime.gov.in.</p>
       </div>
     </section>
 
@@ -283,8 +283,8 @@
     <section class="view page" id="view-team" data-view="team" hidden>
       <header class="page-head">
         <p class="eyebrow">Team</p>
-        <h2 class="display-sm"><span data-cfg="team"></span></h2>
-        <p class="muted team-sub">Booth <span data-cfg="booth"></span> · <span data-cfg="course"></span></p>
+        <h2 class="display-sm">The team</h2>
+        <p class="muted team-sub">The people who built Golden Hour Assistant.</p>
       </header>
       <div class="team-grid">
         <div>
@@ -301,7 +301,7 @@
   </main>
 
   <footer class="foot">
-    <span><span data-cfg="product"></span> · <span data-cfg="team"></span> · Synthetic data only · Not financial advice</span>
+    <span><span data-cfg="product"></span> · Not financial or legal advice</span>
     <span>If you have lost money to fraud, call <b>1930</b>.</span>
   </footer>
 

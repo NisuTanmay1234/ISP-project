@@ -78,3 +78,8 @@ def test_local_ai_reads_unclear_answers_but_cannot_invent(monkeypatch):
     r = intake.turn(msgs, "en", NOW)
     assert "amount" not in r["fields"]  # 90000 was never said, so it is not kept
     assert r["fields"]["name"]["value"] == "Ramesh Gupta"  # earlier reading kept without asking the AI again
+
+
+def test_skip_is_never_taken_as_an_answer():
+    r = talk(["It was a job offer", "skip", "not sure", "skip"])
+    assert "name" not in r["fields"] and "amount" not in r["fields"]

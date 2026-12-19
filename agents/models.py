@@ -57,12 +57,21 @@ class CheckResult(BaseModel):
     problems: list[str] = []
 
 
+class Attachment(BaseModel):
+    """A supporting file the person uploaded (Documents agent). Stored, never verified."""
+    id: str = Field(pattern=r"^[a-f0-9]{16}$")
+    name: str = Field(max_length=120)
+    kind: Literal["png", "jpeg", "webp", "pdf"]
+    size: int = Field(ge=1)
+
+
 class CaseFile(BaseModel):
     case_id: str
     record: ExtractedRecord
     triage: TriageResult
     drafts: DraftPack
     ack_number: Optional[str] = None
+    attachments: list[Attachment] = []
     reported_at: Optional[datetime] = None
     deadlines: dict[str, date] = {}
     status: Literal["draft", "reported", "bank_reported", "escalation", "closed"] = "draft"
@@ -71,3 +80,18 @@ class CaseFile(BaseModel):
     bank_reported_on: Optional[date] = None
     bank_reference: Optional[str] = None
     victim: dict[str, str] = {}
+
+
+class Guidance(BaseModel):
+    """What the person should do now (Guidance and Safety agent, agents/guidance.py)."""
+    urgent: bool
+    headline: str
+    steps: list[str]
+    note: str
+
+
+class ReviewIssue(BaseModel):
+    """A problem with the confirmed summary (Review agent, agents/review.py)."""
+    field: str
+    level: Literal["error", "warning"]
+    message: str

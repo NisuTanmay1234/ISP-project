@@ -19,7 +19,8 @@ function freshState() {
   return {
     screen: "flow", step: 1, max: 1, lang: "en",
     start: { called_1930: false, details_confirmed: false },
-    intake: { msgs: [], fields: {}, edits: {}, view: "chat", done: false, busy: false, told: {} },
+    intake: { msgs: [], fields: {}, edits: {}, view: "chat", done: false, busy: false, told: {}, mode: "text", urgent: false, guidance: null, review: null },
+    advice: null, adviceKey: "", attachments: [],
     about: { scam_type: "", when: "", when_date: "", coerced: "", name: "", phone: "", story: "" },
     proof: { kind: "", text: "", sample_id: "", has_image: false, image_name: "" },
     read: null, readKey: "", signsAck: false,
@@ -61,33 +62,33 @@ function forgetCase(id) {
 const T = {
   en: {
     banner: "Demo · sample cases only", help: "Help", step: (n) => `Step ${n} of 7`, back: "Back",
-    t1: "Tell us what happened", s1: "Talk or type. We note your details as we go.",
-    t1b: "Check your details", s1b: "Fix anything that's wrong. Highlighted items are missing or unsure.",
+    t1: "Talk to our assistant", s1: "Tell us what happened, by voice or text. We'll organise the details with you.",
+    t1b: "Check your details", s1b: "Review each detail, fix anything that's wrong, then confirm.",
     t2: "What happened?", s2: "A few quick questions. Tap or type.",
     t3: "Add your proof", s3: "A screenshot of the payment, or the bank SMS.",
     t4: "Is this right?", s4: "Check what we read. Fix anything wrong.",
-    t5: "Read this on the call", s5: "Keep this open while you talk to 1930.",
+    t5: "Report it", s5: "Use the official channels. Your details are ready to read out or copy.",
     t6: "Your documents", s6: "Ready to copy. You file them yourself.",
     t7: "Your case", s7: "Saved. Come back any time with your case ID.",
     c1: "Confirm details", c2: "Next", c3: "Read it", c3b: "Type instead", c4: "Yes, this is right",
     c5: "Next: documents", c6: "Open my case",
     say: "Say", ask: "Ask", never: "Never", call: "Call 1930", copyScript: "Copy script",
-    ackLabel: "Acknowledgement number from 1930", partial: "",
+    ackLabel: "Acknowledgement number", partial: "",
   },
   hi: {
     banner: "डेमो · केवल नमूना केस", help: "मदद", step: (n) => `चरण ${n} / 7`, back: "पीछे",
-    t1: "बताएँ क्या हुआ", s1: "बोलें या लिखें। हम साथ-साथ आपकी जानकारी लिखते जाएँगे।",
-    t1b: "अपनी जानकारी जाँचें", s1b: "जो ग़लत है उसे ठीक करें। रंगीन हिस्से छूटे हुए या पक्के नहीं हैं।",
+    t1: "हमारे असिस्टेंट से बात करें", s1: "बोलकर या लिखकर बताएँ कि क्या हुआ। हम आपके साथ जानकारी तैयार करेंगे।",
+    t1b: "अपनी जानकारी जाँचें", s1b: "हर जानकारी जाँचें, जो ग़लत है उसे ठीक करें, फिर पक्का करें।",
     t2: "क्या हुआ?", s2: "कुछ छोटे सवाल। टैप करें या लिखें।",
     t3: "अपना सबूत जोड़ें", s3: "पेमेंट का स्क्रीनशॉट या बैंक का SMS।",
     t4: "क्या यह सही है?", s4: "हमने जो पढ़ा उसे जाँचें। जो ग़लत है उसे ठीक करें।",
-    t5: "कॉल पर यह पढ़ें", s5: "1930 से बात करते समय इसे खुला रखें।",
+    t5: "शिकायत करें", s5: "आधिकारिक तरीकों का इस्तेमाल करें। आपकी जानकारी पढ़कर सुनाने या कॉपी करने के लिए तैयार है।",
     t6: "आपके दस्तावेज़", s6: "कॉपी करने के लिए तैयार। इन्हें आप ख़ुद दर्ज करें।",
     t7: "आपका केस", s7: "सेव हो गया। केस ID से कभी भी वापस आएँ।",
     c1: "जानकारी पक्की करें", c2: "आगे", c3: "पढ़ें", c3b: "ख़ुद लिखें", c4: "हाँ, यह सही है",
     c5: "आगे: दस्तावेज़", c6: "मेरा केस खोलें",
     say: "बोलें", ask: "पूछें", never: "कभी नहीं", call: "कॉल 1930", copyScript: "कॉपी करें",
-    ackLabel: "पावती नंबर (1930 से)", partial: "",
+    ackLabel: "पावती नंबर", partial: "",
   },
 };
 const t = (k, ...a) => { const v = (T[S.lang] || T.en)[k] ?? T.en[k]; return typeof v === "function" ? v(...a) : v; };
@@ -154,6 +155,9 @@ new MutationObserver((list) => {
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ICON = {
+  mark: '<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 3 A13 13 0 0 1 22.5 4.74" fill="none" stroke="#7fdccc" stroke-width="3.2" stroke-linecap="round"/><path d="M16 16 L16 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  send: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  file: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
   mic: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>',
   phone: '<svg class="icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
   headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
@@ -252,7 +256,7 @@ function fieldError(k) {
     case "datetime":
       if (!v) return "Enter the date and time of the payment.";
       if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return "Enter a full date and time.";
-      if (v > CFG.today) return `Date can't be after today (${CFG.demo_clock ? "demo date " : ""}${fmtDt(CFG.today)}).`;
+      if (v > CFG.today) return `Date can't be after today (${fmtDt(CFG.today)}).`;
       if (v < "2020-01-01") return "Check the year.";
       return "";
     case "bank": return v ? "" : "Choose your bank.";
@@ -298,15 +302,16 @@ function gate(step) {
   switch (step) {
     case 1:
       if (S.intake.view !== "review") return { ok: false, why: "Finish the conversation, or tap “Review my details”." };
-      return S.start.called_1930 ? { ok: true } : { ok: false, why: "Tick the box once you have called 1930." };
+      if (!S.intake.review) return { ok: false, why: "Checking your details…" };
+      return S.intake.review.ok ? { ok: true } : { ok: false, why: "Fix the items marked in red first." };
     case 2: {
       const e = Object.values(errors2());
       return e.length ? { ok: false, why: `Still needed: ${e.join(", ")}.` } : { ok: true };
     }
     case 3:
       if (STUDY && ["sms", "image"].includes(S.proof.kind) && proofReady())
-        return { ok: false, why: "For the timed test, use “Try a sample case” or type the details from your test card." };
-      return proofReady() ? { ok: true } : { ok: false, why: "Upload a screenshot, paste the SMS, try a sample, or tap “Type instead”." };
+        return { ok: false, why: "For the timed test, use “Try an example” or type the details from your test card." };
+      return proofReady() ? { ok: true } : { ok: false, why: "Upload a screenshot, paste the SMS, try an example, or tap “Type instead”." };
     case 4: {
       if (!S.read) return { ok: false, why: "Add your proof first." };
       const u = unresolved(), e = errors4();
@@ -315,8 +320,9 @@ function gate(step) {
       return { ok: true };
     }
     case 5: {
+      if (!S.ack.trim()) return { ok: true };
       const c = ackCheck(S.ack);
-      return c.ok ? { ok: true } : { ok: false, why: "Enter the 14-digit acknowledgement number you get after the call." };
+      return c.ok ? { ok: true } : { ok: false, why: "Check the acknowledgement number, or leave it empty." };
     }
     case 6: {
       const r = S.reviewed;
@@ -340,10 +346,10 @@ function touched(k) {
 function topbar() {
   const first = S.screen === "welcome" || S.step === 1 || (S.caseId && S.step === 7);
   const left = first
-    ? `<span class="circle logo" aria-label="Golden Hour Assistant">GH</span>`
+    ? `<button class="circle logo" data-act="home" aria-label="Golden Hour Assistant: home">${ICON.mark}</button>`
     : `<button class="circle" data-act="back" aria-label="${esc(t("back"))}">‹</button>`;
   const mid = S.screen === "welcome"
-    ? `<span class="pill-btn" style="cursor:default">Golden Hour</span>`
+    ? `<span class="pill-btn" style="cursor:default">Golden Hour Assistant</span>`
     : `<button class="pill-btn" data-act="steps" aria-haspopup="dialog" aria-label="${esc(t("step", S.step))}: open the list of steps">${esc(t("step", S.step))} <span aria-hidden="true">⌄</span></button>`;
   return `<div class="topbar">${left}${mid}
     <button class="circle lang" data-act="lang" aria-label="${S.lang === "en" ? "हिंदी में देखें" : "Show in English"}">A/अ</button>
@@ -379,6 +385,40 @@ function refreshGate() {
 }
 
 /* ---------------- screens ---------------- */
+
+function viewHome() {
+  const card = (icon, h, p) => `<div class="feat"><span class="feat-i" aria-hidden="true">${icon}</span><div><h3>${h}</h3><p>${p}</p></div></div>`;
+  return `<header class="home-top"><span class="brand">${ICON.mark}<b>Golden Hour Assistant</b></span>
+      <span class="row" style="flex:0 0 auto;gap:8px"><button class="circle lang" data-act="lang" aria-label="${S.lang === "en" ? "हिंदी में देखें" : "Show in English"}">A/अ</button>
+      <button class="help-btn" data-act="help" aria-haspopup="dialog">${ICON.headset}${esc(t("help"))}</button></span></header>
+    <section class="hero-home">
+      <p class="eyebrow-sm">Help after an online payment scam</p>
+      <h1 id="title" tabindex="-1">Lost money to a scam? Let's work out what to do, together.</h1>
+      <p class="sub">Tell our assistant what happened, by voice or text, in English or Hindi. In a few minutes you'll have a checked summary, the details to report, ready-to-send letters and your deadlines.</p>
+      <button class="btn" data-act="start">Talk to the assistant</button>
+      ${savedCases().length ? `<p class="center" style="margin:10px 0 0"><button class="link" data-act="welcome">Open a saved case</button></p>` : ""}
+    </section>
+    <section class="home-sec"><h2>How we help</h2>
+      ${card(ICON.mark, "Understand what happened", "Our assistant asks simple questions one at a time and spots the type of scam and anything urgent.")}
+      ${card(ICON.file, "Get everything ready to report", "Your details, checked, plus the complaint fields for cybercrime.gov.in and a letter for your bank.")}
+      ${card(ICON.info, "Know your deadlines", "See what to do today, what your bank must do, and when to escalate, from the official rules.")}
+    </section>
+    <section class="home-sec"><h2>How it works</h2>
+      <ol class="how"><li><b>Talk to the assistant.</b> Explain what happened in your own words.</li>
+      <li><b>Check and confirm.</b> Review the summary, fix anything, add your proof.</li>
+      <li><b>Report and follow up.</b> Use your prepared documents with 1930, cybercrime.gov.in and your bank.</li></ol>
+    </section>
+    <section class="card trust"><h3>Your safety comes first</h3>
+      <ul class="ticks"><li>We never ask for your OTP, UPI PIN, CVV or passwords.</li>
+      <li>We never promise your money back, and we never contact anyone on your behalf.</li>
+      <li>Your case stays on this device unless you choose to share it.</li></ul></section>
+    <section class="card official"><h3>Official help, any time</h3>
+      <div class="helpline"><span><b>Cyber crime helpline</b><small>1930 · free · 24 hours</small></span><a class="btn small" href="tel:1930">Call 1930</a></div>
+      <div class="helpline"><span><b>Report online</b><small>National Cyber Crime Reporting Portal</small></span><a class="btn small secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
+      <div class="helpline"><span><b>In danger right now?</b><small>Police emergency</small></span><a class="btn small secondary" href="tel:112">Call 112</a></div>
+    </section>
+    <footer class="home-foot"><b>Golden Hour Assistant</b><span>Helps you prepare. Official reporting happens through 1930, cybercrime.gov.in, your bank and the police. Not legal or financial advice.</span></footer>`;
+}
 
 function viewWelcome() {
   const cases = savedCases();
@@ -425,25 +465,53 @@ function istatus(k) {
   if (k in I.edits) return String(I.edits[k]).trim() ? "ok" : "missing";
   return I.fields[k] && String(I.fields[k].value ?? "") ? I.fields[k].status : "missing";
 }
-function callStrip() {
-  return `<div class="call-strip"><span><b>Lost money just now? Call 1930 first.</b> Every minute counts.</span>
-    <a class="btn small" href="tel:1930" data-act="dialled">${esc(t("call"))}</a></div>`;
+function infoStrip() {
+  return `<div class="call-strip"><span><b>Money left in the last few hours?</b> The official helpline 1930 can try to have it put on hold. Calling is your choice, any time.</span>
+    <a class="btn small secondary" href="tel:1930" data-act="dialled">${esc(t("call"))}</a></div>`;
+}
+const VSTATE = { idle: "Ready", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" };
+let vstate = "idle", meter = null;
+function setV(st) {
+  vstate = st;
+  const el = $("#vstate"); if (el) { el.textContent = VSTATE[st]; el.dataset.st = st; }
+  const panel = $(".assistant"); if (panel) panel.dataset.st = st;
 }
 function view1() {
   const I = S.intake;
   if (I.view === "review") return viewReview();
   if (!I.msgs.length && !I.busy) setTimeout(() => intakeTurn(""), 0);
+  const voice = I.mode === "voice";
   const msgs = I.msgs.map((m) => `<div class="msg ${m.role}" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("");
+  const seg = (act, items, cur, keep) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${v === cur ? "on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}" ${keep ? "data-no-tr" : ""}>${l}</button>`).join("")}</div>`;
+  const busy = I.busy ? "disabled" : "";
+  const voiceCtl = `<div class="voice-ctl">
+      <button class="mic-big ${rec ? "on" : ""}" id="mic" data-act="chat-mic" ${busy} aria-label="${rec ? "Stop listening" : "Start talking"}">${ICON.mic}</button>
+      <div class="vmeter" id="vmeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="row vbtns">
+        <button class="btn small secondary" data-act="stop-speaking" ${vstate === "speaking" ? "" : "disabled"}>Stop speaking</button>
+        <button class="btn small secondary" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>End conversation</button>
+      </div></div>`;
+  const textCtl = `<div class="composer">
+      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${busy}>${esc(I.draft || "")}</textarea>
+      ${SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Answer by voice"}" ${busy}>${ICON.mic}</button>` : ""}
+      <button class="circle send" data-act="chat-send" aria-label="Send" ${busy}>${ICON.send}</button>
+    </div>`;
   return `${topbar()}${progress()}${heading(1)}
-    ${callStrip()}
-    <p class="fine-note">This assistant only helps you get your details ready. It can't call 1930, stop money or file a complaint for you, and it can't promise your money back. Never share an OTP, PIN or password.</p>
-    <div class="chat" id="chat" aria-live="polite">${msgs}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
-    <div class="composer">
-      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${I.busy ? "disabled" : ""}>${esc(I.draft || "")}</textarea>
-      ${SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Talk instead of typing"}" ${I.busy ? "disabled" : ""}>${ICON.mic}</button>` : ""}
-      <button class="circle send" data-act="chat-send" aria-label="Send" ${I.busy ? "disabled" : ""}>➤</button>
-    </div>
-    ${SR ? "" : `<p class="hint">Voice isn't available in this browser. Type instead, or use Chrome, Edge or Safari.</p>`}
+    ${I.urgent ? `<div class="box urgent" role="alert"><b>This sounds urgent.</b> If you haven't yet, call 1930 now: a quick report gives the best chance to have the money put on hold. <a href="tel:1930" data-act="dialled">Call 1930</a></div>` : infoStrip()}
+    <section class="assistant" data-st="${vstate}" aria-label="Golden Hour Assistant">
+      <header class="as-head">
+        <span class="as-mark" aria-hidden="true">${ICON.mark}</span>
+        <span class="as-name"><b>Golden Hour Assistant</b><small id="vstate" data-st="${vstate}" aria-live="polite">${VSTATE[vstate]}</small></span>
+        ${seg("set-lang", [["en", "English"], ["hi", "हिंदी"]], S.lang, true)}
+      </header>
+      <div class="chat" id="chat" aria-live="polite">${msgs}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
+      <div class="as-foot">
+        ${SR ? `<div class="mode">${seg("set-mode", [["text", "Type"], ["voice", "Talk"]], voice ? "voice" : "text")}</div>` : ""}
+        ${voice && SR ? voiceCtl : textCtl}
+      </div>
+    </section>
+    ${SR ? "" : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
+    <p class="fine-note">The assistant helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.</p>
     <div class="spacer"></div>
     <button class="btn ${I.done ? "" : "secondary"}" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>Review my details</button>`;
 }
@@ -463,29 +531,60 @@ function intakeInput(k, kind) {
   const extra = kind === "amount" ? `inputmode="numeric" placeholder="e.g. 25000"` : kind === "utr" ? `inputmode="numeric" placeholder="${S.intake.fields.utr?.none ? "You said you don't have it yet" : "12 digits"}"` : kind === "tel" ? `inputmode="tel"` : "";
   return `<input class="input" ${a} ${extra} autocomplete="off" value="${esc(v)}">`;
 }
+function reviewValues() {
+  const o = {};
+  INTAKE.forEach(([, rows]) => rows.forEach(([k]) => { o[k] = iv(k); }));
+  return o;
+}
+let reviewTimer = 0;
+async function checkReview(now) {
+  clearTimeout(reviewTimer);
+  const run = async () => {
+    try {
+      const r = await api("POST", "/api/intake/review", { values: reviewValues(), lang: S.lang });
+      S.intake.review = r; save();
+      paintIssues(); refreshGate();
+    } catch (e) { /* the server re-checks on confirm */ }
+  };
+  if (now) return run();
+  reviewTimer = setTimeout(run, 350);
+}
+function paintIssues() {
+  const r = S.intake.review || { issues: [] };
+  document.querySelectorAll(".irow .issue").forEach((x) => x.remove());
+  r.issues.forEach((i) => {
+    const row = $(`#i-${i.field}`)?.closest(".irow");
+    if (row) row.insertAdjacentHTML("beforeend", `<p class="issue ${i.level}">${esc(i.message)}</p>`);
+  });
+  const n = r.issues.filter((i) => i.level === "error").length;
+  const bar = $("#review-bar");
+  if (bar) { bar.className = `review-bar ${n ? "bad" : "ok"}`; bar.textContent = n ? `${n} item${n > 1 ? "s" : ""} to fix before you confirm` : "Everything needed is here. Check it, then confirm."; }
+}
 function viewReview() {
+  const I = S.intake;
+  if (!I.review) setTimeout(() => checkReview(true), 0); else setTimeout(paintIssues, 0);
+  const g = I.guidance;
   const sections = INTAKE.map(([title, rows]) => `<section class="card isec"><h3>${esc(title)}</h3>${rows.map(([k, label, kind]) => {
     const st = istatus(k);
-    const opt = INTAKE_OPTIONAL.includes(k);
-    const tag = st === "missing" ? (opt ? pill("locked", "Not provided") : pill("urgent", "Not provided")) : st === "check" ? pill("check", "Needs confirmation") : "";
-    const note = k === "datetime" && iv(k) && !iv(k).includes("T") ? `<p class="why">You gave the date but not the time. Add it if you can.</p>` : "";
-    return `<div class="irow s-${opt && st === "missing" ? "opt" : st}"><div class="irow-head"><label for="i-${k}">${esc(label)}</label><span class="ipill">${tag}</span></div>${intakeInput(k, kind)}${note}</div>`;
+    const notYet = k === "utr" && st === "missing" && I.fields.utr?.none && !("utr" in I.edits);
+    const opt = INTAKE_OPTIONAL.includes(k) || notYet;
+    const tag = notYet ? pill("check", "Not available yet") : st === "missing" ? (opt ? pill("locked", "Not provided") : pill("urgent", "Not provided")) : st === "check" ? pill("check", "Needs confirmation") : "";
+    return `<div class="irow s-${opt && st === "missing" ? "opt" : st}"><div class="irow-head"><label for="i-${k}">${esc(label)}</label><span class="ipill">${tag}</span></div>${intakeInput(k, kind)}</div>`;
   }).join("")}</section>`).join("");
-  return `${topbar()}${progress()}<h1 id="title" tabindex="-1">${esc(t("t1b"))}</h1><p class="sub">${esc(t("s1b"))}</p>
+  return `${topbar()}${progress()}
+    <div class="report-head"><div><p class="eyebrow-sm">Incident summary · draft</p><h1 id="title" tabindex="-1">${esc(t("t1b"))}</h1><p class="sub">${esc(t("s1b"))}</p></div></div>
+    <p class="review-bar" id="review-bar" aria-live="polite"></p>
     ${sections}
-    ${callStrip()}
-    <label class="tick ${S.start.called_1930 ? "is-on" : ""}" for="called">
-      <input type="checkbox" id="called" data-in="called" ${S.start.called_1930 ? "checked" : ""}>
-      <span><b>I have called 1930</b><br><small>Tick this once you have made the call (or are on it now). We never call for you.</small></span>
-    </label>
-    ${hint("Nothing is sent or filed. Confirming only fills in the next steps for you.")}
+    ${g ? `<section class="card guide"><h3>${esc(g.headline)}</h3><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>` : ""}
+    ${hint("Nothing is sent or filed. Confirming saves these details for the next steps.")}
     ${footer(1, t("c1"), `<button class="btn secondary" data-act="intake-back">Go back and edit</button>`)}`;
 }
 async function intakeTurn(text, viaVoice) {
   const I = S.intake;
   if (I.busy) return;
   if (text) { I.msgs.push({ role: "user", text }); unconfirm(); }
-  I.busy = true; I.draft = "";
+  I.busy = true; I.draft = ""; I.review = null;
+  setV("thinking");
   render(); scrollChat();
   try {
     const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs });
@@ -493,21 +592,53 @@ async function intakeTurn(text, viaVoice) {
     if (text && r.hide_last) I.msgs[I.msgs.length - 1].text = S.lang === "hi" ? "•••• (हटा दिया गया: OTP, PIN या पासवर्ड कभी न बताएँ)" : "•••• (removed: never share an OTP, PIN or password)";
     I.fields = r.fields;
     I.done = r.done;
+    I.urgent = r.urgent;
+    if (r.guidance) I.guidance = r.guidance;
     I.msgs.push({ role: "agent", slot: r.slot, text: r.reply });
-    if (viaVoice) speak(r.reply);
-  } catch (e) { toast(e.message); }
-  I.busy = false;
+    I.busy = false;
+    setV("idle");
+    if (viaVoice || I.mode === "voice") speak(r.reply);
+  } catch (e) { toast(e.message); I.busy = false; setV("idle"); }
   render(); scrollChat();
-  const box = $("#chat-input"); if (box && !viaVoice) box.focus();
+  const box = $("#chat-input"); if (box && !viaVoice && I.mode !== "voice") box.focus();
 }
 function scrollChat() { const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight; }
 function unconfirm() { S.start.details_confirmed = false; touched(1); }
 function speak(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(text.replace(/•/g, ""));
   u.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
+  u.onstart = () => { setV("speaking"); render(); };
+  u.onend = () => {
+    if (vstate !== "speaking") return;
+    setV("idle"); render();
+    // hands-free: in talk mode, listen again after the assistant finishes (until the conversation is done)
+    if (S.intake.mode === "voice" && !S.intake.done && S.step === 1 && S.intake.view === "chat") listen();
+  };
   speechSynthesis.speak(u);
+}
+function stopSpeaking() { if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); render(); }
+async function startMeter() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); an.fftSize = 256;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.frequencyBinCount);
+    meter = { stream, ctx, raf: 0 };
+    const tick = () => {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      const el = $("#vmeter"); if (el) el.style.setProperty("--lvl", Math.min(1, peak / 64).toFixed(2));
+      meter.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) { meter = null; } // the meter is only a visual aid; listening still works without it
+}
+function stopMeter() {
+  if (!meter) return;
+  cancelAnimationFrame(meter.raf); meter.stream.getTracks().forEach((t) => t.stop()); meter.ctx.close(); meter = null;
 }
 function listen() {
   if (rec) { rec.stop(); return; }
@@ -520,10 +651,12 @@ function listen() {
     said = Array.from(e.results, (r) => r[0].transcript).join(" ");
     const box = $("#chat-input"); if (box) box.value = said;
   };
-  rec.onerror = (e) => toast(e.error === "not-allowed" || e.error === "service-not-allowed" ? "Allow the microphone to talk, or type instead." : "I couldn't hear that. Try again, or type.");
-  rec.onend = () => { rec = null; render(); if (said.trim()) intakeTurn(said.trim(), true); };
+  rec.onerror = (e) => toast(e.error === "not-allowed" || e.error === "service-not-allowed" ? "Allow the microphone to talk, or type instead." : e.error === "no-speech" ? "I didn't hear anything. Tap the microphone and try again." : "I couldn't hear that. Try again, or type.");
+  rec.onend = () => { rec = null; stopMeter(); setV("idle"); render(); if (said.trim()) intakeTurn(said.trim(), true); };
   rec.start();
+  setV("listening");
   render();
+  startMeter();
 }
 /** The confirmed answers fill in steps 2 and 4, so nobody types them twice. */
 function applyIntake() {
@@ -595,6 +728,7 @@ function view2() {
       <textarea class="input" id="story" data-in="about.story" maxlength="1000" placeholder="I got an SMS that my account would be blocked and clicked the link…">${esc(a.story)}</textarea>
       <p class="hint" style="margin-bottom:0">Leave these empty and the letters show blanks for you to fill in.</p>
     </details>
+    ${adviceCard()}
     ${hint(a.coerced === "yes" ? "<b>Forced to pay? Your case is marked urgent.</b>" : "Forced to pay? The case is marked urgent.")}
     ${footer(2, t("c2"))}`;
 }
@@ -628,14 +762,40 @@ function view3() {
       <p class="or">— or —</p>
       <label class="fl" for="sms">Paste the bank SMS (English or Hindi)</label>
       <textarea class="input" id="sms" data-in="sms" placeholder="₹25,000 आपके खाते XX1234 से UPI द्वारा डेबिट…">${esc(p.kind === "sms" || p.kind === "sample" ? p.text : "")}</textarea>
-      ${p.kind === "sample" ? `<p class="field-msg good">Sample case: ${esc(p.sample_id)} (made up)</p>` : ""}
-      <p class="hint">Demo: don't upload real bank screenshots. Hide your OTP and balance.</p>
-      <button class="btn secondary" data-act="samples">Try a sample case</button>
+      ${p.kind === "sample" ? `<p class="field-msg good">Example: ${esc(p.sample_id)}</p>` : ""}
+      <p class="hint">Hide your OTP and account balance before you upload anything.</p>
+      <button class="btn secondary" data-act="samples">Try an example</button>
     </div>
+    ${docsCard()}
     ${hint("No screenshot or SMS? Tap “Type instead” to type the details yourself.")}
     ${footer(3, t("c3"), `<button class="btn secondary" data-act="manual">${esc(t("c3b"))}</button>`)}`;
 }
 
+function docsCard() {
+  const list = S.advice?.documents || [];
+  const files = S.attachments || [];
+  return `<section class="card docs"><h3>Keep these ready</h3>
+    ${list.length ? `<ul class="ticks">${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    <p class="fl" style="margin:14px 0 6px">Supporting files <span class="opt">(optional)</span></p>
+    ${files.length ? `<ul class="files">${files.map((f, i) => `<li data-no-tr>${ICON.file}<span>${esc(f.name)}</span><small>${fmtSize(f.size)}</small><button class="link" data-act="remove-file" data-i="${i}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join("")}</ul>` : ""}
+    ${files.length < 6 ? `<label class="drop small-drop" for="attach">${ICON.upload}<span><strong>Add a file</strong><small>Photo or PDF, up to 5 MB each, up to 6 files</small></span></label>
+    <input type="file" id="attach" accept="image/png,image/jpeg,image/webp,application/pdf" data-in="attach" class="sr-only" multiple>` : ""}
+    <p class="hint" style="margin:8px 0 0">Files stay with your case on this device so you have them when you report. They are not checked or sent to anyone.</p>
+  </section>`;
+}
+async function addFiles(fileList) {
+  for (const file of Array.from(fileList)) {
+    if ((S.attachments || []).length >= 6) { toast("Up to 6 files can be added."); break; }
+    if (!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(file.type)) { toast("Only photos (PNG, JPEG, WebP) and PDF files can be added."); continue; }
+    if (file.size > 5 * 1024 * 1024) { toast("That file is too large. Files can be up to 5 MB."); continue; }
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(file); });
+    try {
+      const att = await api("POST", "/api/upload", { name: file.name, data });
+      S.attachments = [...(S.attachments || []), att];
+      save(); render(); toast("File added");
+    } catch (e) { toast(e.message); }
+  }
+}
 function rowValue(k) {
   const d = S.details;
   if (k === "amount") return d.amount ? `₹${fmtInr(amountNum(d.amount))}` : "";
@@ -740,23 +900,28 @@ function view5() {
   const hrs = tri.hours_since_loss;
   const ago = hrs < 1 ? "less than an hour" : hrs < 48 ? `${Math.round(hrs)} hour${Math.round(hrs) === 1 ? "" : "s"}` : `${Math.round(hrs / 24)} days`;
   const banner = S.about.coerced === "yes"
-    ? `<div class="box urgent"><b>Marked urgent: you were forced to pay.</b></div>`
-    : tri.urgency === "high" ? `<div class="box urgent"><b>Your payment was ${ago} ago. Call 1930 now:</b> a hold works only while the money is still in an account.</div>`
-    : `<div class="box check">Your payment was ${ago} ago. Call 1930 anyway: money can still be on hold further along the chain.</div>`;
+    ? `<div class="box urgent"><b>You were forced to pay, so this is urgent.</b> Report it as soon as you can.</div>`
+    : tri.urgency === "high" ? `<div class="box urgent"><b>Your payment was ${ago} ago.</b> Reporting it now gives the best chance to have the money put on hold while it is still in an account.</div>`
+    : `<div class="box check">Your payment was ${ago} ago. Reporting it still helps: money can be on hold further along the chain.</div>`;
   const c = ackCheck(S.ack);
   return `${topbar()}${progress()}${heading(5)}
     ${banner}
-    <div class="card">
-      ${d.passed ? pill("done", "Checked against your details") : pill("urgent", "Check failed")}
-      ${lines.map((l) => `<div class="line"><span class="tagb ${l.tag}">${esc(t(l.tag))}</span><span>${esc(l.text)}</span></div>`).join("")}
-      <div class="row" style="margin-top:12px"><button class="btn secondary small" data-act="copy-script">${esc(t("copyScript"))}</button>
-      <a class="btn small" href="tel:1930">${esc(t("call"))}</a></div>
+    <div class="card report-ways">
+      <h3>Two official ways to report</h3>
+      <div class="helpline"><span><b>Call 1930</b><small>National cyber crime helpline · free · 24 hours</small></span><a class="btn small" href="tel:1930">${esc(t("call"))}</a></div>
+      <div class="helpline"><span><b>File online</b><small>cybercrime.gov.in → Report Cyber Crime → Financial Fraud. Your complaint fields are ready on the next step.</small></span><a class="btn small secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">Open portal</a></div>
     </div>
     <div class="card">
-      <label class="fl" for="ack" style="margin-top:0">${esc(t("ackLabel"))}</label>
+      <div class="doc-head"><h3>If you call 1930, say this</h3>${d.passed ? pill("done", "Checked") : pill("urgent", "Check failed")}</div>
+      ${lines.map((l) => `<div class="line"><span class="tagb ${l.tag}">${esc(t(l.tag))}</span><span>${esc(l.text)}</span></div>`).join("")}
+      <div class="row" style="margin-top:12px"><button class="btn secondary small" data-act="copy-script">${esc(t("copyScript"))}</button>
+      </div>
+    </div>
+    <div class="card">
+      <label class="fl" for="ack" style="margin-top:0">${esc(t("ackLabel"))} <span class="opt">(optional)</span></label>
       <input class="input ${S.ack ? (c.ok ? "good" : "bad") : ""}" id="ack" data-in="ack" inputmode="numeric" autocomplete="off" placeholder="e.g. 3120 1260 0123 45" value="${esc(S.ack)}" aria-describedby="ack-msg">
       <p class="field-msg ${S.ack ? (c.ok ? "good" : "bad") : ""}" id="ack-msg">${esc(S.ack ? (c.ok ? "✓ " + c.msg : c.msg) : "")}</p>
-      <p class="hint" style="margin:0">After the call you get an SMS with a 14-digit number. It starts with 3 for a 1930 call, or 2 if you filed on cybercrime.gov.in.</p>
+      <p class="hint" style="margin:0">Already reported? Add the 14-digit number from the SMS (it starts with 3 for a 1930 call, or 2 for cybercrime.gov.in). Not yet? Leave it empty and continue; you can still report later.</p>
     </div>
     ${footer(5, t("c5"))}`;
 }
@@ -782,12 +947,7 @@ function view6() {
   const r = S.reviewed;
   const bs = bankShort(S.details.bank);
   const both = r.ncrp_viewed && r.letter_viewed;
-  const ag = d.agents || {};
-  const who = ag.drafter === "ai"
-    ? `Written by the free AI on this computer${ag.redrafted ? " (rewritten once after a check)" : ""}, then checked by code and by a separate AI checker.`
-    : "Written from a fixed template, then checked by code. (Start the local AI to have it write the story parts.)";
   return `${topbar()}${progress()}${heading(6)}
-    <p class="sub agents-note" id="agents-note">${esc(who)}</p>
     <div class="card">
       <div class="doc-head"><h3>NCRP complaint</h3>${r.ncrp_viewed ? pill("done", "Read ✓") : pill("check", "Ready · not opened")}</div>
       <p class="sub" style="margin:6px 0 10px">Every field for cybercrime.gov.in, in order.</p>
@@ -819,8 +979,9 @@ function view7() {
     <p style="margin:0 0 10px">${pill(v.pill.tone, v.pill.text)}</p>
     <div class="card">
       <div class="doc-head"><span>Case ID <span class="case-id">${esc(v.case_id)}</span> · note it down</span><button class="copy" data-act="copy" data-text="${esc(v.case_id)}">copy</button></div>
-      <label class="fl">Acknowledgement number from 1930 / NCRP</label>
-      <div class="input" style="display:flex;align-items:center;font-weight:700">${esc(v.ack.replace(/(\d{4})(?=\d)/g, "$1 "))}</div>
+      ${v.ack ? `<label class="fl">Acknowledgement number from 1930 / NCRP</label>
+      <div class="input" style="display:flex;align-items:center;font-weight:700">${esc(v.ack.replace(/(\d{4})(?=\d)/g, "$1 "))}</div>`
+      : `<div class="box check">Not reported yet. Call 1930 or file at cybercrime.gov.in, then add the acknowledgement number with “Update case”.</div>`}
       ${v.regime_note ? `<div class="box check">${esc(v.regime_note)}</div>` : ""}
       ${v.deadlines.map((d) => `<div class="drow ${d.tone}"><span><b>${esc(d.title)}</b><small>${esc(d.sub)}</small></span><span class="right">${esc(d.right)}</span></div>`).join("")}
       <p style="margin:6px 0"><button class="link" data-act="rules" style="font-size:.9rem">${esc(v.rules_line)} · see source ›</button></p>
@@ -841,10 +1002,12 @@ function view7() {
       <div class="row"><button class="btn secondary small" data-act="view-doc" data-doc="escalation">View</button><button class="btn small" data-act="approve" data-doc="escalation" ${esc_.ready ? "" : "disabled"}>Approve</button></div>
       <p class="hint" style="margin-bottom:0">Approve downloads the letter. You send it yourself.</p>
     </div>
-    <details class="card"><summary>Case summary</summary>
+    <section class="card"><div class="doc-head"><h3>Case summary</h3>${pill("done", "Confirmed by you")}</div>
       <dl class="summary">${Object.entries(v.summary).map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>
-      <p class="center"><button class="link" data-act="view-ncrp">NCRP fields</button> · <button class="link" data-act="view-letter">Bank letter</button></p>
-    </details>
+      ${v.attachments && v.attachments.length ? `<p class="fl" style="margin-bottom:4px">Supporting files (kept, not verified)</p><ul class="files">${v.attachments.map((a) => `<li data-no-tr>${ICON.file}<span>${esc(a.name)}</span><small>${fmtSize(a.size)}</small></li>`).join("")}</ul>` : ""}
+      <div class="row" style="margin-top:12px"><button class="btn secondary small" data-act="download-summary">Download summary</button><button class="btn secondary small" data-act="print-summary">Print</button></div>
+      <p class="center" style="margin:8px 0 0"><button class="link" data-act="view-ncrp">NCRP fields</button> · <button class="link" data-act="view-letter">Bank letter</button></p>
+    </section>
     <div class="card"><b>Getting money back</b>
       <ul style="margin:6px 0 0;padding-left:20px"><li>${esc(v.restoration_note)}</li>
       <li>Only money that was put on hold can be restored. A 1930 call does not reverse the payment, and nobody can promise the money comes back.</li></ul></div>
@@ -887,12 +1050,11 @@ function overlayHtml() {
   }
   if (o.kind === "samples") {
     const list = CFG.samples.filter((s) => !s.hard), hard = CFG.samples.filter((s) => s.hard);
-    return sheet(`<h2>Try a sample case</h2><p class="sub">Made-up cases, no real bank data. Tap one to load it.</p>
+    return sheet(`<h2>Try an example</h2><p class="sub">Made-up cases, no real bank data. Tap one to load it.</p>
       ${list.map((s, i) => `<button class="sample" data-act="pick-sample" data-id="${esc(s.id)}"><span>${i + 1} · ${esc(s.label)}</span><small>${esc(s.meta)} ›</small></button>`).join("")}
-      <p style="font-weight:700;margin:12px 0 4px">Harder cases</p>
+      <p style="font-weight:700;margin:12px 0 4px">More examples</p>
       <div class="chips">${hard.map((s) => `<button class="chip" data-act="pick-sample" data-id="${esc(s.id)}">${esc(s.label)}</button>`).join("")}</div>
-      <p class="hint">Sample names and amounts are placeholders until the six test scenarios are final.</p>
-      <button class="btn secondary" data-act="close">Close</button>`, "Try a sample case");
+      <button class="btn secondary" data-act="close">Close</button>`, "Try an example");
   }
   if (o.kind === "ncrp") {
     const f = (S.caseView?.drafts || S.drafts).ncrp_fields;
@@ -915,14 +1077,16 @@ function overlayHtml() {
     const u = o.form;
     const bs = S.caseView.bank_short;
     const opts = [
+      ...(S.caseView.ack ? [] : [["reported_official", "I reported it to 1930 or cybercrime.gov.in", "Add the 14-digit acknowledgement number"]]),
       ["reported_to_bank", `I reported to ${bs}`, "Add the date, so we can count the 45 days"],
       ["returned", "Money returned", "Close the case"],
       ["refused", `${bs} refused`, "We draft an escalation for you to approve"],
       ["waiting", "No reply yet", `Keep waiting. We remind you on ${S.caseView.escalation_from_label}.`],
     ];
-    const ok = u.outcome && (u.outcome !== "reported_to_bank" || (u.date && u.date <= CFG.today.slice(0, 10)));
-    return sheet(`<h2>Did ${esc(bs)} reply?</h2><p class="sub">Choose what happened.</p>
+    const ok = updOk(u);
+    return sheet(`<h2>Update your case</h2><p class="sub">Choose what happened.</p>
       <div role="radiogroup">${opts.map(([v, l, s]) => `<label class="radio-card ${u.outcome === v ? "on" : ""}"><input type="radio" name="outcome" value="${v}" data-in="upd-outcome" ${u.outcome === v ? "checked" : ""}><span><b>${esc(l)}</b><small>${esc(s)}</small></span></label>`).join("")}</div>
+      ${u.outcome === "reported_official" ? `<label class="fl" for="upd-ack">Acknowledgement number</label><input class="input" id="upd-ack" data-in="upd-ack" inputmode="numeric" autocomplete="off" placeholder="14 digits" value="${esc(u.ack || "")}">` : ""}
       ${u.outcome === "reported_to_bank" ? `<label class="fl" for="upd-date">Date you reported to ${esc(bs)}</label><input class="input" type="date" id="upd-date" data-in="upd-date" max="${CFG.today.slice(0, 10)}" value="${esc(u.date || "")}">` : ""}
       <label class="fl" for="upd-ref">${esc(bs)} complaint reference (optional)</label>
       <input class="input" id="upd-ref" data-in="upd-ref" placeholder="e.g. ${esc(bs)}/CMS/…" value="${esc(u.ref || "")}">
@@ -954,6 +1118,12 @@ function overlayHtml() {
   }
   return "";
 }
+function updOk(u) {
+  if (!u.outcome) return false;
+  if (u.outcome === "reported_to_bank") return Boolean(u.date && u.date <= CFG.today.slice(0, 10));
+  if (u.outcome === "reported_official") return ackCheck(u.ack || "").ok;
+  return true;
+}
 function openOverlay(o) {
   ui.lastFocus = document.activeElement;
   ui.overlay = o;
@@ -973,10 +1143,12 @@ function renderOverlay() {
 /* ---------------- render ---------------- */
 
 function render(focusTitle = false) {
-  $("#banner").textContent = t("banner") + (STUDY && !STUDY.sent ? " · Timed test" : "") + (S.step === 7 || S.screen === "welcome" ? ` · ${S.lang === "hi" ? "आज" : "today"} ${CFG.today_label}` : "");
+  const tag = STUDY && !STUDY.sent ? (S.lang === "hi" ? "समय वाला टेस्ट चल रहा है" : "Timed test in progress") : "";
+  $("#banner").textContent = tag;
+  $("#banner").hidden = !tag;
   document.documentElement.lang = S.lang;
   const app = $("#app");
-  app.innerHTML = S.screen === "welcome" ? viewWelcome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
+  app.innerHTML = S.screen === "welcome" ? viewWelcome() : S.screen === "home" ? viewHome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
   if (focusTitle) { const h = $("#title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   save();
   bridgeListeners.forEach((cb) => { try { cb(); } catch (e) { /* a listener must never break the app */ } });
@@ -1033,9 +1205,28 @@ function goStep(n) {
   ui.phase = null;
   S.serverErrors = {};
   render(true);
+  if (n === 2 || n === 3 || n === 5) fetchAdvice();
   if (n === 6) maybeCheck();
   if (n === 7 && S.caseId && !S.caseView) loadCase(S.caseId);
   if (n === 7 && S.caseId) studyFinish();
+}
+/** Guidance (what to do now) and the documents checklist for this case, from the confirmed answers. */
+async function fetchAdvice() {
+  const a = S.about;
+  const body = { lang: S.lang, about: { scam_type: a.scam_type, coerced: a.coerced, story: a.story, payment_method: a.payment_method,
+    datetime: S.details.datetime || S.intake.told?.datetime || "", when_date: a.when_date } };
+  const key = JSON.stringify(body);
+  if (key === S.adviceKey && S.advice) return;
+  try {
+    S.advice = await api("POST", "/api/advice", body);
+    S.adviceKey = key; save();
+    if ([2, 3, 5].includes(S.step) && !ui.phase) { const y = scrollY; render(); scrollTo(0, y); }
+  } catch (e) { /* advice is extra help; the step still works without it */ }
+}
+function adviceCard() {
+  const g = S.advice?.guidance;
+  if (!g) return "";
+  return `<section class="card guide ${g.urgent ? "urgent" : ""}"><h3>${esc(g.headline)}</h3><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>`;
 }
 function next(from) {
   S.max = Math.max(S.max, from + 1);
@@ -1151,13 +1342,15 @@ async function onContinue() {
       return next(4);
     }
     if (step === 5) {
-      const chk = await api("POST", "/api/ack", { ack: S.ack });
-      if (!chk.ok) { toast(chk.message); return render(); }
+      if (S.ack.trim()) {
+        const chk = await api("POST", "/api/ack", { ack: S.ack });
+        if (!chk.ok) { toast(chk.message); return render(); }
+      }
       await fetchDrafts(true);
       return next(5);
     }
     if (step === 6) {
-      const view = await api("POST", "/api/case", { ...payload(), ack: S.ack.replace(/\s/g, ""), reviewed: S.reviewed });
+      const view = await api("POST", "/api/case", { ...payload(), ack: S.ack.replace(/\s/g, ""), reviewed: S.reviewed, attachments: S.attachments });
       S.caseId = view.case_id;
       S.caseView = view;
       rememberCase(view);
@@ -1206,6 +1399,22 @@ async function loadCase(id) {
 function ncrpText() {
   const f = (S.caseView?.drafts || S.drafts).ncrp_fields;
   return Object.entries(f).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
+}
+function fmtSize(n) { return n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`; }
+function fullSummary() {
+  const v = S.caseView;
+  const g = S.advice?.guidance || S.intake.guidance;
+  const L = [`GOLDEN HOUR ASSISTANT · CASE SUMMARY`, `Case ID: ${v.case_id}`, `Status: ${v.pill.text}`,
+    `1930 / NCRP acknowledgement: ${v.ack || "not reported yet"}`, "", "DETAILS (confirmed by you)",
+    ...(S.about.name ? [`  Name: ${S.about.name}`] : []), ...(S.about.phone ? [`  Phone: ${S.about.phone}`] : []),
+    ...Object.entries(v.summary).map(([k, x]) => `  ${k}: ${x}`),
+    ...(S.about.story ? ["", "WHAT HAPPENED", "  " + S.about.story] : []),
+    "", "DEADLINES", ...v.deadlines.map((d) => `  ${d.title} (${d.sub}): ${d.right}`), `  Next check: ${v.next_check_label}`,
+    ...(v.attachments?.length ? ["", "SUPPORTING FILES (kept by you, not verified)", ...v.attachments.map((a) => `  ${a.name}`)] : []),
+    ...(g ? ["", "WHAT TO DO NOW", ...g.steps.map((x) => "  • " + x)] : []),
+    "", "OFFICIAL HELP: 1930 (cyber crime helpline) · cybercrime.gov.in · 112 (police emergency)",
+    "Golden Hour Assistant helps you prepare. It has not filed a complaint or contacted anyone for you, and it can't promise that money will be recovered."];
+  return L.join("\n");
 }
 function summaryText() {
   const v = S.caseView;
@@ -1267,6 +1476,8 @@ const ACTIONS = {
   },
   continue() { onContinue(); },
   welcome() { S.screen = "welcome"; render(true); },
+  start() { S.screen = "flow"; goStep(1); },
+  home() { if (window.speechSynthesis) speechSynthesis.cancel(); S.screen = "home"; render(true); },
   "new-case"() {
     const lang = S.lang;
     sessionStorage.removeItem(STORE);
@@ -1281,7 +1492,18 @@ const ACTIONS = {
   },
   "chat-send"() { const box = $("#chat-input"); const text = (box ? box.value : "").trim(); if (text) intakeTurn(text); },
   "chat-mic"() { if (SR) listen(); },
-  "intake-review"() { if (rec) rec.stop(); S.intake.view = "review"; render(true); },
+  "intake-review"() {
+    if (rec) { rec.onend = null; rec.stop(); rec = null; }
+    stopMeter(); if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle");
+    S.intake.view = "review"; S.intake.review = null; render(true);
+  },
+  "stop-speaking"() { stopSpeaking(); if (S.intake.mode === "voice") listen(); },
+  "set-mode"(el) {
+    S.intake.mode = el.dataset.v;
+    if (el.dataset.v === "text") { if (rec) rec.stop(); stopSpeaking(); }
+    save(); render();
+  },
+  "set-lang"(el) { if (S.lang !== el.dataset.v) ACTIONS.lang(); },
   "intake-back"() {
     const I = S.intake;
     I.view = "chat";
@@ -1375,7 +1597,7 @@ const ACTIONS = {
   async "save-update"() {
     const f = ui.overlay.form;
     try {
-      const v = await api("POST", `/api/case/${encodeURIComponent(S.caseId)}/update`, { outcome: f.outcome, bank_reported_on: f.date, bank_reference: f.ref });
+      const v = await api("POST", `/api/case/${encodeURIComponent(S.caseId)}/update`, { outcome: f.outcome, bank_reported_on: f.date, bank_reference: f.ref, ack: (f.ack || "").replace(/\s/g, "") });
       S.caseView = v;
       closeOverlay();
       render();
@@ -1389,7 +1611,15 @@ const ACTIONS = {
     toast("Case deleted");
     ACTIONS["new-case"]();
   },
+  "remove-file"(el) { S.attachments.splice(+el.dataset.i, 1); save(); render(); },
   "share-summary"() { copyText(summaryText(), "Summary copied"); },
+  "download-summary"() { download(`golden-hour-case-${S.caseView.case_id}.txt`, fullSummary()); toast("Downloaded"); },
+  "print-summary"() {
+    const w = window.open("", "_blank", "noopener=no");
+    if (!w) { toast("Allow pop-ups to print, or use Download."); return; }
+    w.document.write(`<title>Case ${esc(S.caseView.case_id)}</title><pre style="font:14px/1.6 system-ui;white-space:pre-wrap;padding:24px">${esc(fullSummary())}</pre>`);
+    w.document.close(); w.focus(); w.print();
+  },
   recheck() { S.checkedKey = ""; fetchDrafts(true).then(() => goStep(6)).catch((e) => toast(e.message)); },
 };
 
@@ -1449,6 +1679,7 @@ function onInput(ev) {
     if (row) row.className = `irow s-${istatus(k) === "missing" ? (INTAKE_OPTIONAL.includes(k) ? "opt" : "missing") : istatus(k)}`;
     if (row && istatus(k) === "ok") row.querySelector(".ipill").innerHTML = "";
     unconfirm();
+    checkReview();
     return;
   }
   if (key === "called") {
@@ -1463,6 +1694,10 @@ function onInput(ev) {
     S.proof = { kind: el.value.trim() ? "sms" : "", text: el.value, sample_id: "", has_image: false, image_name: "" };
     IMG = null;
     touched(3);
+  } else if (key === "attach") {
+    if (el.files && el.files.length) addFiles(el.files);
+    el.value = "";
+    return;
   } else if (key === "file") {
     const file = el.files && el.files[0];
     if (!file) return;
@@ -1508,8 +1743,9 @@ function onInput(ev) {
     if (key === "upd-outcome") { f.outcome = el.value; renderOverlay(); return; }
     if (key === "upd-date") f.date = el.value;
     if (key === "upd-ref") f.ref = el.value;
+    if (key === "upd-ack") f.ack = el.value;
     const btn = $("#upd-save");
-    if (btn) btn.disabled = !(f.outcome && (f.outcome !== "reported_to_bank" || (f.date && f.date <= CFG.today.slice(0, 10))));
+    if (btn) btn.disabled = !updOk(f);
     return;
   }
   refreshGate();
@@ -1521,7 +1757,7 @@ document.addEventListener("change", onInput);
  * Read-only progress, going back to a step already reached (the same rule as the step menu),
  * and opening Help. Nothing here can fill a field, tick a box or pass a gate.
  */
-const STEP_NAMES = ["Your story", "What happened", "Add proof", "Check details", "Call script", "Documents", "Your case"];
+const STEP_NAMES = ["Your story", "What happened", "Add proof", "Check details", "Report it", "Documents", "Your case"];
 const bridgeListeners = [];
 window.GHA = {
   progress() {
@@ -1563,13 +1799,13 @@ window.GHA = {
   try {
     CFG = await api("GET", "/api/config");
   } catch (e) {
-    $("#app").innerHTML = `<h1>Can't reach the app server</h1><p>Start it with <code>python3 server.py</code>, then reload.</p>
+    $("#app").innerHTML = `<h1>We can't connect right now</h1><p>Please check your internet connection and try again in a moment.</p>
       <div class="box urgent"><b>Lost money right now? Call 1930</b> or report at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</div>`;
     return;
   }
-  const untouched = !S || (S.max === 1 && !S.start.called_1930 && !S.caseId);
+  const untouched = !S || (S.max === 1 && !S.intake?.msgs?.some((m) => m.role === "user") && !S.caseId);
   if (!S) S = freshState();
-  if (untouched && savedCases().length) S.screen = "welcome";
+  if (untouched) S.screen = savedCases().length ? "welcome" : "home";
   if (S.step === 7 && S.caseId) { render(); loadCase(S.caseId); return; }
   if (S.step === 6 && S.checkedKey !== S.draftsKey) { render(); maybeCheck(); return; }
   if (S.step > S.max) S.step = S.max;

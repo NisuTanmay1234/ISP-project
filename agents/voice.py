@@ -116,14 +116,14 @@ def loader_js() -> str:
     if p == "anvevoice":
         eid = anvevoice_embed_id()
         if not eid:
-            return 'console.info("[Golden Hour] Voice assistant is off: add ANVEVOICE_EMBED_ID to .env and restart the server.");\n'
+            return "/* voice assistant off: no ANVEVOICE_EMBED_ID in .env */\n"
         src = f"{ANVEVOICE_LOADER}?embedId={eid}"
         return ("(function () {\n"
                 "  if (document.querySelector('script[data-gha-voice]')) return;\n"
                 "  var s = document.createElement('script');\n"
                 f"  s.src = {json.dumps(src)};\n"
                 "  s.defer = true; s.async = true; s.setAttribute('data-gha-voice', 'anvevoice');\n"
-                "  s.onerror = function () { console.warn('[Golden Hour] AnveVoice could not be loaded. Check the internet connection.'); };\n"
+                "  s.onerror = function () {};\n"
                 "  document.body.appendChild(s);\n"
                 "  document.documentElement.setAttribute('data-voice', 'anvevoice');\n"
                 "})();\n")
@@ -162,7 +162,7 @@ def instructions(context: str = "app") -> str:
 # Tools the assistant may call. They run in the browser (web/voice.js) and can only read the
 # person's progress, go BACK to a step already reached, highlight a control, or open the
 # help contacts. None of them can fill a field, tick a box or press Continue.
-STEP_TARGETS = ["continue", "called_checkbox", "call_1930", "scam_questions", "upload", "sms_box",
+STEP_TARGETS = ["continue", "chat_box", "review_summary", "call_1930", "scam_questions", "upload", "sms_box",
                 "type_instead", "highlighted_fields", "ack_number", "documents", "read_both_checkbox",
                 "deadlines", "help"]
 

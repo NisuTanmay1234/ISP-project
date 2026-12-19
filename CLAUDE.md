@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Golden Hour Assistant helps a UPI fraud victim act correctly in the first hour after a scam and then follow the case through to getting money restored. The victim uploads a payment screenshot or pastes a bank SMS; five components (Extractor, Triage, Drafter, Checker, Case Tracker) turn it into a checked 1930 call script, NCRP complaint fields, a bank dispute letter and a deadline tracker. It is an 8-day student demo (16–23 Dec 2026) on synthetic cases, not a live service. Full plan: `docs/DESIGN.md`.
+Golden Hour Assistant helps a UPI fraud victim act correctly in the first hour after a scam and then follow the case through to getting money restored. The victim talks to the assistant (voice or text, English or Hindi) and confirms an incident summary; the agents coordinated by `agents/coordinator.py` (intake, triage, guidance, review, documents, drafting and checking, case tracker; ADR 015) turn it into guidance, NCRP complaint fields, a bank dispute letter, a deadline tracker and a case summary. Calling 1930 is recommended but never required to use the app. It is an 8-day student demo (16–23 Dec 2026) on synthetic cases, not a live service. Full plan: `docs/DESIGN.md`.
 
 ## Stack
 

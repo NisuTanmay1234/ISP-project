@@ -58,7 +58,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Drafter (templates) + check",
-      "ms": 0.5,
+      "ms": 1.3,
       "note": "Wrote the call script (English and Hindi), 9 NCRP fields and a bank letter, then checked them: passed."
     },
     {
@@ -144,7 +144,7 @@ window.EXAMPLE_RUN = {
         "31201260012345"
       ]
     ],
-    "letter": "To\nThe Branch Manager, HDFC Bank\n\nSubject: Report of an unauthorised / fraudulent UPI transaction of ₹48,500 (UTR 633820147755)\n\nDear Sir or Madam,\n\nOn 05 January 2027 at 11:05 AM, ₹48,500 was debited from my account through UPI (UTR 633820147755) to kyc.update.help@okaxis. This was a fraud (Fake KYC call).\n\nI have reported it on the national cyber-crime helpline 1930. Acknowledgement number: 31201260012345.\n\nI request you to:\n1. record this as a fraudulent transaction from today's date;\n2. block further debits and help put a hold on the money in the receiving account;\n3. tell me the reference number for this complaint and how long it will take to resolve.\n\nYours faithfully,\n[your name]\nPhone: [your phone number]\nAccount: [last 4 digits only]",
+    "letter": "To\nThe Branch Manager, HDFC Bank\n\nSubject: Report of an unauthorised / fraudulent UPI transaction of ₹48,500 (UTR 633820147755)\n\nDear Sir or Madam,\n\nOn 05 January 2027 at 11:05 AM, ₹48,500 was debited from my account through UPI (UTR 633820147755) to kyc.update.help@okaxis. This was a fraud (Fake KYC call).\n\nI have reported it on the national cyber-crime helpline 1930. Acknowledgement number: 31201260012345.\n\nI request you to:\n1. record this as a fraudulent transaction from today's date;\n2. block further debits and help put a hold on the money in the receiving account;\n3. tell me the reference number for this complaint and how long it will take to resolve.\n\nI am reporting this under RBI/2026-27/167 (DOR.MCS.REC.No.130/01-01-032/2026-27), issued 24 Jun 2026, para 76T(1)(b), which asks customers to report a fraud to both NCRP/1930 and their bank within 5 calendar days, and asks the bank to resolve the complaint within 45 days.\n\nAs my loss is not more than ₹50,000, please also consider me for compensation under the same directions (85% of the net loss, up to ₹25,000).\n\nYours faithfully,\n[your name]\nPhone: [your phone number]\nAccount: [last 4 digits only]",
     "deadlines": [
       [
         "Report to HDFC and NCRP",
@@ -272,7 +272,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "0.8 ms",
+      "measured": "1.4 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },

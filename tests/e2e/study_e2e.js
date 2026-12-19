@@ -22,9 +22,9 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(await p.isVisible('#layer [data-act="study-agree"]'), "a scripted click cannot give consent");
   await p.click('#layer [data-act="study-agree"]');
   ok(/Timed test/.test(await p.textContent("#banner")), "banner says it is a timed test");
-  await p.waitForSelector("#chat-input"); await p.fill("#chat-input", "I paid through a fake refund link"); await p.keyboard.press("Enter");
+  await p.waitForSelector("#chat-input"); await p.fill("#chat-input", "I paid 25,000 rupees through a fake refund link today at 9 am"); await p.keyboard.press("Enter");
   await p.waitForSelector('[data-act="intake-review"]:not([disabled])'); await p.click('[data-act="intake-review"]'); // step 1: conversation, then review
-  await p.click('label[for="called"]'); await p.click("#primary");
+  await p.waitForSelector("#primary:not([disabled])"); await p.click("#primary");
   await p.click('.chip[data-value="Fake KYC call"]'); await p.click('.chip[data-value="today"]'); await p.click('.chip[data-value="no"]'); await p.click("#primary");
   await p.fill("#sms", "Rs.500 debited from A/c XX1111 on 05-01-27 10:00 UPI Ref 123456789012 -SBI");
   ok(await p.isDisabled("#primary") && /test card/.test(await p.textContent("#gate-msg")), "own SMS is refused in the test");
@@ -37,7 +37,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   }
   await p.click("#primary"); await p.waitForSelector("#ack");
   await p.click('[data-act="help"]'); await p.click('#layer [data-act="close"]');
-  await p.fill("#ack", "31201260012345"); await p.click("#primary");
+  await p.click("#primary"); // the acknowledgement number is optional
   await p.waitForSelector('[data-act="view-ncrp"]', { timeout: 60000 });
   await p.click('[data-act="view-ncrp"]'); await p.click('#layer [data-act="close"]');
   await p.click('[data-act="view-letter"]'); await p.click('#layer [data-act="close"]');

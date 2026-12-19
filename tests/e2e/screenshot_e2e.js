@@ -14,10 +14,11 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   const p = await b.newPage({ viewport: { width: 420, height: 900 } });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(BASE + "/"); await p.waitForSelector("#chat-input");
-  await p.waitForSelector("#chat-input"); await p.fill("#chat-input", "I paid through a fake refund link"); await p.keyboard.press("Enter");
+  await p.goto(BASE + "/"); await p.waitForSelector('[data-act="start"]'); await p.click('[data-act="start"]'); // the landing page
+  await p.waitForSelector("#chat-input");
+  await p.waitForSelector("#chat-input"); await p.fill("#chat-input", "I paid 25,000 rupees through a fake refund link today at 9 am"); await p.keyboard.press("Enter");
   await p.waitForSelector('[data-act="intake-review"]:not([disabled])'); await p.click('[data-act="intake-review"]'); // step 1: conversation, then review
-  await p.click('label[for="called"]'); await p.click("#primary");
+  await p.waitForSelector("#primary:not([disabled])"); await p.click("#primary");
   await p.click("text=UPI / payment link"); await p.click("text=Today"); await p.click('.chip[data-value="no"]'); await p.click("#primary");
   await p.waitForSelector("#file", { state: "attached" });
   await p.setInputFiles("#file", path.join(__dirname, "..", "..", "scenarios", "screenshots", "receipt_upi_app.png"));

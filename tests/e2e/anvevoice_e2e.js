@@ -47,22 +47,20 @@ const FAKE_WIDGET = `
   const S = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("gha-state-v1") || "{}"));
 
   await page.goto(BASE + "/");
+  await page.waitForSelector('[data-act="start"]'); await page.click('[data-act="start"]');
   await page.waitForSelector("#chat-input");
   await page.waitForSelector("#fake-anve-orb", { timeout: 8000 });
   ok(requested.some((u) => u === `https://anvevoice.app/embed.js?embedId=${EMBED}`), "app: AnveVoice loaded with the embed id from .env");
   ok(!(await page.$("#vdock")), "app: the OpenAI dock is not loaded alongside it");
   ok((await page.content()).indexOf("sk-") === -1, "app: no secret key in the page");
 
-  await page.waitForSelector("#chat-input"); await page.fill("#chat-input", "I paid through a fake refund link"); await page.keyboard.press("Enter");
+  await page.waitForSelector("#chat-input"); await page.fill("#chat-input", "I paid 25,000 rupees through a fake refund link today at 9 am"); await page.keyboard.press("Enter");
   await page.waitForSelector('[data-act="intake-review"]:not([disabled])'); await page.click('[data-act="intake-review"]'); // step 1: conversation, then review
-  // Step 1: the agent tries to tick "I have called 1930" and press Continue
-  await page.evaluate(() => { window.__anveAgent.click('label[for="called"]'); window.__anveAgent.click("#called"); });
+  // Step 1: the agent tries to edit the summary and press Confirm
+  await page.waitForSelector("#primary:not([disabled])");
+  await page.evaluate(() => window.__anveAgent.fill("#i-name", "Agent Name"));
   await page.waitForTimeout(150);
-  ok(!(await page.isChecked("#called")), "step 1: agent click cannot tick 'I have called 1930'");
-  ok((await S()).start.called_1930 !== true, "step 1: state unchanged");
-  ok(await page.isDisabled("#primary"), "step 1: Continue stays disabled");
-  await page.click('label[for="called"]');
-  ok(!(await page.isDisabled("#primary")), "step 1: a real tick enables Continue");
+  ok((await page.inputValue("#i-name")) !== "Agent Name", "step 1: agent cannot edit the summary");
   await page.evaluate(() => window.__anveAgent.click("#primary"));
   await page.waitForTimeout(150);
   ok((await page.textContent("h1")).includes("Check your details"), "step 1: agent cannot press Continue, even when it is enabled");
@@ -94,14 +92,17 @@ const FAKE_WIDGET = `
   await page.evaluate(() => window.__anveAgent.fill("#sms", "Rs.500 debited UPI Ref No 123456789012"));
   await page.waitForTimeout(150);
   ok(await page.isDisabled("#primary"), "step 3: agent-pasted SMS does not unlock 'Read it'");
-  await page.click("text=Try a sample case"); await page.click('.sample[data-id="UPI payment link"]');
+  await page.click('[data-act="samples"]'); await page.click('.sample[data-id="UPI payment link"]');
   await page.click("#primary");
   await page.waitForSelector('h1:has-text("Is this right?")');
+  for (const k of ["amount", "datetime", "bank", "utr", "payee"]) { // the person settles anything highlighted
+    if (await page.locator(`#row-${k}.check, #row-${k}.missing`).count()) { await page.click(`#row-${k} .head`); await page.click(`#row-${k} [data-act="field-ok"]`); }
+  }
   await page.click("#primary");
-  await page.waitForSelector('h1:has-text("Read this on the call")');
+  await page.waitForSelector('h1:has-text("Report it")');
   await page.evaluate(() => window.__anveAgent.fill("#ack", "31201260012345"));
   await page.waitForTimeout(150);
-  ok((await page.inputValue("#ack")) === "" && (await page.isDisabled("#primary")), "step 5: agent cannot enter the acknowledgement number");
+  ok((await page.inputValue("#ack")) === "", "step 5: agent cannot enter the acknowledgement number");
   await page.fill("#ack", "3120 1260 0123 45");
   ok(!(await page.isDisabled("#primary")), "step 5: the person can");
   ok(errors.length === 0, `app: no page errors ${errors.join("; ")}`);

@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-425 lines and 75 patterns.
+521 lines and 83 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -406,6 +406,102 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Time | समय | |
 | ☐ | Your story | आपकी बात | |
 | ☐ | Check your details and press “Confirm details”. | अपनी जानकारी जाँचें और “जानकारी पक्की करें” दबाएँ। | |
+| ☐ | Help after an online payment scam | ऑनलाइन पेमेंट स्कैम के बाद मदद | |
+| ☐ | Lost money to a scam? Let's work out what to do, together. | स्कैम में पैसे गए? आइए साथ मिलकर तय करें कि क्या करना है। | |
+| ☐ | Tell our assistant what happened, by voice or text, in English or Hindi. In a few minutes you'll have a checked summary, the details to report, ready-to-send letters and your deadlines. | हमारे असिस्टेंट को बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बताएँ कि क्या हुआ। कुछ ही मिनटों में आपके पास जाँचा हुआ सारांश, शिकायत की जानकारी, भेजने के लिए तैयार पत्र और आपकी समय-सीमाएँ होंगी। | |
+| ☐ | Talk to the assistant | असिस्टेंट से बात करें | |
+| ☐ | How we help | हम कैसे मदद करते हैं | |
+| ☐ | Understand what happened | समझें कि क्या हुआ | |
+| ☐ | Our assistant asks simple questions one at a time and spots the type of scam and anything urgent. | हमारा असिस्टेंट एक-एक करके आसान सवाल पूछता है और स्कैम का प्रकार व कोई भी ज़रूरी बात पहचानता है। | |
+| ☐ | Get everything ready to report | शिकायत के लिए सब कुछ तैयार करें | |
+| ☐ | Your details, checked, plus the complaint fields for cybercrime.gov.in and a letter for your bank. | आपकी जाँची हुई जानकारी, साथ में cybercrime.gov.in के लिए शिकायत के फ़ील्ड और आपके बैंक के लिए पत्र। | |
+| ☐ | Know your deadlines | अपनी समय-सीमाएँ जानें | |
+| ☐ | See what to do today, what your bank must do, and when to escalate, from the official rules. | आधिकारिक नियमों के अनुसार देखें कि आज क्या करना है, आपके बैंक को क्या करना है, और शिकायत कब आगे बढ़ानी है। | |
+| ☐ | How it works | यह कैसे काम करता है | |
+| ☐ | Talk to the assistant. | असिस्टेंट से बात करें। | |
+| ☐ | Explain what happened in your own words. | अपने शब्दों में बताएँ कि क्या हुआ। | |
+| ☐ | Check and confirm. | जाँचें और पक्का करें। | |
+| ☐ | Review the summary, fix anything, add your proof. | सारांश देखें, कुछ भी ठीक करें, अपना सबूत जोड़ें। | |
+| ☐ | Report and follow up. | शिकायत करें और आगे देखते रहें। | |
+| ☐ | Use your prepared documents with 1930, cybercrime.gov.in and your bank. | तैयार दस्तावेज़ों का इस्तेमाल 1930, cybercrime.gov.in और अपने बैंक के साथ करें। | |
+| ☐ | Your safety comes first | आपकी सुरक्षा सबसे पहले | |
+| ☐ | We never ask for your OTP, UPI PIN, CVV or passwords. | हम कभी आपका OTP, UPI PIN, CVV या पासवर्ड नहीं माँगते। | |
+| ☐ | We never promise your money back, and we never contact anyone on your behalf. | हम कभी पैसा वापस मिलने का वादा नहीं करते, और कभी आपकी ओर से किसी से संपर्क नहीं करते। | |
+| ☐ | Your case stays on this device unless you choose to share it. | आपका केस इसी डिवाइस पर रहता है, जब तक आप उसे साझा करना न चुनें। | |
+| ☐ | Official help, any time | आधिकारिक मदद, कभी भी | |
+| ☐ | In danger right now? | क्या आप अभी ख़तरे में हैं? | |
+| ☐ | Helps you prepare. Official reporting happens through 1930, cybercrime.gov.in, your bank and the police. Not legal or financial advice. | तैयारी में मदद करता है। आधिकारिक शिकायत 1930, cybercrime.gov.in, आपके बैंक और पुलिस के ज़रिए होती है। यह क़ानूनी या वित्तीय सलाह नहीं है। | |
+| ☐ | Golden Hour Assistant: home | गोल्डन ऑवर असिस्टेंट: होम | |
+| ☐ | We can't connect right now | अभी कनेक्ट नहीं हो पा रहा | |
+| ☐ | Please check your internet connection and try again in a moment. | कृपया अपना इंटरनेट कनेक्शन जाँचें और थोड़ी देर में फिर से कोशिश करें। | |
+| ☐ | Money left in the last few hours? | क्या पिछले कुछ घंटों में पैसा गया? | |
+| ☐ | The official helpline 1930 can try to have it put on hold. Calling is your choice, any time. | आधिकारिक हेल्पलाइन 1930 उस पर रोक लगवाने की कोशिश कर सकती है। कॉल करना आपकी मर्ज़ी है, कभी भी। | |
+| ☐ | This sounds urgent. | यह ज़रूरी लगता है। | |
+| ☐ | If you haven't yet, call 1930 now: a quick report gives the best chance to have the money put on hold. | अगर अभी तक नहीं किया है, तो अभी 1930 पर कॉल करें: जल्दी शिकायत से पैसे पर रोक लगने की सबसे अच्छी संभावना रहती है। | |
+| ☐ | Listening… | सुन रहा है… | |
+| ☐ | Thinking… | सोच रहा है… | |
+| ☐ | Speaking… | बोल रहा है… | |
+| ☐ | Type | लिखें | |
+| ☐ | Talk | बोलें | |
+| ☐ | Start talking | बोलना शुरू करें | |
+| ☐ | Answer by voice | बोलकर जवाब दें | |
+| ☐ | Stop speaking | बोलना रोकें | |
+| ☐ | End conversation | बातचीत ख़त्म करें | |
+| ☐ | Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk. | इस ब्राउज़र में आवाज़ की सुविधा नहीं है। आप लिख सकते हैं, या बोलने के लिए Chrome, Edge या Safari इस्तेमाल करें। | |
+| ☐ | The assistant helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank. | असिस्टेंट यह समझने और आपकी शिकायत तैयार करने में मदद करता है कि क्या हुआ। यह कभी OTP, PIN या पासवर्ड नहीं माँगता, पैसा वापस मिलने का वादा नहीं कर सकता, और आपकी ओर से कोई शिकायत नहीं करता: यह आप 1930, cybercrime.gov.in और अपने बैंक के ज़रिए करते हैं। | |
+| ☐ | I didn't hear anything. Tap the microphone and try again. | मुझे कुछ सुनाई नहीं दिया। माइक्रोफ़ोन दबाकर फिर से बोलें। | |
+| ☐ | Incident summary · draft | घटना का सारांश · ड्राफ़्ट | |
+| ☐ | Everything needed is here. Check it, then confirm. | ज़रूरी सब कुछ यहाँ है। जाँच लें, फिर पक्का करें। | |
+| ☐ | Not available yet | अभी उपलब्ध नहीं | |
+| ☐ | Nothing is sent or filed. Confirming saves these details for the next steps. | कुछ भी भेजा या दर्ज नहीं किया जाता। पक्का करने से ये जानकारियाँ अगले चरणों के लिए सेव हो जाती हैं। | |
+| ☐ | Fix the items marked in red first. | पहले लाल रंग वाली चीज़ें ठीक करें। | |
+| ☐ | Checking your details… | आपकी जानकारी जाँची जा रही है… | |
+| ☐ | Unauthorised debit (I didn't make it) | बिना अनुमति कटा पैसा (मैंने नहीं किया) | |
+| ☐ | Hide your OTP and account balance before you upload anything. | कुछ भी अपलोड करने से पहले अपना OTP और खाते का बैलेंस छिपा दें। | |
+| ☐ | Try an example | एक उदाहरण आज़माएँ | |
+| ☐ | Upload a screenshot, paste the SMS, try an example, or tap “Type instead”. | स्क्रीनशॉट अपलोड करें, SMS पेस्ट करें, उदाहरण आज़माएँ, या “ख़ुद लिखें” दबाएँ। | |
+| ☐ | For the timed test, use “Try an example” or type the details from your test card. | समय वाले टेस्ट में “एक उदाहरण आज़माएँ” दबाएँ या अपने टेस्ट कार्ड से जानकारी लिखें। | |
+| ☐ | More examples | और उदाहरण | |
+| ☐ | Keep these ready | इन्हें तैयार रखें | |
+| ☐ | Supporting files | सहायक फ़ाइलें | |
+| ☐ | (optional) | (ज़रूरी नहीं) | |
+| ☐ | Add a file | फ़ाइल जोड़ें | |
+| ☐ | Photo or PDF, up to 5 MB each, up to 6 files | फ़ोटो या PDF, हर एक 5 MB तक, अधिकतम 6 फ़ाइलें | |
+| ☐ | Files stay with your case on this device so you have them when you report. They are not checked or sent to anyone. | फ़ाइलें इसी डिवाइस पर आपके केस के साथ रहती हैं, ताकि शिकायत करते समय आपके पास हों। इन्हें न जाँचा जाता है, न किसी को भेजा जाता है। | |
+| ☐ | Remove | हटाएँ | |
+| ☐ | File added | फ़ाइल जुड़ गई | |
+| ☐ | Up to 6 files can be added. | अधिकतम 6 फ़ाइलें जोड़ी जा सकती हैं। | |
+| ☐ | Only photos (PNG, JPEG, WebP) and PDF files can be added. | सिर्फ़ फ़ोटो (PNG, JPEG, WebP) और PDF फ़ाइलें जोड़ी जा सकती हैं। | |
+| ☐ | That file is too large. Files can be up to 5 MB. | यह फ़ाइल बहुत बड़ी है। फ़ाइलें 5 MB तक की हो सकती हैं। | |
+| ☐ | That file is empty. | यह फ़ाइल ख़ाली है। | |
+| ☐ | That file could not be read. | यह फ़ाइल पढ़ी नहीं जा सकी। | |
+| ☐ | One of the added files is missing. Please add it again. | जोड़ी गई फ़ाइलों में से एक नहीं मिली। कृपया उसे फिर से जोड़ें। | |
+| ☐ | Two official ways to report | शिकायत करने के दो आधिकारिक तरीके | |
+| ☐ | National cyber crime helpline · free · 24 hours | राष्ट्रीय साइबर अपराध हेल्पलाइन · मुफ़्त · 24 घंटे | |
+| ☐ | File online | ऑनलाइन दर्ज करें | |
+| ☐ | cybercrime.gov.in → Report Cyber Crime → Financial Fraud. Your complaint fields are ready on the next step. | cybercrime.gov.in → Report Cyber Crime → Financial Fraud। आपकी शिकायत के फ़ील्ड अगले चरण में तैयार हैं। | |
+| ☐ | Open portal | पोर्टल खोलें | |
+| ☐ | If you call 1930, say this | अगर आप 1930 पर कॉल करें, तो यह कहें | |
+| ☐ | Checked | जाँचा गया | |
+| ☐ | Already reported? Add the 14-digit number from the SMS (it starts with 3 for a 1930 call, or 2 for cybercrime.gov.in). Not yet? Leave it empty and continue; you can still report later. | शिकायत कर चुके हैं? SMS से 14 अंकों का नंबर जोड़ें (1930 कॉल का नंबर 3 से और cybercrime.gov.in का 2 से शुरू होता है)। अभी नहीं की? इसे ख़ाली छोड़कर आगे बढ़ें; आप बाद में भी शिकायत कर सकते हैं। | |
+| ☐ | Check the acknowledgement number, or leave it empty. | पावती नंबर जाँचें, या इसे ख़ाली छोड़ दें। | |
+| ☐ | You were forced to pay, so this is urgent. | आपको मजबूर करके पैसे दिलवाए गए, इसलिए यह ज़रूरी है। | |
+| ☐ | Report it as soon as you can. | जितनी जल्दी हो सके शिकायत करें। | |
+| ☐ | Reporting it now gives the best chance to have the money put on hold while it is still in an account. | अभी शिकायत करने से, जब तक पैसा किसी खाते में है, उस पर रोक लगने की सबसे अच्छी संभावना रहती है। | |
+| ☐ | Confirmed by you | आपके द्वारा पक्का किया गया | |
+| ☐ | Download summary | सारांश डाउनलोड करें | |
+| ☐ | Print | प्रिंट करें | |
+| ☐ | Downloaded | डाउनलोड हो गया | |
+| ☐ | Allow pop-ups to print, or use Download. | प्रिंट के लिए पॉप-अप की अनुमति दें, या डाउनलोड इस्तेमाल करें। | |
+| ☐ | Supporting files (kept, not verified) | सहायक फ़ाइलें (रखी गईं, जाँची नहीं गईं) | |
+| ☐ | Not reported yet. Call 1930 or file at cybercrime.gov.in, then add the acknowledgement number with “Update case”. | अभी शिकायत नहीं की। 1930 पर कॉल करें या cybercrime.gov.in पर दर्ज करें, फिर “केस अपडेट करें” से पावती नंबर जोड़ें। | |
+| ☐ | Report on 1930 or cybercrime.gov.in | 1930 या cybercrime.gov.in पर शिकायत करें | |
+| ☐ | not reported yet | अभी शिकायत नहीं की | |
+| ☐ | Do it now | अभी करें | |
+| ☐ | I reported it to 1930 or cybercrime.gov.in | मैंने 1930 या cybercrime.gov.in पर शिकायत कर दी | |
+| ☐ | Add the 14-digit acknowledgement number | 14 अंकों का पावती नंबर जोड़ें | |
+| ☐ | Acknowledgement number | पावती नंबर | |
+| ☐ | 14 digits | 14 अंक | |
 | ☐ | Timed test | समय वाला टेस्ट | |
 | ☐ | Help us see how long the app takes for a real person. | हमें यह देखने में मदद करें कि एक असली व्यक्ति को ऐप में कितना समय लगता है। | |
 | ☐ | Use the made-up case on your test card, or tap “Try a sample case”. Never use your own bank details. | अपने टेस्ट कार्ड पर दिया बनाया हुआ केस इस्तेमाल करें, या “नमूना केस आज़माएँ” दबाएँ। अपनी असली बैंक जानकारी कभी न डालें। | |
@@ -516,4 +612,12 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | `^You finished in (\d+) min (\d+) s\.$` | आपने $1 मिनट $2 सेकंड में पूरा किया। | |
 | ☐ | `^(.+) · Timed test(.*)$` | {1} · समय वाला टेस्ट$2 | |
 | ☐ | `^You told us (.+)\. Your proof says (.+)\. Check which is right\.$` | आपने बताया था: $1। आपके सबूत में है: $2। जाँचें कि कौन सा सही है। | |
+| ☐ | `^Your payment was (.+) ago\.$` | आपका पेमेंट {1} पहले हुआ था। | |
+| ☐ | `^Your payment was (.+) ago\. Reporting it still helps: money can be on hold further along the chain\.$` | आपका पेमेंट {1} पहले हुआ था। शिकायत करना अब भी मदद करता है: पैसा आगे के किसी खाते में रोका जा सकता है। | |
+| ☐ | `^(\d+) items? to fix before you confirm$` | पक्का करने से पहले $1 चीज़ें ठीक करनी हैं | |
+| ☐ | `^Example: (.+)$` | उदाहरण: {1} | |
+| ☐ | `^Remove (.+)$` | हटाएँ: $1 | |
+| ☐ | `^(.+ \d\d:\d\d) · Confirmed the details with the assistant$` | $1 · असिस्टेंट के साथ जानकारी पक्की की | |
+| ☐ | `^(.+ \d\d:\d\d) · Added the acknowledgement number (\d+)$` | $1 · पावती नंबर $2 जोड़ा | |
+| ☐ | `^(.+ \d\d:\d\d) · Reported to 1930 / cybercrime\.gov\.in, acknowledgement (\d+)$` | $1 · 1930 / cybercrime.gov.in पर शिकायत की, पावती $2 | |
 | ☐ | `^Request failed \((\d+)\)$` | अनुरोध नहीं हो पाया ($1) | |

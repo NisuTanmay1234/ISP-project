@@ -17,12 +17,10 @@ COERCED_CHOICES = ("yes", "no", "not_sure")
 
 
 def step1(data: dict) -> dict[str, str]:
-    errors = {}
+    """Step 1 is the conversation with the assistant: it counts once the person confirms the summary."""
     if data.get("details_confirmed") is not True:
-        errors["details_confirmed"] = "Check your details and press “Confirm details”."
-    if data.get("called_1930") is not True:
-        errors["called_1930"] = "Tick the box once you have called 1930."
-    return errors
+        return {"details_confirmed": "Check your details and press “Confirm details”."}
+    return {}
 
 
 def step2(about: dict, today: date) -> dict[str, str]:
@@ -108,8 +106,10 @@ def step4(details: dict, now: datetime) -> dict[str, str]:
 
 
 def step5(ack: str) -> dict[str, str]:
+    """The acknowledgement number is optional (reporting to 1930 is never required to use the app);
+    if the person types one, it must be a real 14-digit number."""
     if not re.sub(r"\s", "", ack or ""):
-        return {"ack": "Enter the 14-digit acknowledgement number from 1930."}
+        return {}
     ok, msg = tracker.check_ack_number(ack or "")
     return {} if ok else {"ack": msg}
 

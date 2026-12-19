@@ -27,6 +27,7 @@ SCAM_TYPES = [
     "Police / 'digital arrest'",
     "QR code / 'receive money'",
     "Screen-sharing app",
+    "Unauthorised debit (I didn't make it)",
     "Other",
 ]
 
@@ -428,7 +429,7 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
     script = "\n".join(f"{x['tag'].upper()}: {x['text']}" for x in lines["en"])
     ncrp = {
         "Category": "Online Financial Fraud",
-        "Sub-category": "UPI related frauds",
+        "Sub-category": "Internet banking related fraud" if tri.scam_type.startswith("Unauthorised") else "UPI related frauds",
         "Amount lost (₹)": amt,
         "Date and time of transaction": txn_dt.strftime("%d/%m/%Y %H:%M"),
         "Bank / wallet of victim": bank,
@@ -478,12 +479,12 @@ def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, tod
         "To",
         "The Station House Officer, Cyber Crime Police Station",
         "",
-        f"Subject: Request to restore money put on hold, 1930 acknowledgement {ack}",
+        f"Subject: Request to restore money put on hold, 1930 acknowledgement {ack or '[add your acknowledgement number]'}",
         "",
         "Dear Sir or Madam,",
         "",
         f"I reported a UPI fraud of ₹{fmt_inr(amount)} (UTR {utr or 'not yet known'}) from my {bank} account "
-        f"on the national helpline 1930 (acknowledgement {ack}).",
+        f"on the national helpline 1930 (acknowledgement {ack or '[add your acknowledgement number]'}).",
         "",
         "If any part of this money is on hold in a receiving account, I request you to order its "
         f"restoration to my account, following the {rule['source']}. {fir}",
@@ -510,7 +511,7 @@ def escalation_letter(name: str, amount: int, utr: str, bank: str, ack: str, rep
         "Dear Sir or Madam,",
         "",
         f"On {reported_on:%d %B %Y} I reported a fraudulent UPI debit of ₹{fmt_inr(amount)} from my account "
-        f"(1930 acknowledgement {ack}). I have not received a resolution.",
+        f"(1930 acknowledgement {ack or '[add your acknowledgement number]'}). I have not received a resolution.",
         "",
         f"Please resolve my complaint and tell me its status in writing. The {rule['source']} lets me complain "
         f"to the RBI Ombudsman at cms.rbi.org.in if the bank does not reply within {days} days or the reply is "

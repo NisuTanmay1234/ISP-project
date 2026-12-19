@@ -1,0 +1,81 @@
+"""Guidance and Safety agent: what this person should do now, for their kind of scam and how recent it is.
+
+Input: the classification (TriageResult, from agents/triage.py) and the payment method. Output: a Guidance
+object (agents/models.py), in English or Hindi. Fixed, reviewed sentences only: the assistant never
+improvises advice, never asks for an OTP/PIN, never promises money back and never says it reported anything.
+"""
+from __future__ import annotations
+
+import re
+
+from agents.models import Guidance, TriageResult
+
+T = {
+    "urgent": ("Act now: call 1930 as soon as you can. While the money is still in an account, a quick report "
+               "gives the best chance to have it put on hold.",
+               "अभी कदम उठाएँ: जितनी जल्दी हो सके 1930 पर कॉल करें। जब तक पैसा किसी खाते में है, जल्दी शिकायत से उस पर रोक लगने की सबसे अच्छी संभावना रहती है।"),
+    "soon": ("Report it today: call 1930 or file at cybercrime.gov.in. Money can still be on hold further along the chain.",
+             "आज ही शिकायत करें: 1930 पर कॉल करें या cybercrime.gov.in पर दर्ज करें। पैसा आगे के किसी खाते में अभी भी रोका जा सकता है।"),
+    "later": ("Report it on cybercrime.gov.in and to your bank. Older payments can still be traced.",
+              "cybercrime.gov.in पर और अपने बैंक को शिकायत करें। पुराने पेमेंट का भी पता लगाया जा सकता है।"),
+    "bank": ("Call your bank's fraud line (on the back of your card or in the bank app) and ask them to block your "
+             "UPI, card or net banking if they could be misused.",
+             "अपने बैंक की फ़्रॉड हेल्पलाइन पर कॉल करें (नंबर कार्ड के पीछे या बैंक ऐप में होता है) और ज़रूरत हो तो UPI, कार्ड या नेट बैंकिंग ब्लॉक करवाएँ।"),
+    "evidence": ("Keep everything: screenshots, the bank SMS, call logs and chats. Don't delete them.",
+                 "सब कुछ सँभालकर रखें: स्क्रीनशॉट, बैंक का SMS, कॉल लॉग और चैट। इन्हें डिलीट न करें।"),
+    "secret": ("Never share an OTP, PIN, password or CVV. Banks, 1930 and the police never ask for them, and beware of "
+               "anyone who offers to “recover” your money for a fee.",
+               "कभी OTP, PIN, पासवर्ड या CVV न बताएँ। बैंक, 1930 और पुलिस इन्हें कभी नहीं माँगते, और फ़ीस लेकर पैसा “वापस दिलाने” वालों से सावधान रहें।"),
+    "unsafe": ("If you feel threatened or unsafe, call 112.", "अगर आपको धमकी मिल रही है या आप असुरक्षित महसूस करते हैं, तो 112 पर कॉल करें।"),
+    "scope": ("Golden Hour Assistant helps you prepare. Reporting and any action on your money happen only through "
+              "1930, cybercrime.gov.in, your bank and the police.",
+              "गोल्डन ऑवर असिस्टेंट तैयारी में मदद करता है। शिकायत और पैसे से जुड़ी कोई भी कार्रवाई सिर्फ़ 1930, cybercrime.gov.in, आपके बैंक और पुलिस के ज़रिए होती है।"),
+}
+BY_TYPE = {
+    "UPI / payment link": ("You never need to enter your PIN or scan a QR to receive money. Don't open the link again or approve any new request.",
+                           "पैसे पाने के लिए कभी PIN डालने या QR स्कैन करने की ज़रूरत नहीं होती। वह लिंक दोबारा न खोलें और कोई नया अनुरोध मंज़ूर न करें।"),
+    "Fake KYC call": ("Banks never update KYC through a call or a link. If you typed a password anywhere, change it from the bank's own app.",
+                      "बैंक कभी कॉल या लिंक से KYC अपडेट नहीं करते। अगर आपने कहीं पासवर्ड डाला है, तो बैंक के अपने ऐप से उसे बदलें।"),
+    "Investment / job": ("Stop all further payments, even if they ask for a “fee” to release your earnings. Keep the chat, the website and the app name.",
+                         "आगे कोई भी पेमेंट न करें, चाहे वे कमाई निकालने के लिए “फ़ीस” माँगें। चैट, वेबसाइट और ऐप का नाम सँभालकर रखें।"),
+    "Police / 'digital arrest'": ("Police and government agencies never arrest anyone over a video call or ask for money to close a case.",
+                                  "पुलिस और सरकारी एजेंसियाँ कभी वीडियो कॉल पर गिरफ़्तार नहीं करतीं और केस बंद करने के लिए पैसे नहीं माँगतीं।"),
+    "QR code / 'receive money'": ("Scanning a QR code only ever sends money. Don't scan any more codes from this person.",
+                                  "QR कोड स्कैन करने से हमेशा पैसा जाता है, आता नहीं। इस व्यक्ति के भेजे कोई और कोड स्कैन न करें।"),
+    "Screen-sharing app": ("Uninstall the screen-sharing app now, then change your UPI PIN and net-banking password from your bank's own app.",
+                           "स्क्रीन-शेयरिंग ऐप अभी अनइंस्टॉल करें, फिर बैंक के अपने ऐप से UPI PIN और नेट-बैंकिंग पासवर्ड बदलें।"),
+    "Unauthorised debit (I didn't make it)": ("Block your card, UPI and net banking from the bank's app or fraud line now, so nothing more can be taken.",
+                                              "बैंक के ऐप या फ़्रॉड हेल्पलाइन से अभी अपना कार्ड, UPI और नेट बैंकिंग ब्लॉक करें, ताकि और पैसा न जाए।"),
+}
+HEADLINE = {"high": ("This is urgent", "यह ज़रूरी है"), "medium": ("Report it today", "आज ही शिकायत करें"),
+            "low": ("What to do next", "आगे क्या करें")}
+
+# A reply is unsafe if it asks for a secret, promises money back or claims the app reported something.
+# Checked sentence by sentence; a sentence that warns ("never share your OTP") is fine.
+ASK_SECRET = r"\b(share|send|tell|give|enter|type|provide)\b[^.?!]{0,40}\b(otp|pin|password|cvv)\b|\b(otp|pin|password|cvv)\b[^.?!]{0,20}\b(please|now|here)\b"
+WARNS = r"\b(never|don'?t|do not|not|nobody|no one|beware)\b|कभी|न बताएँ|न दें"
+PROMISE = r"\b(will|shall|guarantee[ds]?)\b[^.?!]{0,30}\b(get|recover|refund|return)\w*\b[^.?!]{0,20}\b(money|amount)\b"
+CLAIM = r"\b(we|i) (have )?(reported|filed|frozen|blocked|contacted)\b"
+
+
+def is_safe(text: str) -> bool:
+    for sentence in re.split(r"(?<=[.?!।])\s+|\n+", text):
+        if re.search(ASK_SECRET, sentence, re.I) and not re.search(WARNS, sentence, re.I):
+            return False
+        if re.search(PROMISE, sentence, re.I) or re.search(CLAIM, sentence, re.I):
+            return False
+    return True
+
+
+def advise(tri: TriageResult | None, lang: str = "en", payment: str = "") -> Guidance:
+    hi = 1 if lang == "hi" else 0
+    urgency = tri.urgency if tri else "medium"
+    steps = [T["urgent" if urgency == "high" else "soon" if urgency == "medium" else "later"][hi], T["bank"][hi]]
+    if tri and tri.scam_type in BY_TYPE:
+        steps.append(BY_TYPE[tri.scam_type][hi])
+    if tri and tri.coerced:
+        steps.append(T["unsafe"][hi])
+    steps += [T["evidence"][hi], T["secret"][hi]]
+    g = Guidance(urgent=urgency == "high", headline=HEADLINE[urgency][hi], steps=steps, note=T["scope"][hi])
+    assert all(is_safe(s) for s in g.steps + [g.note])
+    return g
