@@ -1,0 +1,16 @@
+{
+  "case_id": "02_ramesh_refund_link",
+  "persona": "Ramesh, 34, kirana shop owner",
+  "story": "Someone said a customer had paid me twice and sent a payment link to 'return' the extra money. I clicked it and ₹25,000 was taken.",
+  "scam_type": "UPI / payment link",
+  "coerced": false,
+  "language": "en",
+  "utr": "412809375528",
+  "amount_inr": 25000,
+  "txn_datetime": "2026-12-14T14:05",
+  "bank": "State Bank of India",
+  "payee_handle": "refund.help@rrail",
+  "account_last4": "1234",
+  "app_name": "RupeeRail",
+  "flags": []
+}

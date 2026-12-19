@@ -1,0 +1,10 @@
+{
+  "amount": "25,000 rupees",
+  "when": "14 December, around 2 in the afternoon",
+  "method": "UPI payment link on RupeeRail",
+  "coerced": "No",
+  "what_happened": "A man said a customer paid me twice and sent a link to return the extra. I clicked it and 25,000 went.",
+  "utr": "412809375528",
+  "bank": "SBI",
+  "payee": "refund.help@rrail"
+}

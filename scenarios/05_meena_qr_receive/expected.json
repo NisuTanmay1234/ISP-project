@@ -1,0 +1,16 @@
+{
+  "case_id": "05_meena_qr_receive",
+  "persona": "Meena, 45, homemaker",
+  "story": "A buyer for my old sofa sent a QR code and said scanning it would let me receive ₹9,999. When I scanned and approved, the money left my account instead.",
+  "scam_type": "QR code / 'receive money'",
+  "coerced": false,
+  "language": "en",
+  "utr": "636201845514",
+  "amount_inr": 9999,
+  "txn_datetime": "2026-12-17T16:45",
+  "bank": "Axis Bank",
+  "payee_handle": "gift.cashback@pq",
+  "account_last4": "3301",
+  "app_name": "PayQuick",
+  "flags": []
+}
