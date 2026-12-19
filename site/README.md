@@ -40,7 +40,18 @@ python3 scripts/booth_data.py
 3. **Authentication → URL Configuration**: set **Site URL** to your live site address (for example `https://nisutanmay1234.github.io/ISP-project/`) and add it, plus `http://localhost:8000/booth/*`, under **Redirect URLs**.
 4. **Authentication → Providers → Email** is on by default. For a smoother booth demo you can turn off **Confirm email** so new accounts can sign in at once.
 
+5. **Sign in with Google** (free): see "Turn on Google sign-in" below. Until it is on, the Google button says so and email still works.
+
 Until the keys are set, the login page says sign-in is not set up and the sandbox stays open to everyone.
+
+## Turn on Google sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com/): create a project (free), then **APIs & Services → OAuth consent screen**: choose **External**, fill in the app name and your email, and save. While it is in "Testing", add the Google accounts that may sign in as test users, or press **Publish app**.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application**.
+   Under **Authorised redirect URIs** add exactly: `https://xmltdfmchbohweeawjea.supabase.co/auth/v1/callback`. Create it and copy the **Client ID** and **Client secret**.
+3. In Supabase: **Authentication → Sign In / Providers → Google**: switch it on, paste the Client ID and Client secret, save.
+   The client secret goes only into the Supabase dashboard, never into this repo.
+4. Check **Authentication → URL Configuration → Redirect URLs** includes `http://localhost:8000/booth/*` (and the live site address).
 
 ## Put it online (GitHub Pages)
 

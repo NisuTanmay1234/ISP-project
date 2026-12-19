@@ -478,3 +478,10 @@ html[lang="hi"] .eyebrow, html[lang="hi"] .mono, html[lang="hi"] .tag, html[lang
 html[lang="hi"] .display, html[lang="hi"] .display-sm, html[lang="hi"] h1 { line-height: 1.3; }
 .lang-toggle { margin-right: 8px; }
 .login-wrap > .lang-toggle { align-self: flex-end; margin: 0 0 8px; }
+
+/* Sign in with Google */
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 500; }
+.btn-google:hover { background: #f4f6f8; }
+.btn-google:disabled { opacity: .6; cursor: not-allowed; }
+.or-line { display: flex; align-items: center; gap: 12px; margin: 18px 0 4px; color: var(--muted, #8a8578); font-size: 13px; }
+.or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line, #2a2a2e); }

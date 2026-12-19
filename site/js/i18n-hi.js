@@ -306,7 +306,12 @@ window.GHA_HI = {
 "Enter your email first.": "पहले अपना ईमेल डालें।",
 "Sign-in link sent. Open it on this device.": "साइन इन लिंक भेज दिया गया। इसे इसी डिवाइस पर खोलें।",
 "Signing in…": "साइन इन हो रहा है…",
-"Something went wrong. Try again.": "कुछ गड़बड़ हुई। फिर से कोशिश करें।"
+"Something went wrong. Try again.": "कुछ गड़बड़ हुई। फिर से कोशिश करें।",
+"Continue with Google": "Google से आगे बढ़ें",
+"Sign up with Google": "Google से साइन अप करें",
+"or use email": "या ईमेल से",
+"Opening Google…": "Google खुल रहा है…",
+"Google sign-in is not switched on yet. Use email for now.": "Google से साइन इन अभी चालू नहीं है। अभी ईमेल इस्तेमाल करें।"
 },
 "patterns": [
 [
