@@ -47,6 +47,7 @@ ISP-project/
 - Rules come from `rules/rulebook.json`, never from memory.
 - The app never files, calls, freezes money, asks for OTP/PIN/fees, or promises recovery.
 - No step can be skipped: every gate in `agents/validation.py` is enforced by the server, not only the UI.
+- Step 1 is an intake conversation (`agents/intake.py`, `/api/intake`): it may only note what the person said (never invent), never keeps an OTP/PIN, and its details count only after the person checks them on the review screen and presses “Confirm details” (the server requires `start.details_confirmed`).
 - The voice assistant guides only: it may read, explain, go back, highlight or open Help, never fill, tick or continue. `app.js` ignores clicks and input that are not `isTrusted`, so no widget or script can pass a gate. Keys stay in `.env`; only the public AnveVoice embed id reaches the page.
 
 ## Working here

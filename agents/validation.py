@@ -17,7 +17,12 @@ COERCED_CHOICES = ("yes", "no", "not_sure")
 
 
 def step1(data: dict) -> dict[str, str]:
-    return {} if data.get("called_1930") is True else {"called_1930": "Tick the box once you have called 1930."}
+    errors = {}
+    if data.get("details_confirmed") is not True:
+        errors["details_confirmed"] = "Check your details and press “Confirm details”."
+    if data.get("called_1930") is not True:
+        errors["called_1930"] = "Tick the box once you have called 1930."
+    return errors
 
 
 def step2(about: dict, today: date) -> dict[str, str]:

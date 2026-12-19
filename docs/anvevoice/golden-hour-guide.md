@@ -9,7 +9,7 @@ Golden Hour Assistant walks people in India who have just lost money to a UPI sc
 When money is sent to a scammer over UPI, the fastest way to stop it is to report it to the national cyber-fraud helpline 1930 and to the bank. If the report comes quickly, banks can put a hold on the money in the receiving account before it moves on. This window is often called the golden hour. A 1930 call does not reverse a payment and does not register an FIR; it asks banks to hold money that is still in an account.
 
 ## The seven steps (the person must do each one; none can be skipped)
-1. Call 1930 now. The person calls the free 24-hour helpline 1930, then ticks "I have called 1930". Nothing else opens before this.
+1. Tell us what happened. A short chat (typed or spoken, English or Hindi) asks one question at a time: what happened, name, kind of scam, amount, when, how they paid, bank or app, UTR, and whether they were forced to pay. A review screen then shows everything; missing items are red and unsure ones yellow. The person fixes anything wrong, calls 1930 (the "Call 1930" bar is always on screen), ticks "I have called 1930" and presses "Confirm details". Nothing else opens before this, and nothing is filed or sent.
 2. What happened. Three taps: the kind of scam, when the money left, and whether they were threatened or forced to pay. Name, phone and a short story are optional.
 3. Add proof. Upload a payment screenshot, paste the bank SMS (English or Hindi), try a made-up sample, or tap "Type instead".
 4. Is this right? Check the amount, date and time, bank, UTR (the 12-digit payment reference number) and where the money went. Yellow rows mean "please check", red rows mean missing. Each highlighted row must be confirmed or fixed before Continue unlocks. The UTR is in the bank SMS or the UPI app's payment details.
@@ -60,8 +60,9 @@ Tested on 25 synthetic bank SMS from 15+ banks the reader was never tuned on, pl
 - Fields read: held-out messages: 75 / 75 (target ≥ 90% of fields). Was 50 / 75 before the reader was improved. Same bank styles as the practice set, so still optimistic.
 - Planted errors caught: 6 / 6 (target all). Wrong amount, wrong UTR, OTP, PIN, fee and recovery promise
 - Scam-text attacks handled: 4 / 4 (target all). Orders inside the SMS are flagged and never reach a draft
-- Server time per case: 0.6 ms (target < 2 s). Median, read + draft + check, on a laptop. No AI calls in this build
-- AI cost per case: ₹0 (target < ₹10). This build uses code stand-ins. The Claude version is not built or measured yet
+- Server time per case: 0.7 ms (target < 2 s). Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on
+- AI cost per case: ₹0 (target < ₹10). Free models on the laptop: tesseract.js for screenshots, Qwen3 for drafting and checking
+- Ready to call 1930: real people: not yet (target < 3 min). The booth timed test (?study=1) is ready; results appear here after the booth
 Honest limits: the accuracy is flattering because the sample texts and the reader were written together; the AI agents are code stand-ins for now; screenshots are not read automatically yet; Hindi is partial; tested only on synthetic cases, never with real victims.
 
 ## Safety rules for the assistant

@@ -86,7 +86,7 @@ The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/w
 
 | Step | Screen | You can't continue until… |
 |---|---|---|
-| 1 | Call 1930 now | you tick “I have called 1930” |
+| 1 | Tell us what happened: a chat (typed or spoken, English or Hindi), then a review screen | you check the details, tick “I have called 1930” and press “Confirm details” |
 | 2 | What happened? | you pick the scam type, when the money left and whether you were forced to pay |
 | 3 | Add your proof | you upload a screenshot, paste the bank SMS, try a sample, or tap “Type instead” |
 | 4 | Is this right? | every yellow or red field is confirmed or fixed and passes the checks (12-digit UTR, date not after today) |

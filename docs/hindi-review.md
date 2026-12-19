@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-386 lines and 74 patterns.
+425 lines and 75 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -366,6 +366,46 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Start a new case (keep this one saved) | नया केस शुरू करें (यह केस सेव रहेगा) | |
 | ☐ | Delete this case? | यह केस मिटाएँ? | |
 | ☐ | Your details, documents and deadlines will be deleted from the app's saved cases. This cannot be undone. | आपकी जानकारी, दस्तावेज़ और समय-सीमाएँ ऐप के सेव किए हुए केसों से मिट जाएँगी। इसे वापस नहीं लाया जा सकता। | |
+| ☐ | Lost money just now? Call 1930 first. | अभी-अभी पैसे गए? पहले 1930 पर कॉल करें। | |
+| ☐ | Every minute counts. | हर मिनट क़ीमती है। | |
+| ☐ | This assistant only helps you get your details ready. It can't call 1930, stop money or file a complaint for you, and it can't promise your money back. Never share an OTP, PIN or password. | यह असिस्टेंट सिर्फ़ आपकी जानकारी तैयार करने में मदद करता है। यह आपकी ओर से 1930 पर कॉल, पैसा रोकना या शिकायत दर्ज नहीं कर सकता, और पैसा वापस मिलने का वादा नहीं कर सकता। कभी OTP, PIN या पासवर्ड न बताएँ। | |
+| ☐ | Review my details | मेरी जानकारी देखें | |
+| ☐ | Type your answer… | अपना जवाब लिखें… | |
+| ☐ | Your answer | आपका जवाब | |
+| ☐ | Talk instead of typing | लिखने के बजाय बोलें | |
+| ☐ | Stop listening | सुनना बंद करें | |
+| ☐ | Send | भेजें | |
+| ☐ | Thinking | सोच रहा है | |
+| ☐ | Voice isn't available in this browser. Type instead, or use Chrome, Edge or Safari. | इस ब्राउज़र में आवाज़ की सुविधा नहीं है। लिखकर बताएँ, या Chrome, Edge या Safari इस्तेमाल करें। | |
+| ☐ | Allow the microphone to talk, or type instead. | बोलने के लिए माइक्रोफ़ोन की अनुमति दें, या लिखकर बताएँ। | |
+| ☐ | I couldn't hear that. Try again, or type. | मैं सुन नहीं पाया। फिर से बोलें, या लिखें। | |
+| ☐ | Finish the conversation, or tap “Review my details”. | बातचीत पूरी करें, या “मेरी जानकारी देखें” दबाएँ। | |
+| ☐ | About you | आपके बारे में | |
+| ☐ | Not provided | नहीं दिया गया | |
+| ☐ | Needs confirmation | पक्का करना है | |
+| ☐ | Mobile number (optional) | मोबाइल नंबर (ज़रूरी नहीं) | |
+| ☐ | Type of scam | स्कैम का प्रकार | |
+| ☐ | Threatened or forced to pay? | धमकाकर या मजबूर करके पैसे दिलवाए गए? | |
+| ☐ | In your words | आपके शब्दों में | |
+| ☐ | The payment | पेमेंट | |
+| ☐ | Date and time | तारीख़ और समय | |
+| ☐ | Payment method | पेमेंट का तरीका | |
+| ☐ | Net banking / IMPS / NEFT | नेट बैंकिंग / IMPS / NEFT | |
+| ☐ | Debit or credit card | डेबिट या क्रेडिट कार्ड | |
+| ☐ | Wallet | वॉलेट | |
+| ☐ | Payment app (optional) | पेमेंट ऐप (ज़रूरी नहीं) | |
+| ☐ | UTR / transaction ID | UTR / लेन-देन ID | |
+| ☐ | Paid to (UPI ID or account, optional) | किसे भेजा (UPI ID या खाता, ज़रूरी नहीं) | |
+| ☐ | You said you don't have it yet | आपने बताया कि अभी आपके पास नहीं है | |
+| ☐ | You gave the date but not the time. Add it if you can. | आपने तारीख़ बताई, समय नहीं। हो सके तो समय जोड़ें। | |
+| ☐ | You gave the date but not the time. Please set the time. | आपने तारीख़ बताई, समय नहीं। कृपया समय भरें। | |
+| ☐ | Tick this once you have made the call (or are on it now). We never call for you. | कॉल कर लेने के बाद (या कॉल चलते समय) इस पर टिक करें। हम आपकी ओर से कभी कॉल नहीं करते। | |
+| ☐ | Nothing is sent or filed. Confirming only fills in the next steps for you. | कुछ भी भेजा या दर्ज नहीं किया जाता। पक्का करने से सिर्फ़ अगले चरण आपके लिए भर जाते हैं। | |
+| ☐ | Go back and edit | वापस जाकर बदलें | |
+| ☐ | Date | तारीख़ | |
+| ☐ | Time | समय | |
+| ☐ | Your story | आपकी बात | |
+| ☐ | Check your details and press “Confirm details”. | अपनी जानकारी जाँचें और “जानकारी पक्की करें” दबाएँ। | |
 | ☐ | Timed test | समय वाला टेस्ट | |
 | ☐ | Help us see how long the app takes for a real person. | हमें यह देखने में मदद करें कि एक असली व्यक्ति को ऐप में कितना समय लगता है। | |
 | ☐ | Use the made-up case on your test card, or tap “Try a sample case”. Never use your own bank details. | अपने टेस्ट कार्ड पर दिया बनाया हुआ केस इस्तेमाल करें, या “नमूना केस आज़माएँ” दबाएँ। अपनी असली बैंक जानकारी कभी न डालें। | |
@@ -380,7 +420,6 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | How easy was this? | यह कितना आसान था? | |
 | ☐ | 1 = very hard, 7 = very easy | 1 = बहुत मुश्किल, 7 = बहुत आसान | |
 | ☐ | Skip | छोड़ें | |
-| ☐ | Send | भेजें | |
 | ☐ | Saved. Thank you! | सेव हो गया। धन्यवाद! | |
 | ☐ | For the timed test, use “Try a sample case” or type the details from your test card. | समय वाले टेस्ट में “नमूना केस आज़माएँ” दबाएँ या अपने टेस्ट कार्ड से जानकारी लिखें। | |
 | ☐ | Bad request. | अनुरोध सही नहीं था। | |
@@ -476,4 +515,5 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | `^(.+) ✓$` | {1} ✓ | |
 | ☐ | `^You finished in (\d+) min (\d+) s\.$` | आपने $1 मिनट $2 सेकंड में पूरा किया। | |
 | ☐ | `^(.+) · Timed test(.*)$` | {1} · समय वाला टेस्ट$2 | |
+| ☐ | `^You told us (.+)\. Your proof says (.+)\. Check which is right\.$` | आपने बताया था: $1। आपके सबूत में है: $2। जाँचें कि कौन सा सही है। | |
 | ☐ | `^Request failed \((\d+)\)$` | अनुरोध नहीं हो पाया ($1) | |

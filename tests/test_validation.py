@@ -13,7 +13,8 @@ DETAILS = {"amount": "25,000", "datetime": "2027-01-05T14:05", "bank": "State Ba
 def test_step1_needs_the_1930_tick():
     assert validation.step1({})
     assert validation.step1({"called_1930": "yes"})  # only a real tick counts
-    assert validation.step1({"called_1930": True}) == {}
+    assert validation.step1({"called_1930": True})  # the details must be confirmed too
+    assert validation.step1({"called_1930": True, "details_confirmed": True}) == {}
 
 
 def test_step2_required_answers():

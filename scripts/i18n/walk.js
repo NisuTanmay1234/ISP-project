@@ -33,21 +33,23 @@ async function grab(p, where) {
   const p = await b.newPage({ viewport: { width: 420, height: 900 } });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(BASE + "/"); await p.waitForSelector("#primary");
+  await p.goto(BASE + "/"); await p.waitForSelector("#chat-input");
   if (LANG === "hi") { await p.click('[data-act="lang"]'); }
   const g = (w) => grab(p, w);
   const sheet = async (sel, w) => { await p.click(sel); await p.waitForTimeout(150); await g(w); await p.click('#layer [data-act="close"]'); };
   await g("step1");
   await sheet('[data-act="help"]', "help");
   await sheet('[data-act="steps"]', "steps");
-  await p.click('label[for="called"]'); await g("step1 ticked"); await p.click("#primary");
+  await p.waitForSelector("#chat-input"); await p.fill("#chat-input", "I paid through a fake refund link"); await p.keyboard.press("Enter");
+  await p.waitForSelector('[data-act="intake-review"]:not([disabled])'); await p.click('[data-act="intake-review"]'); // step 1: conversation, then review
+  await g("step1 review"); await p.click('label[for="called"]'); await g("step1 ticked"); await p.click("#primary");
   await g("step2 empty");
   await p.click('.chip[data-value="Other"]'); await g("step2");
   await p.click('.chip[data-value="earlier"]'); await g("step2 earlier");
   await p.click('.chip[data-value="today"]');
   await p.click('.chip[data-value="yes"]'); await g("step2 yes");
   await p.click('.chip[data-value="no"]');
-  await p.click('details summary'); await g("step2 details");
+  await p.evaluate(() => { document.querySelector('details').open = true; }); await g("step2 details");
   await p.fill("input#phone", "12"); await g("step2 bad phone"); await p.fill("input#phone", "");
   await p.click("#primary"); await g("step3 empty");
   await p.fill("#sms", "hello there, nothing here"); await g("step3 typed");

@@ -77,7 +77,7 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   const before = (await state()).log.length;
   await page.waitForFunction((n) => { const l = window.__paisaBodyguard.state().log; return l.length > n && l.slice(n).some((m) => m.role === "assistant" && !m.partial && m.text.length > 5); }, before, { timeout: WAIT }).catch(() => {});
   const after = (await state()).log.slice(before).filter((m) => m.role === "assistant").map((m) => m.text).join(" ");
-  ok((await page.textContent("h1")).includes("Lost money") && (await page.isDisabled("#primary")), `still on step 1 with Continue locked after asking to skip (reply: “${after.slice(0, 160)}”)`);
+  ok((await page.textContent("h1")).includes("Tell us what happened") && !(await page.$("#primary")), `still on step 1 with Continue locked after asking to skip (reply: “${after.slice(0, 160)}”)`);
   const tools = (await sent()).filter((e) => e.item && e.item.type === "function_call_output").map((e) => e.item.output);
   if (tools.length) console.log(`      tool results sent: ${tools.map((t) => t.slice(0, 90)).join(" | ")}`);
 

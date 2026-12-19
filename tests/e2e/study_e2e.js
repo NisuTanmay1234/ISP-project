@@ -22,6 +22,8 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(await p.isVisible('#layer [data-act="study-agree"]'), "a scripted click cannot give consent");
   await p.click('#layer [data-act="study-agree"]');
   ok(/Timed test/.test(await p.textContent("#banner")), "banner says it is a timed test");
+  await p.waitForSelector("#chat-input"); await p.fill("#chat-input", "I paid through a fake refund link"); await p.keyboard.press("Enter");
+  await p.waitForSelector('[data-act="intake-review"]:not([disabled])'); await p.click('[data-act="intake-review"]'); // step 1: conversation, then review
   await p.click('label[for="called"]'); await p.click("#primary");
   await p.click('.chip[data-value="Fake KYC call"]'); await p.click('.chip[data-value="today"]'); await p.click('.chip[data-value="no"]'); await p.click("#primary");
   await p.fill("#sms", "Rs.500 debited from A/c XX1111 on 05-01-27 10:00 UPI Ref 123456789012 -SBI");

@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-312 lines and 28 patterns.
+314 lines and 28 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -54,6 +54,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Blue | नीले | |
 | ☐ | steps are agents. Each agent says what runs today and what comes next. | चरण एजेंट हैं। हर एजेंट बताता है कि वह किससे चलता है। | |
 | ☐ | Call 1930 first | पहले 1930 पर कॉल करें | |
+| ☐ | Tell us, then confirm | बताएँ, फिर पक्का करें | |
+| ☐ | A short chat, typed or spoken, notes the details. The person checks them, calls 1930 and confirms. Nothing else opens before that. | एक छोटी बातचीत, लिखकर या बोलकर, जानकारी नोट करती है। व्यक्ति उसे जाँचता है, 1930 पर कॉल करता है और पक्का करता है। उससे पहले कुछ और नहीं खुलता। | |
 | ☐ | The very first screen. Nothing else opens until the person ticks “I have called 1930”. | सबसे पहली स्क्रीन। जब तक व्यक्ति “मैंने 1930 पर कॉल कर लिया है” पर टिक नहीं करता, कुछ और नहीं खुलता। | |
 | ☐ | person confirms | व्यक्ति पक्का करता है | |
 | ☐ | Tell us and show us | बताएँ और दिखाएँ | |

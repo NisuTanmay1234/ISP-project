@@ -11,7 +11,7 @@ import server
 from agents import tracker
 
 CASE = {
-    "start": {"called_1930": True},
+    "start": {"called_1930": True, "details_confirmed": True},
     "about": {"scam_type": "UPI / payment link", "when": "today", "coerced": "yes", "name": "Test Person"},
     "proof": {"kind": "sample", "text": "sample"},
     "details": {"amount": "25000", "datetime": "2027-01-05T14:05", "bank": "State Bank of India",

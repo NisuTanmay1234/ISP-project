@@ -94,7 +94,7 @@
       <h3 class="h3 mt-xl">The agent's steps</h3>
       <p class="muted">Read left to right. <span class="key key-human">Amber</span> steps wait for the person. <span class="key key-ai">Blue</span> steps are agents. Each agent says what runs today and what comes next.</p>
       <ol class="flow" id="flow">
-        <li class="node human"><span class="n">1</span><b>Call 1930 first</b><span>The very first screen. Nothing else opens until the person ticks “I have called 1930”.</span><span class="tag">person confirms</span></li>
+        <li class="node human"><span class="n">1</span><b>Tell us, then confirm</b><span>A short chat, typed or spoken, notes the details. The person checks them, calls 1930 and confirms. Nothing else opens before that.</span><span class="tag">person confirms</span></li>
         <li class="node"><span class="n">2</span><b>Tell us and show us</b><span>Three taps on what happened, then a bank SMS, a screenshot, or “type it myself”.</span><span class="tag">input</span></li>
         <li class="node ai"><span class="n">3</span><b>Extractor</b><span>Pulls out amount, time, bank, UTR and payee, each with a confidence score.</span><span class="tag">code + free on-laptop OCR for screenshots</span></li>
         <li class="node human"><span class="n">4</span><b>Person confirms</b><span>Unsure fields glow yellow, missing ones red. Continue stays locked until each is confirmed or fixed.</span><span class="tag">person approves</span></li>

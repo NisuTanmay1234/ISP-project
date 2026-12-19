@@ -47,12 +47,14 @@ const FAKE_WIDGET = `
   const S = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("gha-state-v1") || "{}"));
 
   await page.goto(BASE + "/");
-  await page.waitForSelector("#primary");
+  await page.waitForSelector("#chat-input");
   await page.waitForSelector("#fake-anve-orb", { timeout: 8000 });
   ok(requested.some((u) => u === `https://anvevoice.app/embed.js?embedId=${EMBED}`), "app: AnveVoice loaded with the embed id from .env");
   ok(!(await page.$("#vdock")), "app: the OpenAI dock is not loaded alongside it");
   ok((await page.content()).indexOf("sk-") === -1, "app: no secret key in the page");
 
+  await page.waitForSelector("#chat-input"); await page.fill("#chat-input", "I paid through a fake refund link"); await page.keyboard.press("Enter");
+  await page.waitForSelector('[data-act="intake-review"]:not([disabled])'); await page.click('[data-act="intake-review"]'); // step 1: conversation, then review
   // Step 1: the agent tries to tick "I have called 1930" and press Continue
   await page.evaluate(() => { window.__anveAgent.click('label[for="called"]'); window.__anveAgent.click("#called"); });
   await page.waitForTimeout(150);
@@ -63,18 +65,19 @@ const FAKE_WIDGET = `
   ok(!(await page.isDisabled("#primary")), "step 1: a real tick enables Continue");
   await page.evaluate(() => window.__anveAgent.click("#primary"));
   await page.waitForTimeout(150);
-  ok((await page.textContent("h1")).includes("Lost money"), "step 1: agent cannot press Continue, even when it is enabled");
+  ok((await page.textContent("h1")).includes("Check your details"), "step 1: agent cannot press Continue, even when it is enabled");
   await page.click("#primary");
   await page.waitForSelector('h1:has-text("What happened")');
 
   // Step 2: the agent tries to choose answers and fill the optional fields
+  const chipsBefore = await page.$$eval('.chip[aria-checked="true"]', (x) => x.map((c) => c.dataset.value).join("|")); // some come from the step 1 conversation
   await page.evaluate(() => {
     window.__anveAgent.click('.chip[data-group="scam_type"]');
     window.__anveAgent.click('.chip[data-group="when"][data-value="today"]');
     window.__anveAgent.click('.chip[data-group="coerced"][data-value="no"]');
   });
   await page.waitForTimeout(150);
-  ok((await page.$$eval('.chip[aria-checked="true"]', (x) => x.length)) === 0, "step 2: agent clicks choose nothing");
+  ok((await page.$$eval('.chip[aria-checked="true"]', (x) => x.map((c) => c.dataset.value).join("|"))) === chipsBefore, "step 2: agent clicks choose nothing");
   ok(await page.isDisabled("#primary"), "step 2: Continue stays disabled");
   await page.click("details.card summary");
   await page.evaluate(() => window.__anveAgent.fill("#name", "Agent Typed"));

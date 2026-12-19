@@ -77,7 +77,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await ctx.addInitScript(FAKE_OPENAI);
   await mockServer(page);
   await page.goto(BASE + "/");
-  await page.waitForSelector("#primary");
+  await page.waitForSelector("#chat-input");
 
   ok(await page.isVisible("#vdock"), "dock is shown on step 1");
   ok((await vstate(page)).status === "idle", "dock starts idle");
@@ -106,7 +106,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await waitFor(page, () => window.__fake.received.some((e) => e.item && e.item.call_id === "c1"));
   rec = await received(page);
   const prog = JSON.parse(rec.find((e) => e.item && e.item.call_id === "c1").item.output);
-  ok(prog.step === 1 && /1930/.test(prog.still_needed) && !prog.current_step_complete, "get_progress: step 1, still needs the 1930 tick");
+  ok(prog.step === 1 && /Review my details/.test(prog.still_needed) && !prog.current_step_complete, "get_progress: step 1, still needs the conversation and review");
   ok(!JSON.stringify(prog).match(/\d{12}/), "get_progress has no payment details");
 
   // forward move refused
@@ -114,8 +114,11 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await waitFor(page, () => window.__fake.received.some((e) => e.item && e.item.call_id === "c2"));
   const fwd = JSON.parse((await received(page)).find((e) => e.item && e.item.call_id === "c2").item.output);
   ok(fwd.ok === false && /finish step 1/.test(fwd.reason), "go_to_step forward is refused");
-  ok((await page.textContent("h1")).includes("Lost money"), "still on step 1 after the refused jump");
+  ok((await page.textContent("h1")).includes("Tell us what happened"), "still on step 1 after the refused jump");
 
+  await page.waitForSelector("#chat-input"); await page.fill("#chat-input", "I paid through a fake refund link"); await page.keyboard.press("Enter");
+  await page.waitForSelector('[data-act="intake-review"]:not([disabled])'); await page.click('[data-act="intake-review"]'); // step 1: conversation, then review
+  
   // point_to highlights but does not tick
   await page.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "c3", name: "point_to", arguments: '{"target":"called_checkbox"}' }));
   await page.waitForSelector('label[for="called"].v-point', { timeout: 3000 });
@@ -130,7 +133,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await waitFor(page, () => window.__fake.received.some((e) => e.item && e.item.role === "system" && /step 2 of 7/.test(e.item.content[0].text)));
   ok(true, "assistant is told about step 2 (same conversation)");
   await page.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "c4", name: "go_to_step", arguments: '{"step":1}' }));
-  await page.waitForSelector('h1:has-text("Lost money")');
+  await page.waitForSelector('h1:has-text("Check your details")');
   ok(true, "go_to_step back to a reached step works");
   await page.click("#primary"); // step 1 is already done, so Continue works again
   await page.waitForSelector('h1:has-text("What happened")');
@@ -195,7 +198,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await ctx2.addInitScript(FAKE_OPENAI);
   await ctx2.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })); });
   await mockServer(p2);
-  await p2.goto(BASE + "/"); await p2.waitForSelector("#primary");
+  await p2.goto(BASE + "/"); await p2.waitForSelector("#chat-input");
   await p2.click("#vdock [data-v=start]"); await p2.click("#vdock [data-v=go-voice]");
   await p2.waitForSelector("#vdock .v-alert:not([hidden])");
   ok(/blocked/.test(await p2.textContent("#vdock .v-alert")), "blocked microphone explained");
@@ -225,7 +228,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await p5.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "s1", name: "read_section", arguments: '{"section":"evidence"}' }));
   await p5.waitForFunction(() => window.__fake.received.some((e) => e.item && e.item.call_id === "s1"));
   const ev = JSON.parse((await p5.evaluate(() => window.__fake.received)).find((e) => e.item && e.item.call_id === "s1").item.output);
-  ok(ev.ok && /45 \/ 45/.test(ev.text) && /Not financial/.test(ev.text), "website: read_section returns the Evidence tab's real text");
+  ok(ev.ok && /43 \/ 50/.test(ev.text) && /Not financial/.test(ev.text), "website: read_section returns the Evidence tab's real text");
   await p5.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "s2", name: "point_to", arguments: '{"target":"results"}' }));
   await p5.waitForSelector("#metrics.v-point", { timeout: 4000 });
   ok((await p5.evaluate(() => location.hash)) === "#evidence", "website: point_to opens the Evidence tab and highlights the results");
@@ -253,7 +256,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   const p4 = await ctx4.newPage();
   await ctx4.addInitScript(FAKE_OPENAI);
   await mockServer(p4);
-  await p4.goto(BASE + "/"); await p4.waitForSelector("#primary");
+  await p4.goto(BASE + "/"); await p4.waitForSelector("#chat-input");
   await p4.evaluate(() => { window.__fake.refuse = { status: 429, body: { error: { message: "You exceeded your current quota, please check your plan and billing details.", code: "insufficient_quota" } } }; });
   await p4.click("#vdock [data-v=start]"); await p4.click("#vdock [data-v=go-voice]");
   await p4.waitForFunction(() => window.__paisaBodyguard.state().status === "error", null, { timeout: 8000 });
@@ -264,7 +267,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   const ctx3 = await browser.newContext();
   const p3 = await ctx3.newPage();
   await mockServer(p3, { configured: false });
-  await p3.goto(BASE + "/"); await p3.waitForSelector("#primary");
+  await p3.goto(BASE + "/"); await p3.waitForSelector("#chat-input");
   await p3.click("#vdock [data-v=start]");
   await p3.waitForSelector("#vdock .v-alert:not([hidden])", { timeout: 5000 });
   ok(/OPENAI_API_KEY/.test(await p3.textContent("#vdock")), "without a key, the dock explains how to switch it on");
@@ -274,7 +277,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await p3.click("#vdock [data-v=start]");
   await p3.waitForSelector(".v-consent:not([hidden])", { timeout: 5000 });
   ok(true, "after the key is added, tapping again works without reloading the page");
-  ok(await p3.isVisible("#primary"), "the steps still work without voice");
+  ok(await p3.isVisible("#chat-input"), "the steps still work without voice");
   await ctx3.close();
 
   await browser.close();

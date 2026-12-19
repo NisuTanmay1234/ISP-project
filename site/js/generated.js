@@ -272,7 +272,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "0.7 ms",
+      "measured": "0.8 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },

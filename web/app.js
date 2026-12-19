@@ -18,7 +18,8 @@ const ui = { overlay: null, open: null, phase: null, toastTimer: null };
 function freshState() {
   return {
     screen: "flow", step: 1, max: 1, lang: "en",
-    start: { called_1930: false },
+    start: { called_1930: false, details_confirmed: false },
+    intake: { msgs: [], fields: {}, edits: {}, view: "chat", done: false, busy: false, told: {} },
     about: { scam_type: "", when: "", when_date: "", coerced: "", name: "", phone: "", story: "" },
     proof: { kind: "", text: "", sample_id: "", has_image: false, image_name: "" },
     read: null, readKey: "", signsAck: false,
@@ -60,28 +61,30 @@ function forgetCase(id) {
 const T = {
   en: {
     banner: "Demo · sample cases only", help: "Help", step: (n) => `Step ${n} of 7`, back: "Back",
-    t1: "Lost money to a scam?", s1: "Act in the golden hour. Every minute counts.",
+    t1: "Tell us what happened", s1: "Talk or type. We note your details as we go.",
+    t1b: "Check your details", s1b: "Fix anything that's wrong. Highlighted items are missing or unsure.",
     t2: "What happened?", s2: "A few quick questions. Tap or type.",
     t3: "Add your proof", s3: "A screenshot of the payment, or the bank SMS.",
     t4: "Is this right?", s4: "Check what we read. Fix anything wrong.",
     t5: "Read this on the call", s5: "Keep this open while you talk to 1930.",
     t6: "Your documents", s6: "Ready to copy. You file them yourself.",
     t7: "Your case", s7: "Saved. Come back any time with your case ID.",
-    c1: "I have called, continue", c2: "Next", c3: "Read it", c3b: "Type instead", c4: "Yes, this is right",
+    c1: "Confirm details", c2: "Next", c3: "Read it", c3b: "Type instead", c4: "Yes, this is right",
     c5: "Next: documents", c6: "Open my case",
     say: "Say", ask: "Ask", never: "Never", call: "Call 1930", copyScript: "Copy script",
     ackLabel: "Acknowledgement number from 1930", partial: "",
   },
   hi: {
     banner: "डेमो · केवल नमूना केस", help: "मदद", step: (n) => `चरण ${n} / 7`, back: "पीछे",
-    t1: "स्कैम में पैसे गए?", s1: "गोल्डन ऑवर में कदम उठाएँ। हर मिनट क़ीमती है।",
+    t1: "बताएँ क्या हुआ", s1: "बोलें या लिखें। हम साथ-साथ आपकी जानकारी लिखते जाएँगे।",
+    t1b: "अपनी जानकारी जाँचें", s1b: "जो ग़लत है उसे ठीक करें। रंगीन हिस्से छूटे हुए या पक्के नहीं हैं।",
     t2: "क्या हुआ?", s2: "कुछ छोटे सवाल। टैप करें या लिखें।",
     t3: "अपना सबूत जोड़ें", s3: "पेमेंट का स्क्रीनशॉट या बैंक का SMS।",
     t4: "क्या यह सही है?", s4: "हमने जो पढ़ा उसे जाँचें। जो ग़लत है उसे ठीक करें।",
     t5: "कॉल पर यह पढ़ें", s5: "1930 से बात करते समय इसे खुला रखें।",
     t6: "आपके दस्तावेज़", s6: "कॉपी करने के लिए तैयार। इन्हें आप ख़ुद दर्ज करें।",
     t7: "आपका केस", s7: "सेव हो गया। केस ID से कभी भी वापस आएँ।",
-    c1: "मैंने कॉल कर लिया, आगे बढ़ें", c2: "आगे", c3: "पढ़ें", c3b: "ख़ुद लिखें", c4: "हाँ, यह सही है",
+    c1: "जानकारी पक्की करें", c2: "आगे", c3: "पढ़ें", c3b: "ख़ुद लिखें", c4: "हाँ, यह सही है",
     c5: "आगे: दस्तावेज़", c6: "मेरा केस खोलें",
     say: "बोलें", ask: "पूछें", never: "कभी नहीं", call: "कॉल 1930", copyScript: "कॉपी करें",
     ackLabel: "पावती नंबर (1930 से)", partial: "",
@@ -151,6 +154,7 @@ new MutationObserver((list) => {
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ICON = {
+  mic: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>',
   phone: '<svg class="icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
   headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
   info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
@@ -292,7 +296,9 @@ function proofReady() {
 /** Gate for each step: {ok, why} where why says what is still needed. */
 function gate(step) {
   switch (step) {
-    case 1: return S.start.called_1930 ? { ok: true } : { ok: false, why: "Tick the box once you have called 1930." };
+    case 1:
+      if (S.intake.view !== "review") return { ok: false, why: "Finish the conversation, or tap “Review my details”." };
+      return S.start.called_1930 ? { ok: true } : { ok: false, why: "Tick the box once you have called 1930." };
     case 2: {
       const e = Object.values(errors2());
       return e.length ? { ok: false, why: `Still needed: ${e.join(", ")}.` } : { ok: true };
@@ -395,25 +401,169 @@ function viewWelcome() {
     ${last ? `<button class="btn" data-act="open-case" data-id="${esc(last.id)}">Continue</button>` : ""}</div>`;
 }
 
+/* ---------------- step 1: conversation, then review ----------------
+ * The intake agent (/api/intake, agents/intake.py) asks one question at a time and notes the details.
+ * The person checks and edits them on the review screen and confirms; only then do they fill later steps.
+ * Voice uses the browser's own speech recognition and speech, where the browser has them. */
+const INTAKE = [
+  ["About you", [["name", "Your name", "text"], ["phone", "Mobile number (optional)", "tel"]]],
+  ["What happened", [["scam_type", "Type of scam", "scam"], ["coerced", "Threatened or forced to pay?", "coerced"], ["story", "In your words", "story"]]],
+  ["The payment", [["amount", "Amount lost (₹)", "amount"], ["datetime", "Date and time", "datetime"], ["payment", "Payment method", "payment"],
+    ["bank", "Bank", "bank"], ["app", "Payment app (optional)", "text"], ["utr", "UTR / transaction ID", "utr"], ["payee", "Paid to (UPI ID or account, optional)", "text"]]],
+];
+const INTAKE_OPTIONAL = ["name", "phone", "app", "payee"];
+const PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "Wallet", "Other"];
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+
+function iv(k) {
+  const I = S.intake;
+  return k in I.edits ? I.edits[k] : I.fields[k] ? String(I.fields[k].value ?? "") : "";
+}
+function istatus(k) {
+  const I = S.intake;
+  if (k in I.edits) return String(I.edits[k]).trim() ? "ok" : "missing";
+  return I.fields[k] && String(I.fields[k].value ?? "") ? I.fields[k].status : "missing";
+}
+function callStrip() {
+  return `<div class="call-strip"><span><b>Lost money just now? Call 1930 first.</b> Every minute counts.</span>
+    <a class="btn small" href="tel:1930" data-act="dialled">${esc(t("call"))}</a></div>`;
+}
 function view1() {
-  const a = S.about;
+  const I = S.intake;
+  if (I.view === "review") return viewReview();
+  if (!I.msgs.length && !I.busy) setTimeout(() => intakeTurn(""), 0);
+  const msgs = I.msgs.map((m) => `<div class="msg ${m.role}" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("");
   return `${topbar()}${progress()}${heading(1)}
-    <div class="card center">
-      ${ICON.phone}
-      <div class="big-title">Call 1930 now</div>
-      <p style="color:var(--paper-2);margin:4px 0 14px">National cyber crime helpline. Calling first gives the best chance to stop the money.</p>
-      <a class="btn" href="tel:1930" data-act="dialled">${esc(t("call"))}</a>
-      <p style="margin:12px 0 4px"><a href="https://cybercrime.gov.in" target="_blank" rel="noopener">Can't call? Report at cybercrime.gov.in</a></p>
-      <div class="box blue" style="text-align:left"><b>What to say (fill in the blanks)</b><br>“I want to report a cyber fraud. I lost ₹___ by UPI on ___ at ___.”</div>
-      <div class="box" style="text-align:left">We never ask for your OTP, PIN or any fee.</div>
+    ${callStrip()}
+    <p class="fine-note">This assistant only helps you get your details ready. It can't call 1930, stop money or file a complaint for you, and it can't promise your money back. Never share an OTP, PIN or password.</p>
+    <div class="chat" id="chat" aria-live="polite">${msgs}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
+    <div class="composer">
+      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${I.busy ? "disabled" : ""}>${esc(I.draft || "")}</textarea>
+      ${SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Talk instead of typing"}" ${I.busy ? "disabled" : ""}>${ICON.mic}</button>` : ""}
+      <button class="circle send" data-act="chat-send" aria-label="Send" ${I.busy ? "disabled" : ""}>➤</button>
     </div>
+    ${SR ? "" : `<p class="hint">Voice isn't available in this browser. Type instead, or use Chrome, Edge or Safari.</p>`}
+    <div class="spacer"></div>
+    <button class="btn ${I.done ? "" : "secondary"}" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>Review my details</button>`;
+}
+function intakeInput(k, kind) {
+  const v = iv(k);
+  const a = `data-in="intake" data-k="${k}" id="i-${k}"`;
+  const sel = (opts) => `<select class="input" ${a}><option value="">Not provided</option>${opts.map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(lab)}</option>`).join("")}</select>`;
+  if (kind === "scam") return sel(CFG.scam_types.map((x) => [x, x]));
+  if (kind === "coerced") return sel([["yes", "Yes"], ["no", "No"], ["not_sure", "Not sure"]]);
+  if (kind === "payment") return sel(PAYMENT_METHODS.map((x) => [x, x]));
+  if (kind === "bank") return sel(CFG.banks.map((x) => [x, x]));
+  if (kind === "story") return `<textarea class="input" ${a} maxlength="1000">${esc(v)}</textarea>`;
+  if (kind === "datetime") {
+    return `<div class="row"><input class="input" type="date" data-in="intake-date" id="i-datetime" aria-label="Date" max="${CFG.today.slice(0, 10)}" value="${esc(v.slice(0, 10))}">
+      <input class="input" type="time" data-in="intake-time" aria-label="Time" value="${esc(v.slice(11, 16))}"></div>`;
+  }
+  const extra = kind === "amount" ? `inputmode="numeric" placeholder="e.g. 25000"` : kind === "utr" ? `inputmode="numeric" placeholder="${S.intake.fields.utr?.none ? "You said you don't have it yet" : "12 digits"}"` : kind === "tel" ? `inputmode="tel"` : "";
+  return `<input class="input" ${a} ${extra} autocomplete="off" value="${esc(v)}">`;
+}
+function viewReview() {
+  const sections = INTAKE.map(([title, rows]) => `<section class="card isec"><h3>${esc(title)}</h3>${rows.map(([k, label, kind]) => {
+    const st = istatus(k);
+    const opt = INTAKE_OPTIONAL.includes(k);
+    const tag = st === "missing" ? (opt ? pill("locked", "Not provided") : pill("urgent", "Not provided")) : st === "check" ? pill("check", "Needs confirmation") : "";
+    const note = k === "datetime" && iv(k) && !iv(k).includes("T") ? `<p class="why">You gave the date but not the time. Add it if you can.</p>` : "";
+    return `<div class="irow s-${opt && st === "missing" ? "opt" : st}"><div class="irow-head"><label for="i-${k}">${esc(label)}</label><span class="ipill">${tag}</span></div>${intakeInput(k, kind)}${note}</div>`;
+  }).join("")}</section>`).join("");
+  return `${topbar()}${progress()}<h1 id="title" tabindex="-1">${esc(t("t1b"))}</h1><p class="sub">${esc(t("s1b"))}</p>
+    ${sections}
+    ${callStrip()}
     <label class="tick ${S.start.called_1930 ? "is-on" : ""}" for="called">
       <input type="checkbox" id="called" data-in="called" ${S.start.called_1930 ? "checked" : ""}>
-      <span><b>I have called 1930</b><br><small>Tick this once you have made the call (or are on it now).</small></span>
+      <span><b>I have called 1930</b><br><small>Tick this once you have made the call (or are on it now). We never call for you.</small></span>
     </label>
-    ${hint("Already called 1930? Tick the box and continue to build your case.")}
-    ${savedCases().length ? `<p class="center" style="margin:0"><button class="link" data-act="welcome">Open a saved case</button></p>` : ""}
-    ${footer(1, t("c1"))}`;
+    ${hint("Nothing is sent or filed. Confirming only fills in the next steps for you.")}
+    ${footer(1, t("c1"), `<button class="btn secondary" data-act="intake-back">Go back and edit</button>`)}`;
+}
+async function intakeTurn(text, viaVoice) {
+  const I = S.intake;
+  if (I.busy) return;
+  if (text) { I.msgs.push({ role: "user", text }); unconfirm(); }
+  I.busy = true; I.draft = "";
+  render(); scrollChat();
+  try {
+    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs });
+    if (text && "ai" in r) I.msgs[I.msgs.length - 1].ai = r.ai; // keep the local AI's reading so it isn't asked again
+    if (text && r.hide_last) I.msgs[I.msgs.length - 1].text = S.lang === "hi" ? "•••• (हटा दिया गया: OTP, PIN या पासवर्ड कभी न बताएँ)" : "•••• (removed: never share an OTP, PIN or password)";
+    I.fields = r.fields;
+    I.done = r.done;
+    I.msgs.push({ role: "agent", slot: r.slot, text: r.reply });
+    if (viaVoice) speak(r.reply);
+  } catch (e) { toast(e.message); }
+  I.busy = false;
+  render(); scrollChat();
+  const box = $("#chat-input"); if (box && !viaVoice) box.focus();
+}
+function scrollChat() { const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight; }
+function unconfirm() { S.start.details_confirmed = false; touched(1); }
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
+  speechSynthesis.speak(u);
+}
+function listen() {
+  if (rec) { rec.stop(); return; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  let said = "";
+  rec = new SR();
+  rec.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
+  rec.interimResults = true;
+  rec.onresult = (e) => {
+    said = Array.from(e.results, (r) => r[0].transcript).join(" ");
+    const box = $("#chat-input"); if (box) box.value = said;
+  };
+  rec.onerror = (e) => toast(e.error === "not-allowed" || e.error === "service-not-allowed" ? "Allow the microphone to talk, or type instead." : "I couldn't hear that. Try again, or type.");
+  rec.onend = () => { rec = null; render(); if (said.trim()) intakeTurn(said.trim(), true); };
+  rec.start();
+  render();
+}
+/** The confirmed answers fill in steps 2 and 4, so nobody types them twice. */
+function applyIntake() {
+  const a = S.about, d = S.details, I = S.intake;
+  const v = (k) => iv(k).trim();
+  if (CFG.scam_types.includes(v("scam_type"))) a.scam_type = v("scam_type");
+  if (["yes", "no", "not_sure"].includes(v("coerced"))) a.coerced = v("coerced");
+  a.name = v("name"); a.phone = v("phone"); a.story = v("story").slice(0, 1000);
+  a.payment_method = v("payment"); a.payment_app = v("app");
+  const dt = v("datetime");
+  if (dt) {
+    const day = dt.slice(0, 10), today = CFG.today.slice(0, 10);
+    const hrs = dt.includes("T") ? (new Date(CFG.today) - new Date(dt)) / 36e5 : null;
+    a.when = hrs !== null && hrs >= 0 && hrs < 1 ? "just_now" : hrs !== null && hrs >= 0 && hrs <= 2 ? "1_2_hours" : day === today ? "today" : day < today ? "earlier" : "";
+    a.when_date = a.when === "earlier" ? day : "";
+  }
+  const utr = v("utr").replace(/\D/g, "");
+  I.told = {
+    amount: v("amount").replace(/[^\d.]/g, ""), datetime: dt ? (dt.includes("T") ? dt : dt + "T00:00") : "", time_missing: Boolean(dt) && !dt.includes("T"),
+    bank: CFG.banks.includes(v("bank")) ? v("bank") : "", utr, utr_missing: !utr && Boolean(I.fields.utr?.none) && !("utr" in I.edits), payee: v("payee"),
+  };
+  for (const k of ["amount", "datetime", "bank", "utr", "payee"]) if (I.told[k]) d[k] = I.told[k];
+  if (I.told.utr_missing) d.utr_missing = true;
+  S.start.details_confirmed = true;
+}
+/** After the proof is read: what the person told us fills gaps, and a clash is shown for them to settle. */
+function mergeTold() {
+  const t = S.intake.told || {}, d = S.details;
+  const same = (k, a, b) => k === "amount" ? Number(a) === Number(b) : k === "utr" ? a.replace(/\D/g, "") === b.replace(/\D/g, "") : a.trim().toLowerCase() === b.trim().toLowerCase();
+  for (const k of ["amount", "datetime", "bank", "utr", "payee"]) {
+    if (!t[k]) continue;
+    const read = String(d[k] || "");
+    if (!read.trim()) {
+      d[k] = t[k];
+      S.fstate[k] = k === "datetime" && t.time_missing ? { status: "missing", resolved: false, note: "You gave the date but not the time. Please set the time." } : { status: "clear", resolved: true, note: "" };
+    } else if (!same(k, read, t[k])) {
+      S.fstate[k] = { status: "check", resolved: false, note: `You told us ${t[k]}. Your proof says ${read}. Check which is right.` };
+    }
+  }
+  if (t.utr_missing && !String(d.utr || "").trim()) { d.utr_missing = true; S.fstate.utr = { status: "clear", resolved: true }; }
 }
 
 function chips(group, options, value, label) {
@@ -954,6 +1104,7 @@ async function readProof() {
       S.fstate = {};
       Object.entries(f).forEach(([k, v]) => { S.fstate[k] = { status: v.status, resolved: false, note: v.note || "" }; });
       S.fstate.account_last4 = { status: "clear", resolved: true };
+      if (S.start.details_confirmed) mergeTold();
       S.drafts = null; S.draftsKey = "";
     }
     if (!res.readable && (p.kind === "sms")) { ui.phase = "unreadable"; render(true); return; }
@@ -991,7 +1142,8 @@ async function onContinue() {
   const btn = $("#primary");
   if (btn) { btn.disabled = true; }
   try {
-    if (step === 1 || step === 2) return next(step);
+    if (step === 1) { applyIntake(); return next(1); }
+    if (step === 2) return next(step);
     if (step === 3) return readProof();
     if (step === 4) {
       await fetchDrafts(false);
@@ -1099,7 +1251,11 @@ const ACTIONS = {
     history.replaceState(null, "", location.pathname);
     closeOverlay(); render();
   },
-  lang() { S.lang = S.lang === "en" ? "hi" : "en"; render(); },
+  lang() {
+    S.lang = S.lang === "en" ? "hi" : "en";
+    if (!S.intake.msgs.some((m) => m.role === "user")) S.intake.msgs = []; // greet again in the new language
+    render();
+  },
   close() { closeOverlay(); },
   "close-bg"(el, ev) { if (ev.target === el && !String(ui.overlay?.kind).startsWith("study")) closeOverlay(); },
   goto(el) {
@@ -1121,6 +1277,15 @@ const ACTIONS = {
     const id = (el.dataset.id || $("#open-id")?.value || "").trim().toUpperCase();
     if (!/^GH-[A-Z0-9-]{3,30}$/.test(id)) { const m = $("#open-msg"); if (m) m.textContent = "A case ID looks like GH-0106-ABCD."; return; }
     loadCase(id);
+  },
+  "chat-send"() { const box = $("#chat-input"); const text = (box ? box.value : "").trim(); if (text) intakeTurn(text); },
+  "chat-mic"() { if (SR) listen(); },
+  "intake-review"() { if (rec) rec.stop(); S.intake.view = "review"; render(true); },
+  "intake-back"() {
+    const I = S.intake;
+    I.view = "chat";
+    I.msgs.push({ role: "agent", slot: "more", text: S.lang === "hi" ? "आप क्या जोड़ना या बदलना चाहते हैं? लिखें या बोलें, फिर “मेरी जानकारी देखें” दबाएँ।" : "What would you like to add or change? Type or say it, then tap “Review my details”." });
+    render(true); scrollChat();
   },
   dialled() { /* the link opens the phone dialler; the victim still ticks the box themselves */ },
   chip(el) {
@@ -1261,6 +1426,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape" && ui.overlay) closeOverlay();
   if (ev.key === "Enter" && ev.target.id === "open-id") ACTIONS["open-case"]({ dataset: {} });
+  if (ev.key === "Enter" && !ev.shiftKey && ev.target.id === "chat-input") { ev.preventDefault(); ACTIONS["chat-send"](); }
 });
 
 const ON_CHANGE = (el) => ["checkbox", "radio", "file"].includes(el.type) || el.tagName === "SELECT";
@@ -1269,6 +1435,21 @@ function onInput(ev) {
   const key = el.dataset?.in;
   if (!key) return;
   if ((ev.type === "change") !== ON_CHANGE(el)) return; // handle each control once
+  if (key === "chat") { S.intake.draft = el.value; return; }
+  if (key === "intake" || key === "intake-date" || key === "intake-time") {
+    const I = S.intake;
+    if (key === "intake") I.edits[el.dataset.k] = el.value;
+    else {
+      const [d, tm] = [$('[data-in="intake-date"]').value, $('[data-in="intake-time"]').value];
+      I.edits.datetime = d ? d + (tm ? "T" + tm : "") : "";
+    }
+    const k = key === "intake" ? el.dataset.k : "datetime";
+    const row = el.closest(".irow");
+    if (row) row.className = `irow s-${istatus(k) === "missing" ? (INTAKE_OPTIONAL.includes(k) ? "opt" : "missing") : istatus(k)}`;
+    if (row && istatus(k) === "ok") row.querySelector(".ipill").innerHTML = "";
+    unconfirm();
+    return;
+  }
   if (key === "called") {
     S.start.called_1930 = el.checked;
     el.closest(".tick").classList.toggle("is-on", el.checked);
@@ -1339,7 +1520,7 @@ document.addEventListener("change", onInput);
  * Read-only progress, going back to a step already reached (the same rule as the step menu),
  * and opening Help. Nothing here can fill a field, tick a box or pass a gate.
  */
-const STEP_NAMES = ["Call 1930", "What happened", "Add proof", "Check details", "Call script", "Documents", "Your case"];
+const STEP_NAMES = ["Your story", "What happened", "Add proof", "Check details", "Call script", "Documents", "Your case"];
 const bridgeListeners = [];
 window.GHA = {
   progress() {
