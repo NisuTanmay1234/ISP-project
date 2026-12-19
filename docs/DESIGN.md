@@ -18,6 +18,18 @@ Golden Hour Assistant helps a UPI fraud victim act correctly in the first hour a
 | Secondary | A family member helping the victim | A clear checklist they can follow alongside them |
 | Future buyer | A bank or UPI app's fraud-risk team | Complete, time-stamped victim reports that speed up disputes |
 
+**What a 1930 call does.** *Steps 1–4 are from news and explainer sites; steps 5–7 are from the MHA SOP text (Paras 6.1, 6.2, 11) and RBI directions RBI/2026-27/167, read in the deep-research notes (`reports/UPI fraud victim product ideas.md`). Check each against the source before it goes into the rulebook (issue #7).*
+
+1. **Victim dials 1930.** National cyber-fraud helpline, started by MHA in April 2022, answered by **state police**.
+2. **Officer records the fraud:** amount, UTR / transaction ID, date and time, victim's bank, the account or UPI handle the money went to, and the victim's basic details. These match the fields in `ExtractedRecord`.
+3. **Complaint goes into CFCFRMS** (Citizen Financial Cyber Fraud Reporting and Management System, run by I4C), which alerts the banks and payment apps involved.
+4. **Bank puts the money on hold.** If it is still in the receiving account, that bank blocks it; if it has moved, the alert follows it to the next bank, which places the hold.
+5. **Victim gets a 14-digit acknowledgement number by SMS**, starting with "3" for a 1930 call ("2" for a complaint filed on NCRP). The SMS tells them to submit full details on cybercrime.gov.in with that number. This is the `ack_number` the Case Tracker asks for.
+6. **Victim completes the complaint on cybercrime.gov.in and reports to their own bank.** The bank deadline comes from RBI, by transaction date: 3 working days for zero liability under the 2017 circular; from 1 Jan 2027, 5 calendar days, and RBI compensation needs reports to both NCRP/1930 and the bank within those 5 days.
+7. **Restoration is a separate, later process**, and only for money still on hold. Up to ₹50,000 in one account needs no FIR; above that it must be linked to an FIR; neither needs a court order. The victim applies on the Money Restoration Module, the account holder is notified within 7 days and gets up to 15 days to respond, and the bank pays within 15 days of the police order.
+
+A 1930 call does **not** reverse the payment, register an FIR, or guarantee the money comes back. Speed matters because a hold works only while the money is still in an account; sources put the window at 1 to 3 hours, and all say to call even if it has passed.
+
 **Value.** The victim goes from panic to a correct 1930 call in minutes. They get a complete complaint and bank letter, and a tracker that tells them what to do next and when.
 
 **In scope**
@@ -35,6 +47,11 @@ Golden Hour Assistant helps a UPI fraud victim act correctly in the first hour a
 - Freezing or moving money
 - Real victim data, including our own screenshots
 - User accounts and a production database
+
+**Future work**
+
+- **AI call assistant:** record the 1930 call and turn the conversation into the complaint automatically. Deferred: iOS and recent Android block apps from recording calls; recording a police officer and sending the audio to an AI service is an untested legal question; Claude does not take audio, so it needs a separate speech-to-text service with unmeasured accuracy on Hinglish amounts and UTRs; and it would bypass "the victim confirms every fact". If revisited, prefer victim-side voice intake (the victim talks to the app, not the officer). Efficiency score 1.2 vs 12.0 for the call companion (impact × reach ÷ effort).
+- Hindi voice intake, more Indian languages, WhatsApp delivery, family/caregiver mode.
 
 **Success measures**
 
@@ -68,7 +85,7 @@ The app is designed for someone who is panicking: the most urgent action comes f
 2. **What happened:** a short chat: when, how much, how the money was sent.
 3. **Upload evidence:** payment screenshot or pasted bank SMS.
 4. **Confirm details:** extracted fields beside the screenshot; low-confidence fields highlighted for the victim to fix.
-5. **Call script:** the 1930 script shown as soon as the amount, UTR and time are confirmed.
+5. **Call script and call companion:** the 1930 script shown as soon as the amount, UTR and time are confirmed. While the victim is on the call, it stays on screen in large text with a tick box beside each detail. After the call: a field for the 14-digit acknowledgement number from the SMS (checked in code), and one box, "What did the officer tell you to do?", saved to the case history. No call recording.
 6. **Your documents:** NCRP complaint fields and bank letter, each with a copy button, after the Checker passes them.
 7. **Case tracker:** acknowledgement number entry, deadlines, reminders, and escalation drafts that need the victim's approval.
 
@@ -133,7 +150,7 @@ Agents talk to each other only through these models. If the AI returns something
 The folders below keep each component testable on its own, so group members can build different agents in parallel.
 
 ```
-ISP138_Group-4/
+ISP-project/
 ├── CLAUDE.md              # instructions Claude Code reads every session
 ├── README.md              # what it is, how to run it
 ├── requirements.txt
@@ -185,8 +202,8 @@ Put this plan and a short CLAUDE.md in the repo first, then give Claude Code one
 3. Download the repo and open Claude Code inside it:
 
 ```
-git clone https://github.com/NisuTanmay1234/ISP138_Group-4.git
-cd ISP138_Group-4
+git clone https://github.com/NisuTanmay1234/ISP-project.git
+cd ISP-project
 claude
 ```
 
