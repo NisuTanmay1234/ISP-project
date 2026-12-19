@@ -165,6 +165,40 @@ FAQ = [  # (what the person asks about, answer). Fixed text only; rules come fro
       "इन सवालों के बाद आप एक सारांश जाँचेंगे, फिर आपको शिकायत की जानकारी, बैंक के लिए पत्र और समय-सीमाओं की सूची मिलेगी।")),
     (r"\bmean\b|understand|samajh|समझ", "SIMPLER"),
 ]
+# Everyday replies: answered like a person would, then the same question again (it doesn't use up a try).
+SMALL = [  # (kind, pattern); several can appear in one message ("hi, how are you?")
+    ("how", r"\bhow (are|r) (you|u)\b|\bhow('?s| is) it going\b|\bhow do you do\b|\bkaise (ho|hain|hai)\b|\bkya haal\b|" + HW + r"(आप )?कैसे (हो|हैं)|" + HW + "क्या हाल"),
+    ("greet", r"\b(hi+|hello+|hey+|hii+|helo|namaste|namaskar|namaskaar|good (morning|afternoon|evening|day))\b|" + HW + "(नमस्ते|नमस्कार|हेलो|हाय|हैलो)"),
+    ("help", r"\b(please help|help me|help|i need help|madad)\b|" + HW + "मदद( चाहिए| करें| कीजिए)?"),
+    ("thanks", r"\b(thank you|thanks|thank u|thx|ty|shukriya|dhanyavad|dhanyawad)\b|" + HW + "(धन्यवाद|शुक्रिया)"),
+    ("hear", r"\b(can you hear me|are you (there|listening)|you there|is anyone there|hello\s*\?)|" + HW + "(सुन रहे हो|सुन रहे हैं|आप (वहाँ )?हैं)"),
+    ("repeat", r"\b(sorry|pardon|repeat( that| it| please)?|say (that|it) again|come again|what did you say|i didn'?t (get|understand|hear)( that| you)?|"
+               r"phir se|dobara|kya bola|samjha nahi|samajh nahi aaya)\b|^\W*what\W*$|\bwhat\s*\?|" + HW + "(फिर से|दोबारा|क्या कहा|समझ नहीं आया|माफ़? कीजिए)"),
+    ("wait", r"\b(wait|hold on|hmm+|umm+|uh+|let me (think|check|see)|(one|a) (sec|second|minute|moment|min)|just a (sec|second|minute|moment)|give me a (sec|second|minute|moment)|"
+             r"ek (minute|min|second|sec)|ruko|rukiye|ruk jao)\b|" + HW + "(रुकिए|रुको|एक मिनट|एक सेकंड)"),
+    ("bye", r"\b(bye|goodbye|good night|see you|that'?s all|alvida)\b|" + HW + "(बाय|अलविदा)"),
+    ("ok", r"\b(ok+|okay|okey|alright|all right|fine|cool|sure|got it|right|theek hai|thik hai|accha|acha|achha)\b|" + HW + "(ठीक है|अच्छा|हम्म|ओके)"),
+]
+FILLER = (r"\b(ji|jee|sir|madam|ma'?am|please|pls|there|assistant|dear|bhai|didi|bro|so|very|much|a lot|too|and|again|i am|im|"
+          r"am|fine|good|well|doing|also|yes|haan|i|me|can|could|would|you|u|that|it|please|bolo|boliye)\b|"
+          + HW + r"(जी|सर|भाई|बहुत|आपका|आपको|हाँ|मैं|भी|बोलिए|बोलो|कहिए|बताइए|ज़?रा)" + NOT_HW + r"|[^\w\u0900-\u097F]+")
+SMALL_REPLY = {
+    "greet": ("Hello! I'm here to help.", "नमस्ते! मैं आपकी मदद के लिए यहाँ हूँ।"),
+    "how": ("I'm doing well, thank you for asking. More importantly, I'm here for you.",
+            "मैं ठीक हूँ, पूछने के लिए धन्यवाद। सबसे ज़रूरी बात, मैं आपकी मदद के लिए यहाँ हूँ।"),
+    "help": ("Of course, I'm here to help you.", "ज़रूर, मैं आपकी मदद के लिए यहाँ हूँ।"),
+    "thanks": ("You're welcome.", "आपका स्वागत है।"),
+    "hear": ("Yes, I'm here with you.", "हाँ, मैं आपके साथ हूँ।"),
+    "repeat": ("Of course, let me ask again.", "ज़रूर, मैं फिर से पूछता हूँ।"),
+    "wait": ("Sure, take your time. I'll be right here.", "ज़रूर, आराम से। मैं यहीं हूँ।"),
+    "bye": ("That's okay. What you've told me stays in this tab, so you can come back and finish any time.",
+            "कोई बात नहीं। आपने जो बताया वह इसी टैब में रहेगा, आप कभी भी लौटकर पूरा कर सकते हैं।"),
+    "ok": ("Okay.", "ठीक है।"),
+}
+WHEN_READY = ("When you're ready: ", "जब तैयार हों: ")
+STORY_ASK = ("Take your time and tell me what happened, in your own words.", "आराम से, अपने शब्दों में बताइए कि क्या हुआ।")
+MORE_ASK = ("Is there anything you'd like to add or change? If not, tap “Review my details”.",
+            "क्या आप कुछ जोड़ना या बदलना चाहते हैं? नहीं तो “मेरी जानकारी देखें” दबाएँ।")
 FAQ_DEFAULT = ("That's a good question. I can't answer it here, but 1930 or your bank can help with it.",
                "अच्छा सवाल है। मैं इसका जवाब यहाँ नहीं दे सकता, पर 1930 या आपका बैंक इसमें मदद कर सकते हैं।")
 RULES_INTRO = ("Here is what the RBI rule says: ", "RBI का नियम यह कहता है: ")
@@ -476,6 +510,27 @@ def redact(text: str) -> tuple[str, bool]:
     return SECRET_VALUE.sub(hide, text), hidden
 
 
+def small_talk(text: str) -> list[str] | None:
+    """The kinds of everyday reply in the message, or None if it says anything more (then it is read as an answer)."""
+    rest, kinds = text.lower().strip(), []
+    for kind, pat in SMALL:
+        if re.search(pat, rest, re.I):
+            kinds.append(kind)
+            rest = re.sub(pat, " ", rest, flags=re.I)
+    rest = re.sub(FILLER, " ", rest, flags=re.I)
+    return kinds if kinds and not re.search(r"[a-z0-9\u0900-\u097F]", rest) else None
+
+
+def _small_reply(kinds: list[str], hi: int) -> str:
+    if "how" in kinds:
+        return ("" if "greet" not in kinds else ("Hello! " if not hi else "नमस्ते! ")) + SMALL_REPLY["how"][hi]
+    order = ["greet", "help", "thanks", "hear", "repeat", "wait", "bye", "ok"]
+    picked = [k for k in order if k in kinds]
+    if len(picked) > 1 and "ok" in picked:
+        picked.remove("ok")
+    return " ".join(SMALL_REPLY[k][hi] for k in picked[:2])
+
+
 def _is_question(text: str) -> bool:
     return bool(re.search(QUESTION, text.strip(), re.I))
 
@@ -666,10 +721,15 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         text, hidden = redact(str(m.get("text") or "")[:1000])
         info: dict = {"hidden": hidden, "slot": slot}
         before = {k: v.get("value") for k, v in fields.items()}
-        if slot == "story":
-            if re.search(GREET, text, re.I):
+        small = None if hidden or (slot or "").startswith("clarify_") else small_talk(text)
+        if small and slot in ("coerced", "utr", "payee", "followup") and re.search(r"^\W*(yes|yeah|haan|no|nahi|ok)\W*$", text, re.I):
+            small = None  # "yes" / "no" answer these questions
+        if small:
+            info["small"] = small
+            if slot == "story":
                 info["greet"] = True
-            elif _is_question(text) and len(text.split()) < 9 and _amount(text, False) is None and not _scam(text):
+        elif slot == "story":
+            if _is_question(text) and len(text.split()) < 9 and _amount(text, False) is None and not _scam(text):
                 info["faq"] = _faq(text, fields, now, hi)
             else:
                 fields["story"] = {"value": text.strip(), "status": "ok"}
@@ -755,12 +815,17 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
     faq = last.get("faq") if user_last else None
     if faq and faq != "SIMPLER":
         parts.append([faq, faq])
+    small = last.get("small") if user_last else None
+    if small:
+        parts.append([_small_reply(small, hi)] * 2)
     slot_out = pending or "more"
     if pending:
-        retry = user_last and pending == _base(last_raw) and not faq and not last.get("greet") and not last.get("hidden")
+        retry = user_last and pending == _base(last_raw) and not faq and not small and not last.get("greet") and not last.get("hidden")
         if clash:
             f = fields[clash]
             q = CLARIFY_Q[hi].format(old=show(clash, f["value"], hi), new=show(clash, f["conflict"], hi))
+        elif pending == "story" and small:
+            q, slot_out = STORY_ASK[hi], "re:story"
         elif pending == "story" and last.get("greet"):
             q, slot_out = STORY_AGAIN[hi], "re:story"
         elif pending == "followup":
@@ -771,11 +836,16 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             q = Q[pending][hi]
             if pending == "story" and tries.get("story"):
                 q = q.split("\n\n")[-1]
-        if ((faq or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
+        if small and set(small) & {"wait", "bye"} and not clash and pending != "story":
+            q = WHEN_READY[hi] + q[0].lower() + q[1:] if not hi else WHEN_READY[hi] + q
+        if ((faq or small or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
             slot_out = "re:" + pending  # asked again (after their question, or in the other language): not a retry
         if retry:
             parts.append([RETRY[hi]] * 2)
         parts.append([q, q])
+    elif small:
+        parts.append([MORE_ASK[hi]] * 2)  # "thank you" at the end: no need to say "updated"
+        slot_out = "more"
     else:
         end = UPDATED[hi] if _base(last_raw) in (None, "more") and messages else DONE[hi]
         parts.append([end, end])

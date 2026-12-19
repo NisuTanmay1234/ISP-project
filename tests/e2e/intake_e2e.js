@@ -44,7 +44,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(/48,500/.test(await p.textContent(".noted")), "what was understood is shown above the chat");
   await say("my OTP is 445566");
   ok(/hidden that code/.test(await last()) && !/445566/.test(await p.textContent("#chat")), "hides the OTP and does not keep it");
-  await say("hmm");
+  await say("the blue one");
   ok(/didn't catch that/.test(await last()) && /today, yesterday, or earlier/.test(await last()), "asks again, more simply, when the answer is unclear");
   // voice answer
   await p.evaluate(() => window.__said.push("yesterday at 11:05 am"));

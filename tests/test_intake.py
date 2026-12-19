@@ -58,7 +58,7 @@ def test_a_greeting_is_not_the_story():
 def test_unclear_answer_is_asked_again_more_simply_then_left_for_review():
     r = talk(["It was a job offer", "skip", "a lot"])
     assert "didn't catch" in r["reply"] and "Roughly how much" in r["reply"]
-    r = talk(["It was a job offer", "skip", "a lot", "hmm"])
+    r = talk(["It was a job offer", "skip", "a lot", "the blue one"])
     assert "amount" not in r["fields"] and "review screen" in r["reply"] and "How did the money go" in r["reply"]
     assert "amount" not in talk(["It was a job offer", "skip", "not sure"])["fields"]  # "not sure" = not provided
 
@@ -146,3 +146,30 @@ def test_local_ai_reads_unclear_answers_but_cannot_invent(monkeypatch):
 def test_skip_is_never_taken_as_an_answer():
     r = talk(["It was a job offer", "skip", "not sure", "skip"])
     assert "name" not in r["fields"] and "amount" not in r["fields"]
+
+
+def test_everyday_replies_get_a_natural_answer_and_the_question_again():
+    for hello in ["hi", "Hi.", "hi there", "namaste ji", "good evening", "हाय"]:
+        r = talk([hello], "hi" if hello == "हाय" else "en")
+        assert "story" not in r["fields"] and r["slot"] == "re:story", hello
+        assert r["reply"].startswith(("Hello!", "नमस्ते!")), hello
+    r = talk(["hey, how are you?"])
+    assert "doing well" in r["reply"] and "That's a good question" not in r["reply"]
+    assert "here with you" in talk(["can you hear me?"])["reply"]
+    # mid-conversation: answered, the same question again, and no try used up
+    base = ["I lost money on a refund link"]
+    for said, expect in [("hi", "Hello!"), ("thanks", "welcome"), ("ok", "Okay."), ("wait a second", "take your time"),
+                         ("sorry what?", "ask again"), ("can you repeat that?", "ask again"), ("bye", "come back")]:
+        r = talk(base + [said])
+        assert expect in r["reply"] and r["slot"] == "re:datetime" and "didn't catch" not in r["reply"], said
+    r = talk(base + ["hi", "thanks", "ok", "hmm", "the blue one"])
+    assert r["slot"] == "datetime" and "didn't catch" in r["reply"]  # only the unclear answer counts as a try
+    assert talk(base + ["आप कैसे हैं?"], "hi")["reply"].startswith("मैं ठीक हूँ")
+
+
+def test_hi_is_never_taken_as_a_name_or_an_answer():
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "no", "no", "yes", "no", "hi"])
+    assert "name" not in r["fields"] and r["slot"] == "re:name"
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "no", "no", "yes", "no", "Ravi", "thank you"])
+    assert val(r, "name") == "Ravi" and "welcome" in r["reply"] and "Review my details" in r["reply"]
+    assert talk(["refund link", "today 9 am", "500", "upi", "sbi", "no", "no", "yes"])["fields"]["coerced"]["value"] == "yes"
