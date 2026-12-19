@@ -23,8 +23,14 @@ div.stButton>button[kind="primary"] {background:#a73525;color:white;border:0}
 st.markdown('<div class="hero"><h1>🌅 Golden Hour Assistant</h1><p>You are not alone. Let’s organise the next steps, one at a time.</p></div>', unsafe_allow_html=True)
 st.error("If money has just been taken, call India’s cyber-fraud helpline 1930 promptly. You can also use the official National Cyber Crime Reporting Portal: https://cybercrime.gov.in/")
 st.warning("Demo safety: use synthetic data only. This assistant prepares drafts; it does not file complaints, call authorities, contact banks or freeze funds. Never enter an OTP, PIN, password or CVV.")
-if not os.getenv("ANTHROPIC_API_KEY"):
-    st.info("Add ANTHROPIC_API_KEY in your local .env file or Streamlit Cloud secrets to enable AI extraction and drafting. Do not paste it into chat or commit it to GitHub.")
+provider = os.getenv("AI_PROVIDER", "mock").lower()
+if provider == "anthropic":
+    if not os.getenv("ANTHROPIC_API_KEY"):
+        st.error("AI_PROVIDER is set to anthropic but ANTHROPIC_API_KEY is missing. Set AI_PROVIDER=mock to use the simulated demo.")
+    else:
+        st.info("Claude mode enabled. Outputs are AI-generated and still require human review.")
+else:
+    st.info("🧪 SIMULATED DEMO MODE — no AI model or API key is used. Pasted synthetic SMS is parsed with simple patterns; screenshot OCR is unavailable. Documents are templates, not legal advice.")
 st.header("1. Share transaction evidence")
 left, right = st.columns(2)
 with left:
@@ -41,8 +47,8 @@ with st.form("intake"):
     confirmed = st.checkbox("I have reviewed the extracted details and confirm they are accurate before generating drafts.")
     submit = st.form_submit_button("Extract details and prepare my case", type="primary", use_container_width=True)
 if submit:
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        st.error("AI is not configured yet. Add your key in your own environment/secrets, then restart the app.")
+    if provider == "anthropic" and not os.getenv("ANTHROPIC_API_KEY"):
+        st.error("Claude mode needs ANTHROPIC_API_KEY. Set AI_PROVIDER=mock to use the simulated demo.")
     elif not sms.strip() and not upload:
         st.error("Paste an SMS or upload a screenshot first.")
     else:
