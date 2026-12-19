@@ -146,6 +146,7 @@ window.GHA_HI = {
 "person": "व्यक्ति",
 "The victim ticks “I have called 1930” before anything else opens.": "कुछ और खुलने से पहले पीड़ित “मैंने 1930 पर कॉल कर लिया है” पर टिक करता है।",
 "Extractor (code reader, local AI off)": "एक्सट्रैक्टर (कोड रीडर, लोकल AI बंद)",
+"The people behind Golden Hour Assistant.": "Golden Hour Assistant के पीछे के लोग।",
 "Extractor (app engine)": "एक्सट्रैक्टर (ऐप इंजन)",
 "Extractor (code + local AI)": "एक्सट्रैक्टर (कोड + लोकल AI)",
 "Amount": "राशि",

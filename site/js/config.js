@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // EDIT THIS FILE. Everything team-specific on the site lives here.
-// Anything still in [square brackets] shows on the page as a
-// highlighted placeholder, so you can spot what is left to fill.
+// Anything still in [square brackets] is a placeholder and is never
+// shown to visitors; fill it in to make it appear.
 // ─────────────────────────────────────────────────────────────
 window.SITE_CONFIG = {
   product: "Golden Hour Assistant",

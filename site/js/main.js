@@ -3,8 +3,9 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  // Values still in [brackets] are placeholders: show them highlighted.
-  const fmt = (v) => (/^\[.*\]$/.test(String(v)) ? `<mark class="todo">${esc(v)}</mark>` : esc(v));
+  // Values still in [brackets] are unfilled placeholders: never show them to visitors.
+  const isTodo = (v) => /^\[.*\]$/.test(String(v));
+  const fmt = (v) => (isTodo(v) ? "" : esc(v));
 
   // ── Config into the page ───────────────────────────────────
   $$("[data-cfg]").forEach((el) => { el.innerHTML = fmt(cfg[el.dataset.cfg] ?? ""); });
@@ -346,12 +347,13 @@ Please record this dispute, take action on the receiving account, and send me a 
   const link = (href, label) => (href ? `<a class="btn btn-ghost" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>` : "");
   $("#links").innerHTML =
     link(cfg.repoUrl, "Code on GitHub") + link(cfg.slidesUrl, "Slides") + link(cfg.posterUrl, "Poster") + link(cfg.wireframesUrl, "Wireframes (PDF)") +
-    `<a class="btn btn-ghost" href="mailto:${esc(cfg.contactEmail)}">${fmt(cfg.contactEmail)}</a>`;
+    (cfg.contactEmail && !isTodo(cfg.contactEmail) ? `<a class="btn btn-ghost" href="mailto:${esc(cfg.contactEmail)}">${esc(cfg.contactEmail)}</a>` : "");
   const here = location.origin + location.pathname.replace(/index\.html$/, "");
   const siteUrl = cfg.publicUrl || here;
   if (!cfg.publicUrl && /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) {
-    $("#qr-note").innerHTML = "<b>This QR points to this laptop</b>, so it won't open on a visitor's phone. Put the public site address in <code>publicUrl</code> in <code>js/config.js</code>.";
-    $(".qr-card").classList.add("qr-warn");
+    // A QR code for localhost won't open on a visitor's phone: hide it until publicUrl is set in js/config.js.
+    $(".qr-card").hidden = true;
+    console.info("QR code hidden: set publicUrl in site/js/config.js to show it.");
   }
   try {
     const q = qrcode(0, "M");
