@@ -1,0 +1,26 @@
+{
+  "case_id": "10_arjun_two_transfers",
+  "persona": "Arjun, 31, delivery rider",
+  "story": "An 'investment' group promised to double my money. I sent ₹5,000 and then ₹20,000 eight minutes later. One screenshot shows both.",
+  "scam_type": "Investment / job",
+  "coerced": false,
+  "language": "en",
+  "utr": "609214473301",
+  "amount_inr": 5000,
+  "txn_datetime": "2027-01-04T18:02",
+  "bank": "HDFC Bank",
+  "payee_handle": "double.returns@pq",
+  "account_last4": "4489",
+  "app_name": "PayQuick",
+  "flags": [
+    "two_transfers"
+  ],
+  "extra_transfers": [
+    {
+      "utr": "609214475518",
+      "amount_inr": 20000,
+      "txn_datetime": "2027-01-04T18:10",
+      "payee_handle": "double.returns@pq"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "case_id": "06_karan_lucky_draw_sms",
+  "persona": "Karan, 19, college student",
+  "story": "A message said I had won a lucky draw and had to pay a 'tax' first. I paid ₹30,000 and the prize never came. I only have the bank SMS.",
+  "scam_type": "Other",
+  "coerced": false,
+  "language": "en",
+  "utr": "500712349987",
+  "amount_inr": 30000,
+  "txn_datetime": "2027-01-03T09:12",
+  "bank": "Bank of Baroda",
+  "payee_handle": "luckydraw.win@rrail",
+  "account_last4": "2290",
+  "flags": [
+    "sms_only"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "amount": "9,999 rupees",
+  "when": "17 December at 4:45 in the evening",
+  "method": "I scanned a QR code in PayQuick",
+  "coerced": "No",
+  "what_happened": "A buyer for my sofa sent a QR code to 'send' me money. I scanned it and approved, and 9,999 was debited.",
+  "utr": "636201845514",
+  "bank": "Axis Bank",
+  "payee": "gift.cashback@pq"
+}

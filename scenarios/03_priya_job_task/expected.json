@@ -1,0 +1,16 @@
+{
+  "case_id": "03_priya_job_task",
+  "persona": "Priya, 27, software tester",
+  "story": "A recruiter on a chat app offered paid 'rating tasks'. After small payouts I was asked to deposit more to unlock my earnings and sent ₹1,20,000.",
+  "scam_type": "Investment / job",
+  "coerced": false,
+  "language": "en",
+  "utr": "702210559846",
+  "amount_inr": 120000,
+  "txn_datetime": "2027-01-04T11:20",
+  "bank": "ICICI Bank",
+  "payee_handle": "A/c XX5567",
+  "account_last4": "0912",
+  "app_name": "SetuPay",
+  "flags": []
+}

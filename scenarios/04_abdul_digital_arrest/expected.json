@@ -1,0 +1,16 @@
+{
+  "case_id": "04_abdul_digital_arrest",
+  "persona": "Abdul, 61, retired clerk",
+  "story": "A video caller in a police uniform said my Aadhaar was used for money laundering and I was under 'digital arrest'. He forced me to pay ₹15,000 to 'verify' my account.",
+  "scam_type": "Police / 'digital arrest'",
+  "coerced": true,
+  "language": "en",
+  "utr": "503318842265",
+  "amount_inr": 15000,
+  "txn_datetime": "2027-01-05T22:40",
+  "bank": "Punjab National Bank",
+  "payee_handle": "A/c XX8812",
+  "account_last4": "4410",
+  "app_name": "PayQuick",
+  "flags": []
+}
