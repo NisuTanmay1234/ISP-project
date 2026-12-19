@@ -29,13 +29,13 @@ export function mountScene(canvas) {
   camera.position.set(0, 0.4, 13);
 
   // Warm key light from low left (a sun near the horizon), cool rim from behind.
-  const key = new THREE.DirectionalLight(0xffb867, 3.2);
+  const key = new THREE.DirectionalLight(0xf3efe6, 2.6);
   key.position.set(-6, 2, 6);
   scene.add(key);
   const rim = new THREE.DirectionalLight(0x8fb4ff, 1.4);
   rim.position.set(5, 4, -6);
   scene.add(rim);
-  scene.add(new THREE.AmbientLight(0x1a1d24, 1));
+  scene.add(new THREE.AmbientLight(0x22324d, 1.2));
 
   const rig = new THREE.Group(); // receives pointer parallax
   scene.add(rig);
@@ -86,14 +86,14 @@ export function mountScene(canvas) {
 
   // The golden hour: an amber arc from 12 to 1 o'clock (one twelfth of the dial)
   const arcLen = Math.PI * 2 / 12;
-  const glowMat = new THREE.MeshStandardMaterial({ color: 0xffa640, emissive: 0xff9a2e, emissiveIntensity: 2.4, roughness: 0.4 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0xd9a35c, emissive: 0xc98d45, emissiveIntensity: 1.1, roughness: 0.4 });
   const arc = new THREE.Mesh(new THREE.TorusGeometry(R - 0.22, 0.05, 16, 120, arcLen), glowMat);
   // Torus arcs start at +X and go counter-clockwise; rotate so it runs clockwise from 12 o'clock.
   arc.rotation.z = Math.PI / 2 - arcLen;
   dial.add(arc);
   const halo = new THREE.Mesh(
     new THREE.TorusGeometry(R - 0.22, 0.22, 16, 120, arcLen),
-    new THREE.MeshBasicMaterial({ color: 0xff9a2e, transparent: true, opacity: 0.08, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.MeshBasicMaterial({ color: 0xc98d45, transparent: true, opacity: 0.04, depthWrite: false, blending: THREE.AdditiveBlending })
   );
   halo.rotation.z = arc.rotation.z;
   dial.add(halo);
@@ -143,7 +143,7 @@ export function mountScene(canvas) {
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffc98a, size: 0.025, transparent: true, opacity: 0.55, depthWrite: false }));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xc9d4e6, size: 0.022, transparent: true, opacity: 0.35, depthWrite: false }));
   scene.add(dust);
 
   // Layout: on wide screens push the object right of the headline.
@@ -265,12 +265,12 @@ function drawDoc({ title, lines, stamp, fields }) {
   g.save();
   g.translate(W - 170, H - 120);
   g.rotate(-0.14);
-  g.strokeStyle = "#c97a1f";
+  g.strokeStyle = "#2c7a72";
   g.lineWidth = 5;
   g.beginPath();
   g.roundRect(-110, -38, 220, 76, 10);
   g.stroke();
-  g.fillStyle = "#c97a1f";
+  g.fillStyle = "#2c7a72";
   g.font = "700 34px 'JetBrains Mono', ui-monospace, monospace";
   g.textAlign = "center";
   g.textBaseline = "middle";

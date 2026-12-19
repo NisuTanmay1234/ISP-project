@@ -98,12 +98,12 @@
 
   /* ---------- DOM ---------- */
   const AVATAR = `<svg viewBox="0 0 64 64" aria-hidden="true" class="v-face">
-    <defs><radialGradient id="vg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd29a"/><stop offset="1" stop-color="#e88f2c"/></radialGradient></defs>
+    <defs><radialGradient id="vg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#2f4d7c"/><stop offset="1" stop-color="#15294a"/></radialGradient></defs>
     <circle cx="32" cy="32" r="30" fill="url(#vg)"/>
-    <ellipse class="v-eye" cx="23" cy="28" rx="3.2" ry="4.2" fill="#1a1208"/>
-    <ellipse class="v-eye" cx="41" cy="28" rx="3.2" ry="4.2" fill="#1a1208"/>
-    <circle cx="17" cy="37" r="4" fill="#f7a35a" opacity=".8"/><circle cx="47" cy="37" r="4" fill="#f7a35a" opacity=".8"/>
-    <path class="v-mouth" d="M22 39 Q32 48 42 39" fill="none" stroke="#1a1208" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse class="v-eye" cx="23" cy="28" rx="3.2" ry="4.2" fill="#ffffff"/>
+    <ellipse class="v-eye" cx="41" cy="28" rx="3.2" ry="4.2" fill="#ffffff"/>
+    
+    <path class="v-mouth" d="M22 39 Q32 48 42 39" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
   </svg>`;
   const ICON = {
     mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',

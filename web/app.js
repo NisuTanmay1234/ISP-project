@@ -560,7 +560,8 @@ function mergeTold() {
       d[k] = t[k];
       S.fstate[k] = k === "datetime" && t.time_missing ? { status: "missing", resolved: false, note: "You gave the date but not the time. Please set the time." } : { status: "clear", resolved: true, note: "" };
     } else if (!same(k, read, t[k])) {
-      S.fstate[k] = { status: "check", resolved: false, note: `You told us ${t[k]}. Your proof says ${read}. Check which is right.` };
+      const show = (x) => k === "datetime" ? fmtDt(x) : k === "amount" ? `₹${fmtInr(amountNum(x))}` : k === "bank" ? bankShort(x) : x;
+      S.fstate[k] = { status: "check", resolved: false, note: `You told us ${show(t[k])}. Your proof says ${show(read)}. Check which is right.` };
     }
   }
   if (t.utr_missing && !String(d.utr || "").trim()) { d.utr_missing = true; S.fstate.utr = { status: "clear", resolved: true }; }
