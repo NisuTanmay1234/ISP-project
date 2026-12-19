@@ -1042,6 +1042,27 @@ const ACTIONS = {
   recheck() { S.checkedKey = ""; fetchDrafts(true).then(() => goStep(6)).catch((e) => toast(e.message)); },
 };
 
+/* Only a real person can move the case forward.
+ * Browsers mark clicks and typing that come from a person as trusted (event.isTrusted). Clicks and
+ * input made by scripts (a voice widget's "click", "fill" or "navigate" actions, browser extensions)
+ * are not. Those are blocked here and undone, so nothing but the person can tick a box, fill a field,
+ * choose an option or press Continue. The server re-checks every step as well.
+ */
+function blockScripted(ev) {
+  if (ev.isTrusted) return false;
+  if (!ev.target || !ev.target.closest || !ev.target.closest("#app, #layer")) return false;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+  // Put the screen back to what the person actually entered (a script may have changed a value).
+  setTimeout(() => { if (ui.overlay) renderOverlay(); else render(); }, 0);
+  return true;
+}
+document.addEventListener("click", blockScripted, true);
+document.addEventListener("input", blockScripted, true);
+document.addEventListener("change", blockScripted, true);
+document.addEventListener("submit", blockScripted, true);
+document.addEventListener("keydown", (ev) => { if (!ev.isTrusted && ev.target && ev.target.closest && ev.target.closest("#app, #layer")) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
+
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-act]");
   if (!el) return;

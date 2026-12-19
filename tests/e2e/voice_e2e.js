@@ -1,6 +1,6 @@
 /* End-to-end test of the PaisaBodyguard voice dock, with no OpenAI key and no real microphone.
  *
- *   python3 server.py          (in one terminal)
+ *   VOICE_PROVIDER=openai python3 server.py   (in one terminal)
  *   node tests/e2e/voice_e2e.js (needs Node and Playwright with Chromium)
  *
  * A fake "OpenAI" runs inside the page: a second RTCPeerConnection answers the dock's real

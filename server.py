@@ -410,6 +410,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, api_read(self.body()))
                 if method == "POST" and path == "/api/drafts":
                     return self.send_json(200, api_drafts(self.body()))
+                if method == "GET" and path == "/api/voice/loader.js":
+                    raw = voice.loader_js().encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/javascript; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
                 if method == "GET" and path == "/api/voice/status":
                     return self.send_json(200, voice.status())
                 if method == "POST" and path == "/api/voice/session":
@@ -506,7 +515,7 @@ def main() -> None:
     httpd = make_server(args.host, args.port)
     print(f"\n  Golden Hour Assistant is running.\n  App          http://localhost:{args.port}\n"
           f"  Booth site   http://localhost:{args.port}/booth/\n"
-          f"  Voice        {'on (' + voice.status()['model'] + ')' if voice.status()['configured'] else 'off: add OPENAI_API_KEY to .env'}\n"
+          f"  Voice        {voice.provider_summary()}\n"
           f"  Demo date: {now():%d %b %Y, %H:%M} · press Ctrl+C to stop.\n")
     try:
         httpd.serve_forever()

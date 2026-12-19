@@ -112,3 +112,53 @@ def test_website_context_has_its_own_persona_and_tools_but_the_same_safety_rules
     assert "{{" not in site["instructions"]
     assert app["tools"] == voice.TOOLS
     assert voice.session_config(context="anything-else")["tools"] == voice.TOOLS
+
+
+# ---------- provider choice and the AnveVoice loader (ADR 012) ----------
+UUID = "1b2c3d4e-0000-4abc-9def-123456789abc"
+
+
+@pytest.fixture
+def clean_env(monkeypatch):
+    for k in ("VOICE_PROVIDER", "ANVEVOICE_EMBED_ID", "OPENAI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(voice, "load_dotenv", lambda *a, **k: None)
+    return monkeypatch
+
+
+def test_anvevoice_is_the_default_and_off_until_an_embed_id_is_set(clean_env):
+    assert voice.provider() == "anvevoice"
+    js = voice.loader_js()
+    assert "anvevoice.app" not in js and "ANVEVOICE_EMBED_ID" in js
+    assert "off" in voice.provider_summary()
+
+
+@pytest.mark.parametrize("pasted", [
+    UUID,
+    f'<script src="https://anvevoice.app/embed.js?embedId={UUID}" defer></script>',
+    f"https://anvevoice.app/embed.js?embedId={UUID}",
+])
+def test_embed_id_accepts_id_tag_or_url(clean_env, pasted):
+    clean_env.setenv("ANVEVOICE_EMBED_ID", pasted)
+    assert voice.anvevoice_embed_id() == UUID
+    assert f'"https://anvevoice.app/embed.js?embedId={UUID}"' in voice.loader_js()
+
+
+@pytest.mark.parametrize("bad", ["abc", "'); alert(1); ('", f"{UUID}\"; alert(1)//", "x" * 36])
+def test_malformed_embed_id_never_reaches_the_page(clean_env, bad):
+    clean_env.setenv("ANVEVOICE_EMBED_ID", bad)
+    assert voice.anvevoice_embed_id() == ""
+    js = voice.loader_js()
+    assert "alert" not in js and "anvevoice.app/embed.js?" not in js
+
+
+def test_loader_never_contains_secrets(clean_env):
+    clean_env.setenv("OPENAI_API_KEY", "sk-secret-should-not-leak")
+    clean_env.setenv("ANVEVOICE_EMBED_ID", UUID)
+    for p in ("anvevoice", "openai", "none"):
+        clean_env.setenv("VOICE_PROVIDER", p)
+        assert "sk-secret" not in voice.loader_js()
+    clean_env.setenv("VOICE_PROVIDER", "openai")
+    assert "/voice.js" in voice.loader_js() and "anvevoice.app" not in voice.loader_js()
+    clean_env.setenv("VOICE_PROVIDER", "none")
+    assert "<script" not in voice.loader_js() and "createElement" not in voice.loader_js()

@@ -57,6 +57,13 @@ def test_voice_endpoints_without_key(base, monkeypatch):
     assert status == 503 and "OPENAI_API_KEY" in res["error"]
 
 
+def test_voice_loader_served_as_javascript(base):
+    with urllib.request.urlopen(base + "/api/voice/loader.js") as r:
+        assert r.headers["Content-Type"].startswith("text/javascript")
+        assert r.headers["Cache-Control"] == "no-store"
+        assert b"sk-" not in r.read()
+
+
 def test_booth_site_served(base):
     with urllib.request.urlopen(base + "/booth/") as r:
         assert b"Run a case on sample data" in r.read()

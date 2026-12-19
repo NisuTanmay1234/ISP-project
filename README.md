@@ -19,29 +19,26 @@ python3 server.py
 
 Then open **http://localhost:8000** for the app and **http://localhost:8000/booth/** for the booth website. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
 
-### Voice assistant (PaisaBodyguard)
+### Voice assistant (free, AnveVoice)
 
-A voice assistant you can talk to in English or Hindi sits at the bottom of every step. It explains
-terms, says what each screen needs, and highlights the right button. It **never** fills anything in,
-skips a step or asks for an OTP, PIN or bank numbers. It uses the OpenAI Realtime API, so it needs an
-OpenAI API key. The steps work fine without one.
+A talking assistant, **PaisaBodyguard**, can answer questions out loud in English or Hindi on the app
+and the booth website. It runs on **AnveVoice's free plan**, which you set up once in its dashboard.
+It explains scams, precautions and what to do after a scam, and guides people through the steps. It
+**can't** fill anything in or skip a step: the app ignores any click or typing that doesn't come from
+a real person, and the server checks every step again.
+
+Setup (about 10 minutes): [docs/anvevoice/SETUP.md](docs/anvevoice/SETUP.md). You end up with one line in `.env`:
 
 ```bash
-cp .env.example .env      # once
-open -e .env              # Mac: put your key after OPENAI_API_KEY=, save
-python3 server.py         # the start-up lines should say "Voice  on (gpt-realtime-2.1)"
+ANVEVOICE_EMBED_ID=your-embed-id-from-the-dashboard
 ```
 
-PaisaBodyguard is also on the **booth website** (http://localhost:8000/booth/), as a floating card in the corner.
-There it acts as a tour guide: it explains the project, reads the measured results and limits from
-the page, and opens tabs to show things. It only appears when the site is served by `server.py` and
-the key is set; on a static host like GitHub Pages it is left out, because there is no server to
-keep the key safe.
+Without it, the app and site work as before with no voice assistant. The older OpenAI Realtime version
+is still available with `VOICE_PROVIDER=openai` and `OPENAI_API_KEY` (needs a paid OpenAI account):
+see [ADR 011](docs/adr/011-voice-assistant-openai-realtime.md) and [ADR 012](docs/adr/012-anvevoice-widget.md).
 
-Open http://localhost:8000, tap **Talk** at the bottom, read the notice, then tap **Start with
-microphone** and allow the microphone. The key stays on the server; the browser only gets a
-10-minute session key. Design: [docs/adr/011](docs/adr/011-voice-assistant-openai-realtime.md).
-Test without a key or microphone: `node tests/e2e/voice_e2e.js` (needs Node and Playwright).
+Tests without accounts: `node tests/e2e/anvevoice_e2e.js` (server started with an example
+`ANVEVOICE_EMBED_ID`) and `node tests/e2e/voice_e2e.js` (server started with `VOICE_PROVIDER=openai`).
 
 ### The seven steps
 

@@ -394,14 +394,12 @@ Please record this dispute, take action on the receiving account, and send me a 
     },
     onChange(cb) { viewListeners.push(cb); },
   };
-  // The voice dock needs server.py (it keeps the OpenAI key). On a static host it is simply not loaded.
+  // The voice assistant comes from server.py, which reads the choice and the ids from .env
+  // (AnveVoice by default). On a static host there is no server, so no voice assistant is loaded.
   appReady.then(() => {
     if (!engine) return;
-    const css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = "/voice.css";
-    document.head.appendChild(css);
     const js = document.createElement("script");
-    js.src = "/voice.js"; js.defer = true;
+    js.src = "/api/voice/loader.js"; js.defer = true;
     document.body.appendChild(js);
   });
 

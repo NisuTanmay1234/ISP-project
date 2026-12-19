@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -64,6 +65,72 @@ def settings() -> dict:
 def status() -> dict:
     s = settings()
     return {"configured": bool(s["api_key"]), "model": s["model"], "voice": s["voice"]}
+
+
+# ---------- Which voice assistant the pages load (ADR 012) ----------
+# VOICE_PROVIDER=anvevoice (default): the AnveVoice widget, free plan, configured in its dashboard.
+# VOICE_PROVIDER=openai: PaisaBodyguard on the OpenAI Realtime API (above).
+# VOICE_PROVIDER=none: no voice assistant.
+ANVEVOICE_LOADER = "https://anvevoice.app/embed.js"
+UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
+def provider() -> str:
+    load_dotenv()
+    p = os.environ.get("VOICE_PROVIDER", "anvevoice").strip().lower()
+    return p if p in ("anvevoice", "openai", "none") else "anvevoice"
+
+
+def anvevoice_embed_id() -> str:
+    """The public embed id from the AnveVoice dashboard, or "" if missing or malformed."""
+    load_dotenv()
+    raw = os.environ.get("ANVEVOICE_EMBED_ID", "").strip()
+    m = re.search(r"embedId=([0-9a-fA-F-]{36})", raw)  # also accept the whole script tag or URL pasted in
+    raw = m.group(1) if m else raw
+    return raw if UUID_RE.match(raw) else ""
+
+
+def provider_summary() -> str:
+    p = provider()
+    if p == "anvevoice":
+        eid = anvevoice_embed_id()
+        return f"AnveVoice (embed …{eid[-4:]})" if eid else "off: add ANVEVOICE_EMBED_ID to .env (AnveVoice)"
+    if p == "openai":
+        st = status()
+        return f"PaisaBodyguard on OpenAI ({st['model']})" if st["configured"] else "off: add OPENAI_API_KEY to .env"
+    return "off (VOICE_PROVIDER=none)"
+
+
+def loader_js() -> str:
+    """JavaScript that the app and the booth website include to load the chosen assistant.
+
+    The AnveVoice embed id is public by design (it identifies the widget, like a site key), so it is
+    fine in the page. No secret is ever written here.
+    """
+    p = provider()
+    if p == "anvevoice":
+        eid = anvevoice_embed_id()
+        if not eid:
+            return 'console.info("[Golden Hour] Voice assistant is off: add ANVEVOICE_EMBED_ID to .env and restart the server.");\n'
+        src = f"{ANVEVOICE_LOADER}?embedId={eid}"
+        return ("(function () {\n"
+                "  if (document.querySelector('script[data-gha-voice]')) return;\n"
+                "  var s = document.createElement('script');\n"
+                f"  s.src = {json.dumps(src)};\n"
+                "  s.defer = true; s.async = true; s.setAttribute('data-gha-voice', 'anvevoice');\n"
+                "  s.onerror = function () { console.warn('[Golden Hour] AnveVoice could not be loaded. Check the internet connection.'); };\n"
+                "  document.body.appendChild(s);\n"
+                "  document.documentElement.setAttribute('data-voice', 'anvevoice');\n"
+                "})();\n")
+    if p == "openai":
+        return ("(function () {\n"
+                "  if (document.querySelector('script[data-gha-voice]')) return;\n"
+                "  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/voice.css'; document.head.appendChild(l);\n"
+                "  var s = document.createElement('script'); s.src = '/voice.js'; s.setAttribute('data-gha-voice', 'openai');\n"
+                "  document.body.appendChild(s);\n"
+                "  document.documentElement.setAttribute('data-voice', 'openai');\n"
+                "})();\n")
+    return "/* Voice assistant switched off (VOICE_PROVIDER=none). */\n"
 
 
 def rules_text() -> str:
