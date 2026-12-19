@@ -22,7 +22,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from agents import demo, prechecks, tracker, validation, voice
+from agents import demo, drafter, prechecks, tracker, validation, voice
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
@@ -118,9 +118,9 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
     coerced = about.get("coerced") == "yes"
     tri = demo.triage(about["scam_type"], coerced, dt, now())
     name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
-    pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, about.get("story") or "",
-                      ack=ack, account_last4=(details.get("account_last4") or "").strip())
-    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
+    pack = drafter.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, about.get("story") or "",
+                         ack=ack, account_last4=(details.get("account_last4") or "").strip())
+    lines = drafter.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
 
     # The check: a separate pass over the finished drafts (code pre-checks until the Checker agent exists).
     texts = {
@@ -262,12 +262,12 @@ def case_view(case: CaseFile) -> dict:
         "bank_reported_on": reported.isoformat() if reported else None,
         "letters": {
             "restoration": {
-                "text": demo.restoration_claim(name, amount, utr, bank, case.ack_number, today),
+                "text": drafter.restoration_claim(name, amount, utr, bank, case.ack_number, today),
                 "rule": "Rule: MHA SOP, 2 Jan 2026 · up to ₹50,000 without an FIR, no court order",
                 "ready": True,
             },
             "escalation": {
-                "text": demo.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date()),
+                "text": drafter.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date()),
                 "rule": "Rule: RBI Integrated Ombudsman Scheme · 30 days without a reply",
                 "ready": escalation_ready,
             },
