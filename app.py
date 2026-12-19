@@ -44,7 +44,6 @@ with st.form("intake"):
     coerced = st.radio("Were you pressured, threatened or forced to make the payment?", ["No","Yes","Not sure"], horizontal=True)
     loss_date = st.date_input("Approximate transaction date")
     loss_time = st.time_input("Approximate transaction time")
-    confirmed = st.checkbox("I have reviewed the extracted details and confirm they are accurate before generating drafts.")
     submit = st.form_submit_button("Extract details and prepare my case", type="primary", use_container_width=True)
 if submit:
     if provider == "anthropic" and not os.getenv("ANTHROPIC_API_KEY"):
@@ -60,7 +59,6 @@ if submit:
             st.session_state["scam_type"] = scam_type
             st.session_state["coerced"] = coerced
             st.session_state["loss_datetime"] = datetime.combine(loss_date,loss_time).replace(tzinfo=timezone.utc).isoformat()
-            st.session_state["confirmed"] = confirmed
         except Exception as e:
             st.error(f"Could not process this evidence: {e}")
 if "record" in st.session_state:
