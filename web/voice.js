@@ -647,7 +647,7 @@
   };
   // Booth website: each target and the tab it is on (point_to opens that tab first).
   const SITE_TARGETS = {
-    try_button: ["overview", '.hero .btn-primary'], open_app: ["try", ".try-bar .app-link"], demo_video: ["overview", ".hero .device"],
+    try_button: ["overview", '.hero .btn-primary'], open_app: ["try", ".try-bar .app-link"], demo_video: ["overview", ".hero .app-device"],
     agent_steps: ["how", "#flow"], app_screens: ["how", "#screens"], human_approval: ["how", ".card-amber"],
     example_run: ["try", '[data-mode="recorded"]'], sandbox: ["try", '[data-mode="sandbox"]'], walkthrough_video: ["try", '[data-mode="video"]'],
     synthetic_warning: ["try", ".warning"], results: ["evidence", "#metrics"], what_it_gets_wrong: ["evidence", ".list-x"],

@@ -530,3 +530,24 @@ body::before { /* soft aurora behind every page */
   body::before, .page::before, .page::after, .app-stage::before, .btn-glow { animation: none; }
   .card:hover, .node:hover, .sample:hover { transform: none; }
 }
+
+/* the assistant lives on the home page */
+.hero { grid-template-columns: minmax(0, 1fr) auto; }
+.hero .app-stage { align-self: center; justify-self: end; flex-direction: column; gap: 12px; display: flex; align-items: center; }
+.hero .app-device { width: 390px; }
+.hero .app-device iframe { height: min(720px, 74vh); }
+.app-max-btn { position: relative; z-index: 2; }
+.hero .btn-ghost.app-max-btn { color: #fff; border-color: rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.06); }
+body.app-max { overflow: hidden; }
+body.app-max main { z-index: 100; }
+body.app-max .hero .app-stage { position: fixed; inset: 0; z-index: 1000; padding: 16px; justify-content: center; justify-self: stretch; align-self: stretch; width: auto; height: auto;
+  background: radial-gradient(60vw 50vw at 12% 8%, rgba(76, 95, 215, 0.55), transparent 60%), linear-gradient(160deg, #0a1838, #13306a); }
+body.app-max .hero .app-device { --rx: 0deg; --ry: 0deg; transform: none; width: min(560px, 100%); flex: 1; display: flex; padding: 8px; border-radius: 28px; }
+body.app-max .hero .app-device iframe { height: auto; flex: 1; border-radius: 20px; }
+body.app-max .app-stage::before { display: none; }
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero .app-stage { justify-self: center; width: 100%; }
+  .hero .app-device { width: 100%; max-width: 440px; }
+  .hero .app-device iframe { height: 80vh; }
+}

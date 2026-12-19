@@ -53,43 +53,12 @@
         </ul>
       </div>
 
-      <div class="hero-demo">
-        <div class="demo-media" id="demo-media">
-          <figure class="device tilt" aria-label="Screen recording of the app, a full case in 38 seconds">
-            <div class="device-screen">
-              <video id="demo-video" src="assets/demo.mp4" poster="assets/demo-poster.webp" autoplay muted loop playsinline preload="metadata"></video>
-            </div>
-            <span class="device-glare" aria-hidden="true"></span>
-          </figure>
-          <figcaption class="media-cap">Real screen recording · one case, start to finish · synthetic data</figcaption>
+      <div class="hero-demo app-stage" id="app-stage">
+        <div class="app-device tilt">
+          <iframe id="app-frame" title="Golden Hour Assistant" allow="microphone; clipboard-write" data-src="/app/?embed=1"></iframe>
         </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════ GET HELP: the working app, inside the site ═══════════════ -->
-    <section class="view page help-page" id="view-help" data-view="help" hidden>
-      <div class="help-grid">
-        <div class="help-copy">
-          <p class="eyebrow">Get help</p>
-          <h2 class="display-sm">Talk to Golden Hour Assistant</h2>
-          <p class="lede">Tell the assistant what happened, by voice or text, in English or Hindi. It asks one question at a time, explains what to do now, and walks you through all seven steps to a checked case summary.</p>
-          <ol class="help-steps">
-            <li><b>Talk</b><span>Explain what happened in your own words.</span></li>
-            <li><b>Check</b><span>Review the incident summary and fix anything.</span></li>
-            <li><b>Report</b><span>Use your prepared details with 1930, cybercrime.gov.in and your bank.</span></li>
-          </ol>
-          <div class="help-safe">
-            <p><b>Your safety first.</b> The assistant never asks for an OTP, UPI PIN or password, never promises your money back, and never reports anything for you.</p>
-            <p class="help-lines"><a href="tel:1930">Call 1930</a> · <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a> · <a href="tel:112">Emergency 112</a></p>
-          </div>
-          <a class="btn btn-ghost btn-sm" id="app-full" href="/app/" target="_blank" rel="noopener">Open full screen <span aria-hidden="true">↗</span></a>
-        </div>
-        <div class="app-stage">
-          <div class="app-device tilt">
-            <iframe id="app-frame" title="Golden Hour Assistant" allow="microphone; clipboard-write" data-src="/app/?embed=1"></iframe>
-          </div>
-          <p class="app-offline" id="app-offline" hidden>The assistant runs on the Golden Hour Assistant server. Start it with the app, then reload this page.</p>
-        </div>
+        <p class="app-offline" id="app-offline" hidden>The assistant runs on the Golden Hour Assistant server. Start it with the app, then reload this page.</p>
+        <button class="btn btn-ghost btn-sm app-max-btn" id="app-max" type="button" aria-pressed="false">Full screen</button>
       </div>
     </section>
 

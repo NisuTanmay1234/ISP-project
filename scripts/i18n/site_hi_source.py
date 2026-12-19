@@ -104,6 +104,8 @@ EXACT = {
     "Emergency 112": "आपातकाल 112",
     "Open full screen": "पूरी स्क्रीन पर खोलें",
     "The assistant runs on the Golden Hour Assistant server. Start it with the app, then reload this page.": "असिस्टेंट गोल्डन ऑवर असिस्टेंट के सर्वर पर चलता है। ऐप के साथ उसे चालू करें, फिर यह पेज दोबारा लोड करें।",
+    "Full screen": "पूरी स्क्रीन",
+    "Exit full screen": "पूरी स्क्रीन से बाहर",
     "Talk, then confirm": "बात करें, फिर पक्का करें",
     "A short chat, typed or spoken, notes the details and explains what to do now. The person checks the summary and confirms. Nothing else opens before that.": "एक छोटी बातचीत, लिखकर या बोलकर, जानकारी नोट करती है और बताती है कि अभी क्या करें। व्यक्ति सारांश जाँचकर पक्का करता है। उससे पहले कुछ और नहीं खुलता।",
     "Person reports and reads": "व्यक्ति शिकायत करता है और पढ़ता है",

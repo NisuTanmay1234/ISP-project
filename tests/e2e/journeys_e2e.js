@@ -222,14 +222,21 @@ const clean = async (p, label) => {
   const siteErrors = []; site.on("pageerror", (e) => siteErrors.push(e.message));
   await site.goto(BASE + "/");
   ok(/The first hour after a fraud/.test(await site.textContent("h1")) && !/ISP138|Group 3|\[Booth/.test(await site.textContent("body")), "site: home page is the showcase, without group or booth labels");
-  await site.click('.hero [data-nav="help"]');
+  ok(await site.isVisible("#app-frame"), "site: the assistant is on the home page, no tab change needed");
   const app = site.frameLocator("#app-frame");
   await app.locator(".msg.agent").waitFor({ timeout: 15000 });
   await app.locator("#chat-input").fill("A fake KYC caller took 48,500 rupees from my HDFC account by UPI yesterday at 11:05 am");
   await app.locator("#chat-input").press("Enter");
-  await app.locator(".msg.agent >> nth=1").waitFor({ timeout: 15000 });
-  ok(/₹48,500/.test(await app.locator(".msg.agent >> nth=1").textContent()), "site: the assistant works inside the Get help tab");
+  await app.locator(".msg.agent:not(.typing) >> nth=1").waitFor({ timeout: 15000 });
+  ok(/₹48,500/.test(await app.locator(".msg.agent:not(.typing) >> nth=1").textContent()), "site: the assistant works on the home page");
   ok(!(await app.locator("#vdock").count()), "site: no second voice widget inside the embedded app");
+  const pages = ctx.pages().length;
+  await site.click("#app-max");
+  ok(await site.evaluate(() => document.body.classList.contains("app-max")) && ctx.pages().length === pages, "site: full screen opens on the same page, no new browser tab");
+  await site.keyboard.press("Escape");
+  ok(!(await site.evaluate(() => document.body.classList.contains("app-max"))), "site: Esc leaves full screen");
+  await site.click('.tabs [data-nav="help"]');
+  ok(/overview/.test(await site.evaluate(() => document.body.dataset.view)), "site: “Get help” brings you to the assistant on the same page");
   ok(siteErrors.length === 0, `site: no page errors ${siteErrors.join("; ")}`);
   await ctx.close();
 

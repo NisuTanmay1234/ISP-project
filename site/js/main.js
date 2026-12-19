@@ -14,14 +14,17 @@
   const viewListeners = [];
   let currentView = "overview";
   function show(name) {
+    const toApp = name === "help"; // “Get help” is the assistant on the home page
     if (!views.some((v) => v.dataset.view === name)) name = "overview";
     currentView = name;
     views.forEach((v) => (v.hidden = v.dataset.view !== name));
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
     document.body.dataset.view = name;
     if (name === "try") startRecorded();
-    if (name === "help") loadApp();
-    window.scrollTo({ top: 0 });
+    if (name === "overview") loadApp();
+    $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
+    if (toApp) setTimeout(() => $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    else window.scrollTo({ top: 0 });
     viewListeners.forEach((cb) => { try { cb(); } catch (e) { /* never break the page */ } });
   }
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
@@ -34,12 +37,20 @@
       if (!engine) { f.hidden = true; $("#app-offline").hidden = false; return; }
       const hi = window.SiteLang && window.SiteLang.lang === "hi";
       f.src = f.dataset.src + (hi ? "&lang=hi" : "");
-      $("#app-full").href = "/app/" + (hi ? "?lang=hi" : "");
     });
   }
+  // Full screen on the same page (no new browser tab); Esc or the button returns.
+  const maxBtn = $("#app-max");
+  function setMax(on) {
+    document.body.classList.toggle("app-max", on);
+    maxBtn.setAttribute("aria-pressed", String(on));
+    maxBtn.textContent = on ? "Exit full screen" : "Full screen";
+  }
+  if (maxBtn) maxBtn.addEventListener("click", () => setMax(!document.body.classList.contains("app-max")));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("app-max")) setMax(false); });
 
   // ── Demo media: video if configured ─────────────────────────
-  if (cfg.demoVideoUrl) {
+  if (cfg.demoVideoUrl && $("#demo-media")) {
     const isEmbed = /youtube|youtu\.be|vimeo|loom/.test(cfg.demoVideoUrl);
     $("#demo-media").innerHTML = isEmbed
       ? `<div class="video"><iframe src="${esc(cfg.demoVideoUrl)}" title="Demo video" allow="autoplay; fullscreen" allowfullscreen></iframe></div><figcaption class="media-cap">90-second demo on synthetic data</figcaption>`

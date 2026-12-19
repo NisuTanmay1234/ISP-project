@@ -44,7 +44,7 @@ def test_index_and_config(base):
     with urllib.request.urlopen(base + "/app/") as r:
         assert b"/app.js" in r.read()
     with urllib.request.urlopen(base + "/") as r:  # one website: the showcase, with the app inside
-        assert b'data-view="help"' in r.read()
+        assert b'id="app-frame"' in r.read()
     status, cfg = call(base, "GET", "/api/config")
     assert status == 200 and len([s for s in cfg["samples"] if not s["hard"]]) == 6
 
