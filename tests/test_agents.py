@@ -87,7 +87,7 @@ def test_ai_drafts_pass_both_checks(fake_llm):
     d = build()
     assert d["passed"] and d["agents"]["drafter"] == "ai" and d["agents"]["checker"] == "code + ai"
     assert d["ncrp_fields"]["Description"] == GOOD["description"] and GOOD["letter_summary"] in d["bank_letter"]
-    assert any("separate AI checker" in c["label"] for c in d["checks"])
+    assert any(c["label"] == "Reviewed a second time, separately" for c in d["checks"])  # the AI Checker's verdict
     assert [k for k, _ in fake_llm.calls].count("checker") == 1  # the Checker is its own call
 
 

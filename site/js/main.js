@@ -6,6 +6,10 @@
   // Values still in [brackets] are unfilled placeholders: never show them to visitors.
   const isTodo = (v) => /^\[.*\]$/.test(String(v));
   const fmt = (v) => (isTodo(v) ? "" : esc(v));
+  // The customer site (index.html) shows results only. The project notes page (project.html) also shows the
+  // technical view: each agent step, timings and test results.
+  const PROJECT = document.body.dataset.audience === "project";
+  const on = (sel) => document.querySelector(sel); // optional element: null when this page doesn't have it
 
   // ── Config into the page ───────────────────────────────────
   $$("[data-cfg]").forEach((el) => { el.innerHTML = fmt(cfg[el.dataset.cfg] ?? ""); });
@@ -26,7 +30,7 @@
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 
   // ── Demo media: video if configured ─────────────────────────
-  if (cfg.demoVideoUrl) {
+  if (cfg.demoVideoUrl && on("#demo-media")) {
     const isEmbed = /youtube|youtu\.be|vimeo|loom/.test(cfg.demoVideoUrl);
     $("#demo-media").innerHTML = isEmbed
       ? `<div class="video"><iframe src="${esc(cfg.demoVideoUrl)}" title="Demo video" allow="autoplay; fullscreen" allowfullscreen></iframe></div><figcaption class="media-cap">90-second demo on synthetic data</figcaption>`
@@ -82,20 +86,29 @@
     }
   }
 
+  // Customer view of what was read: plain labels, no scores.
+  function renderFound(el, fields) {
+    el.innerHTML = `<table class="found">${fields.map(([k, v, c]) => {
+      const missing = !c;
+      const state = missing ? `<span class="state miss">Not found</span>` : c < 0.8 ? `<span class="state check">Please check</span>` : `<span class="state ok">Found</span>`;
+      return `<tr><td>${esc(k)}</td><td class="${missing ? "muted" : ""}">${missing ? "—" : esc(v)}</td><td>${state}</td></tr>`;
+    }).join("")}</table>`;
+  }
+
   function renderOutput(el, out, checks) {
     el.innerHTML =
-      (checks ? `<div class="doc"><p class="doc-k">Final check</p><ul class="checks">${checks.map((c) => `<li class="${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "✗"} ${esc(c.label)}</li>`).join("")}</ul></div>` : "") +
+      (checks ? `<div class="doc"><p class="doc-k">${PROJECT ? "Final check" : "Safety checks"}</p><ul class="checks">${checks.map((c) => `<li class="${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "✗"} ${esc(c.label)}</li>`).join("")}</ul></div>` : "") +
       `<div class="doc"><p class="doc-k">1930 call script</p><ol class="script">${(window.SiteLang && window.SiteLang.lang === "hi" && out.callScriptHi || out.callScript).map((l) => `<li>${esc(l)}</li>`).join("")}</ol></div>` +
-      `<div class="doc"><p class="doc-k">NCRP complaint fields</p><table class="kv">${out.ncrp.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("")}</table></div>` +
-      (out.letter ? `<details class="doc"><summary class="doc-k">Bank dispute letter · open</summary><pre class="letter">${esc(out.letter)}</pre></details>` : "") +
-      `<div class="doc"><p class="doc-k">Deadlines</p><table class="kv">${out.deadlines.map(([k, v, n]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b> <span class="muted">${esc(n)}</span></td></tr>`).join("")}</table></div>`;
+      `<div class="doc"><p class="doc-k">${PROJECT ? "NCRP complaint fields" : "Your complaint for cybercrime.gov.in"}</p><table class="kv">${out.ncrp.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("")}</table></div>` +
+      (out.letter ? `<details class="doc"><summary class="doc-k">${PROJECT ? "Bank dispute letter · open" : "Letter to your bank (tap to open)"}</summary><pre class="letter">${esc(out.letter)}</pre></details>` : "") +
+      `<div class="doc"><p class="doc-k">${PROJECT ? "Deadlines" : "Your deadlines"}</p><table class="kv">${out.deadlines.map(([k, v, n]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b> <span class="muted">${esc(n)}</span></td></tr>`).join("")}</table></div>`;
   }
 
   // ── Recorded run ───────────────────────────────────────────
   const run = window.EXAMPLE_RUN;
   let recordedShown = false;
   function startRecorded(force) {
-    if (recordedShown && !force) return;
+    if (!on("#run-meta") || (recordedShown && !force)) return;
     recordedShown = true;
     $("#run-meta").innerHTML =
       `<span class="pill pill-syn">Synthetic data</span><span class="pill">${esc(run.scenario)}</span>` +
@@ -105,7 +118,7 @@
     renderSteps($("#run-steps"), run.steps, true);
     renderOutput($("#run-output"), run.output, run.checks);
   }
-  $("#replay").addEventListener("click", () => startRecorded(true));
+  if (on("#replay")) $("#replay").addEventListener("click", () => startRecorded(true));
 
   // ── Mode switch ────────────────────────────────────────────
   $$(".segmented button").forEach((b) =>
@@ -122,7 +135,7 @@
   let current = samples.find((x) => x.id === "Fake KYC call") || samples[0];
   const ta = $("#sb-text");
   $("#samples").innerHTML = samples
-    .map((s) => `<button class="sample" data-id="${esc(s.id)}"><span class="mono muted">${s.hard ? "harder case" : "sample"} · synthetic</span><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></button>`)
+    .map((s) => `<button class="sample" data-id="${esc(s.id)}"><span class="mono muted">${PROJECT ? `${s.hard ? "harder case" : "sample"} · synthetic` : "Sample case"}</span><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></button>`)
     .join("");
   function pick(id) {
     current = samples.find((s) => s.id === id);
@@ -249,7 +262,8 @@ Please record this dispute, take action on the receiving account, and send me a 
       { agent: read.extractor && read.extractor.agent === "ai" ? "Extractor (code + local AI)" : "Extractor (app engine)", ms: tRead, note: `Read ${out.filter((x) => x[2] > 0).length} of 5 fields.` + (read.scam_signs && read.scam_signs.length ? ` Scam sign flagged: ${read.scam_signs.map((x) => x.label).join("; ")}. Only read, never followed.` : ""), out },
       { agent: "Person confirms", human: true, note: missing.length ? `Missing: ${missing.map((k) => label[k]).join(", ")}. In the app, Continue stays locked until the person types them.` : "In the app, every yellow or red field must be confirmed before Continue unlocks. The sandbox confirms them for you." },
     ];
-    if (missing.length) return { steps, blocked: "The app would stop here until the missing fields are typed in." };
+    if (missing.length) return { steps, out, blocked: PROJECT ? "The app would stop here until the missing fields are typed in."
+      : `We couldn't find the ${missing.map((k) => label[k].toLowerCase()).join(", ")} in this message. In the full assistant you would type ${missing.length > 1 ? "them" : "it"} in. Try another sample, or check the message.` };
     const scam = (current && current.scam_type) || "Other";
     const body = {
       about: { scam_type: scam, when: "today", coerced: current && current.coerced ? "yes" : "no" },
@@ -260,20 +274,22 @@ Please record this dispute, take action on the receiving account, and send me a 
     const res = await fetch("/api/drafts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await res.json();
     const tDraft = performance.now() - t1;
-    if (!res.ok) return { steps: steps.concat([{ agent: "Server gate", fail: true, note: d.error + " " + Object.values(d.errors || {}).join(" ") }]), blocked: "The server refused the case, so nothing was drafted." };
+    if (!res.ok) return { steps: steps.concat([{ agent: "Server gate", fail: true, note: d.error + " " + Object.values(d.errors || {}).join(" ") }]), out,
+      blocked: PROJECT ? "The server refused the case, so nothing was drafted." : (Object.values(d.errors || {})[0] || d.error || "Some details need checking. Please try another sample.") };
     const tri = d.triage;
     steps.push(
       { agent: "Triage (rules)", ms: 0, note: `${tri.scam_type} · ${tri.hours_since_loss} h since the payment (demo clock) · urgency ${tri.urgency} · rules ${tri.regime === "from_2027" ? "from 1 Jan 2027" : "before 2027"}.` },
       { agent: "Drafter + check", ms: tDraft, fail: !d.passed, note: d.passed ? "Wrote the script (English and Hindi), complaint fields and bank letter. All checks passed." : "Blocked: " + d.problems.join("; ") },
     );
     return {
-      steps, checks: d.checks, passed: d.passed,
+      steps, out, checks: d.checks, passed: d.passed,
       output: {
         callScript: d.call_script.en.map((x) => `${x.tag.toUpperCase()}: ${x.text}`),
         callScriptHi: d.call_script.hi && d.call_script.hi.map((x) => `${x.tag.toUpperCase()}: ${x.text}`),
         ncrp: Object.entries(d.ncrp_fields).filter(([k, v]) => v && k !== "Description"),
         letter: d.bank_letter,
-        deadlines: [["Deadlines", "worked out when the case is saved", "after the 1930 call"]],
+        deadlines: PROJECT ? [["Deadlines", "worked out when the case is saved", "after the 1930 call"]]
+          : [["When", "Counted from the day you call 1930", ""], ["Where", "Shown in the full assistant, most urgent first", ""]],
       },
     };
   }
@@ -289,14 +305,17 @@ Please record this dispute, take action on the receiving account, and send me a 
     if (engine) {
       const btn = $("#sb-run"); btn.disabled = true;
       try {
+        if (!PROJECT) btn.textContent = "Preparing your plan…";
         const r = await runOnApp(text);
         $("#sb-result").hidden = false;
-        renderSteps($("#sb-steps"), r.steps, true);
-        if (r.blocked || !r.passed) $("#sb-output").innerHTML = `<div class="doc"><p class="doc-k">Held back</p><p>${esc(r.blocked || "The check found problems, so no documents are shown.")}</p></div>`;
+        if (PROJECT) renderSteps($("#sb-steps"), r.steps, true);
+        else renderFound($("#sb-found"), r.out);
+        if (r.blocked || !r.passed) $("#sb-output").innerHTML = `<div class="doc"><p class="doc-k">${PROJECT ? "Held back" : "We need a little more"}</p><p>${esc(r.blocked || (PROJECT ? "The check found problems, so no documents are shown." : "Some details didn't pass our safety checks, so nothing is shown yet. Please try another sample."))}</p></div>`;
         else renderOutput($("#sb-output"), r.output, r.checks);
+        if (!PROJECT) $("#sb-result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
       } catch (e) {
-        gEl.hidden = false; gEl.textContent = "Couldn't reach the app engine. Is server.py still running?";
-      } finally { btn.disabled = false; }
+        gEl.hidden = false; gEl.textContent = PROJECT ? "Couldn't reach the app engine. Is server.py still running?" : "Something went wrong while preparing your plan. Please try again in a moment.";
+      } finally { btn.disabled = false; if (!PROJECT) btn.textContent = "Show my plan"; }
       return;
     }
     const x = extract(text);
@@ -313,15 +332,19 @@ Please record this dispute, take action on the receiving account, and send me a 
       { agent: "Case Tracker", ms: 0, note: "Deadlines computed in plain code from the payment date." },
     ];
     $("#sb-result").hidden = false;
-    renderSteps($("#sb-steps"), steps, true);
+    if (PROJECT) renderSteps($("#sb-steps"), steps, true);
+    else renderFound($("#sb-found"), x.fields);
     if (problems.length) {
-      $("#sb-output").innerHTML = `<div class="doc"><p class="doc-k">Held back</p><p>The Checker found problems, so no documents are shown. In the app, the Drafter gets one retry, then the victim is asked to fix the details.</p></div>`;
+      $("#sb-output").innerHTML = PROJECT
+        ? `<div class="doc"><p class="doc-k">Held back</p><p>The Checker found problems, so no documents are shown. In the app, the Drafter gets one retry, then the victim is asked to fix the details.</p></div>`
+        : `<div class="doc"><p class="doc-k">We need a little more</p><p>Some details are missing from this message, so your plan isn't ready yet. In the full assistant you would type them in. Try another sample.</p></div>`;
     } else {
       renderOutput($("#sb-output"), d);
     }
   });
 
   appReady.then(() => {
+    if (!on("#engine")) return;
     $("#engine").innerHTML = engine
       ? `<span class="pill pill-live">● Live</span> Runs the real app engine on this laptop (<code>server.py</code>): the same reader, drafts and checks as the app.`
       : `<span class="pill">Browser stand-in</span> Opened without the app server, so a simplified copy of the reader runs in your browser. At the booth, the live version runs the real app.`;
@@ -335,12 +358,16 @@ Please record this dispute, take action on the receiving account, and send me a 
 
   // ── Evidence ───────────────────────────────────────────────
   const R = window.RESULTS;
+  if (on("#metrics")) {
   $("#tested-on").innerHTML = "Tested on: " + fmt(R.tested);
   $("#metrics").innerHTML = R.metrics
     .map((m) => `<div class="metric"><p class="metric-l">${esc(m.label)}</p><p class="metric-v ${m.measured == null ? "pending" : ""}">${m.measured == null ? "—" : esc(m.measured)}</p><p class="metric-t"><span>Measured ${esc(R.measuredOn || "")}</span> · Target ${esc(m.target)}</p>${m.note ? `<p class="metric-n">${esc(m.note)}</p>` : ""}</div>`)
     .join("");
 
+  }
+
   // ── Team ───────────────────────────────────────────────────
+  if (on("#members")) {
   $("#members").innerHTML = cfg.members
     .map((m) => `<li><b>${fmt(m.name)}</b><span>${m.id ? `<span class="mono">${esc(m.id)}</span>` : ""}${m.role ? `<br>${esc(m.role)}` : ""}</span></li>`)
     .join("");
@@ -362,6 +389,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     $("#qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
   } catch (e) { $("#qr").textContent = "QR unavailable"; }
   $("#qr-url").textContent = siteUrl.replace(/^https?:\/\//, "");
+  }
 
   // ── Account ────────────────────────────────────────────────
   function renderAccount(user) {
@@ -379,7 +407,7 @@ Please record this dispute, take action on the receiving account, and send me a 
 
   // ── Bridge for the PaisaBodyguard voice dock (web/voice.js) ──
   // Read-only: which tab is open, open a tab, and read a tab's text so answers come from the page.
-  const TITLES = { overview: "Overview", how: "How it works", try: "Try it", evidence: "Evidence", team: "Team" };
+  const TITLES = Object.fromEntries($$(".tabs a[data-nav]").map((a) => [a.dataset.nav, a.textContent.trim()]));
   let signedIn = false;
   window.Auth.getUser().then((u) => { signedIn = Boolean(u); });
   window.BOOTH = {

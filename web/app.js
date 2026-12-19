@@ -572,7 +572,6 @@ function view4() {
   return `${topbar()}${progress()}
     ${p.kind === "manual" ? `<h1 id="title" tabindex="-1">Type the details</h1><p class="sub">Copy them from your bank app or SMS. Tap a row to fill it in.</p>` : heading(4)}
     ${r?.note ? `<div class="box check">${esc(r.note)}</div>` : ""}
-    ${r?.extractor ? `<p class="sub agents-note" id="extractor-note">${esc(extractorNote(r.extractor))}</p>` : ""}
     <div class="card">${ev}${rows}
       <div class="legend">${pill("done", "Clear")}${pill("check", "Check")}${pill("urgent", "Missing")}</div>
       ${p.kind === "manual" || p.kind === "image" ? `<div class="box urgent" style="margin-top:12px">Never type your OTP, PIN or full card number here.</div>` : ""}
@@ -612,12 +611,6 @@ function view5() {
 }
 
 
-function extractorNote(x) {
-  if (x.agent !== "ai") return "Read by code on this computer. (Start the local AI to have it read the proof too.)";
-  const n = (x.filled || []).length + (x.disagreed || []).length;
-  return "Read by code and by the free AI on this computer" +
-    (n ? `; ${n} field${n > 1 ? "s" : ""} where they differed or only the AI found it ${n > 1 ? "are" : "is"} marked Check.` : "; both agreed.");
-}
 
 function view6() {
   const d = S.drafts;
@@ -640,10 +633,7 @@ function view6() {
   const r = S.reviewed;
   const bs = bankShort(S.details.bank);
   const both = r.ncrp_viewed && r.letter_viewed;
-  const ag = d.agents || {};
-  const who = ag.drafter === "ai"
-    ? `Written by the free AI on this computer${ag.redrafted ? " (rewritten once after a check)" : ""}, then checked by code and by a separate AI checker.`
-    : "Written from a fixed template, then checked by code. (Start the local AI to have it write the story parts.)";
+  const who = "Both documents are written from the details you confirmed and checked for mistakes. Open and read each one before you send it.";
   return `${topbar()}${progress()}${heading(6)}
     <p class="sub agents-note" id="agents-note">${esc(who)}</p>
     <div class="card">
@@ -1390,7 +1380,7 @@ window.GHA = {
   try {
     CFG = await api("GET", "/api/config");
   } catch (e) {
-    $("#app").innerHTML = `<h1>Can't reach the app server</h1><p>Start it with <code>python3 server.py</code>, then reload.</p>
+    $("#app").innerHTML = `<h1>Golden Hour Assistant is unavailable right now</h1><p>Please check your connection and reload the page in a minute.</p>
       <div class="box urgent"><b>Lost money right now? Call 1930</b> or report at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</div>`;
     return;
   }

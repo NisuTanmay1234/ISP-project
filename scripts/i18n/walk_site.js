@@ -38,11 +38,13 @@ async function grab(p, where) {
   });
   await p.goto(BASE + "/booth/"); await p.waitForTimeout(1500);
   if (LANG === "hi") { await p.click("#lang-toggle"); await p.waitForTimeout(300); }
-  for (const tab of ["overview", "how", "try", "evidence", "team"]) {
+  const tabs = await p.$$eval(".tabs [data-nav]", (as) => as.map((a) => a.dataset.nav));
+  for (const tab of tabs) {
     await p.click(`.tabs [data-nav="${tab}"]`); await p.waitForTimeout(400); await grab(p, tab);
   }
   await p.click('.tabs [data-nav="try"]');
-  for (const m of ["video", "recorded", "sandbox"]) { await p.click(`[data-mode="${m}"]`); await p.waitForTimeout(300); await grab(p, "try " + m); }
+  const modes = await p.$$eval("[data-mode]", (bs) => bs.map((x) => x.dataset.mode));
+  for (const m of modes.reverse()) { await p.click(`[data-mode="${m}"]`); await p.waitForTimeout(300); await grab(p, "try " + m); }
   const samples = p.locator("#samples .sample");
   const n = await samples.count();
   for (let i = 0; i < n; i++) {

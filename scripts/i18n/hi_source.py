@@ -5,6 +5,11 @@ NCRP, bank names and web addresses exactly as they are.
 """
 
 EXACT = {
+    # Customer-facing site and app wording
+    'Both documents are written from the details you confirmed and checked for mistakes. Open and read each one before you send it.': 'दोनों दस्तावेज़ आपके पक्के किए विवरण से लिखे गए हैं और गलतियों के लिए जाँचे गए हैं। भेजने से पहले हर एक को खोलकर पढ़ें।',
+    'Golden Hour Assistant is unavailable right now': 'Golden Hour Assistant अभी उपलब्ध नहीं है',
+    'Please check your connection and reload the page in a minute.': 'कृपया अपना कनेक्शन जाँचें और एक मिनट में पेज फिर से खोलें।',
+    'Reviewed a second time, separately': 'अलग से दोबारा जाँचा गया',
     # --- top bar, progress, banner ---
     "Demo · sample cases only": "डेमो · केवल नमूना केस",
     "Golden Hour Assistant": "गोल्डन ऑवर असिस्टेंट",

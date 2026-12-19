@@ -86,7 +86,7 @@ def test_local_voice_routes(base, monkeypatch):
 
 def test_booth_site_served(base):
     with urllib.request.urlopen(base + "/booth/") as r:
-        assert b"Run a case on sample data" in r.read()
+        assert b"See what you get, using a sample case" in r.read()
     req = urllib.request.Request(base + "/booth/assets/demo.mp4", headers={"Range": "bytes=0-99"})
     with urllib.request.urlopen(req) as r:
         assert r.status == 206 and len(r.read()) == 100

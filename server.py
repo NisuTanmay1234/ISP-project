@@ -215,7 +215,7 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
         {"label": "No promise of getting money back", "ok": "promises recovery" not in joined},
     ]
     if agents_info.get("checker") == "code + ai" and agents_info.get("drafter") == "ai":
-        checks.append({"label": "A separate AI checker on this computer agrees", "ok": True})
+        checks.append({"label": "Reviewed a second time, separately", "ok": True})
     return {
         "triage": tri.model_dump(),
         "call_script": lines,

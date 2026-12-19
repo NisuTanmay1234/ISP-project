@@ -27,7 +27,7 @@
       </div>
 
       <h1 class="h3" id="login-title">Welcome back</h1>
-      <p class="muted" id="login-sub">Sign in to use the live sandbox.</p>
+      <p class="muted" id="login-sub">Sign in to your Golden Hour Assistant account.</p>
 
       <div class="notice" id="not-configured" hidden>
         <b>Sign-in is not set up yet.</b> Add your Supabase project URL and anon key to <code>js/config.js</code>.
@@ -83,7 +83,7 @@
       mode = m;
       document.querySelectorAll(".segmented button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === m)));
       $("#login-title").textContent = m === "signin" ? "Welcome back" : "Create an account";
-      $("#login-sub").textContent = m === "signin" ? "Sign in to use the live sandbox." : "It takes ten seconds. We only keep your email for sign-in.";
+      $("#login-sub").textContent = m === "signin" ? "Sign in to your Golden Hour Assistant account." : "It takes ten seconds. We only keep your email for sign-in.";
       $("#submit").textContent = m === "signin" ? "Sign in" : "Create account";
       $("#google-label").textContent = m === "signin" ? "Continue with Google" : "Sign up with Google";
       $("#password").autocomplete = m === "signin" ? "current-password" : "new-password";

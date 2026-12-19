@@ -209,10 +209,9 @@ TOOLS = [
 
 
 # Booth website tools: only look at and move around the site's own tabs.
-SITE_SECTIONS = ["overview", "how", "try", "evidence", "team"]
-SITE_TARGETS = ["try_button", "open_app", "demo_video", "agent_steps", "app_screens", "human_approval", "example_run",
-                "sandbox", "walkthrough_video", "synthetic_warning", "results", "what_it_gets_wrong",
-                "controls_and_limits", "disclaimer", "team_members", "qr_code", "repo_link", "sign_in"]
+SITE_SECTIONS = ["overview", "how", "try", "safety"]
+SITE_TARGETS = ["start_button", "try_button", "demo_video", "steps", "app_screens", "sandbox", "walkthrough_video",
+                "sample_warning", "never_do", "privacy", "questions", "disclaimer", "sign_in"]
 SITE_TOOLS = [
     {
         "type": "function", "name": "get_page",

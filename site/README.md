@@ -3,6 +3,8 @@
 The Golden Hour Assistant booth website: Overview, How it works, Try it, Evidence, Team, and a Supabase sign-in page.
 It is static, so GitHub Pages can host it, and `server.py` also serves it at `/booth/` so the live sandbox runs the real app.
 
+`index.html` is the customer site (Home, How it helps, Try it, Safety): it shows what the product does and never how it works inside. `project.html` is the same site as it was before, for reviewers: the agent steps, measured results and the team. No customer page links to it; open `/booth/project.html` directly.
+
 | File | What to edit |
 |---|---|
 | `js/config.js` | Team name, booth number, members, email, slide/poster/video links, Supabase keys |

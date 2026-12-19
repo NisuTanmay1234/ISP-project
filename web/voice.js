@@ -646,12 +646,11 @@
   };
   // Booth website: each target and the tab it is on (point_to opens that tab first).
   const SITE_TARGETS = {
-    try_button: ["overview", '.hero .btn-primary'], open_app: ["try", ".try-bar .app-link"], demo_video: ["overview", ".hero .device"],
-    agent_steps: ["how", "#flow"], app_screens: ["how", "#screens"], human_approval: ["how", ".card-amber"],
-    example_run: ["try", '[data-mode="recorded"]'], sandbox: ["try", '[data-mode="sandbox"]'], walkthrough_video: ["try", '[data-mode="video"]'],
-    synthetic_warning: ["try", ".warning"], results: ["evidence", "#metrics"], what_it_gets_wrong: ["evidence", ".list-x"],
-    controls_and_limits: ["evidence", ".list-check"], disclaimer: ["evidence", ".disclaimer"],
-    team_members: ["team", "#members"], qr_code: ["team", ".qr-card"], repo_link: ["team", "#links"], sign_in: ["overview", "#account"],
+    start_button: ["overview", ".hero .app-link"], try_button: ["overview", '.hero [data-nav="try"]'], demo_video: ["overview", ".hero .device"],
+    steps: ["how", ".journey"], app_screens: ["how", "#screens"],
+    sandbox: ["try", '[data-mode="sandbox"]'], walkthrough_video: ["try", '[data-mode="video"]'], sample_warning: ["try", ".warning"],
+    never_do: ["safety", ".never"], privacy: ["safety", "#view-safety .list:not(.never)"], questions: ["safety", ".faq"],
+    disclaimer: ["safety", ".disclaimer"], sign_in: ["overview", "#account"],
   };
   function highlight(node) {
     node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
