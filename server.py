@@ -341,7 +341,7 @@ def case_view(case: CaseFile) -> dict:
                 "ready": True,
             },
             "escalation": {
-                "text": demo.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date()),
+                "text": demo.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date(), txn_dt.date()),
                 "rule": ("Rule: RBI Ombudsman Scheme 2026 · 45 days without a reply for fraud from 1 Jan 2027"
                          if regime == "from_2027" else "Rule: RBI Ombudsman Scheme 2026 · 30 days without a reply"),
                 "ready": escalation_ready,
