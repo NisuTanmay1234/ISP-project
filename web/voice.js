@@ -16,7 +16,10 @@
   // "local": the free Hugging Face speech-to-speech engine on this computer, reached through server.py (ADR 013).
   const PROVIDER = window.GHA_VOICE_PROVIDER === "local" ? "local" : "openai";
   const CALLS_URL = PROVIDER === "local" ? "/api/voice/local/calls" : "https://api.openai.com/v1/realtime/calls";
-  let localSession = null, localCallId = "", heartbeat = 0;
+  let localSession = null, localCallId = "", heartbeat = 0, localWsUrl = "";
+  // Local engine over WebSocket (as in the engine's own demo): no ICE/UDP, so firewalls and VPNs don't matter.
+  let ws = null, wsCtx = null, wsMicNode = null, wsOut = null, nextPlayAt = 0;
+  const playing = new Set();
   const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
   const STORE = "gha-voice-v1";
   const CONNECT_TIMEOUT_MS = 20000;
@@ -262,6 +265,7 @@
 
   /* ---------- talking to the server and OpenAI ---------- */
   function send(obj) {
+    if (ws && ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; }
     if (dc && dc.readyState === "open") { dc.send(JSON.stringify(obj)); return true; }
     return false;
   }
@@ -353,7 +357,11 @@
       if (PROVIDER === "local") {
         const r = await fetch("/api/voice/local/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ context: CTX }) });
         if (!r.ok) throw Object.assign(new Error("The server couldn't prepare the voice session."), { kind: "server" });
-        localSession = (await r.json()).session;
+        const j = await r.json();
+        localSession = j.session;
+        localWsUrl = j.ws_url;
+        await connectLocalWs();
+        return;
       } else {
         secret = await mintSecret();
       }
@@ -410,6 +418,110 @@
       if (e && e.kind === "config") st.configured = false;
       fail(text, e && e.kind !== "config", e && e.kind === "mic");
     }
+  }
+
+  /* ---------- local engine over WebSocket ---------- */
+  const RATE = 24000;
+  function b64FromBytes(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function playbackActive() { return wsCtx && (playing.size > 0 || wsCtx.currentTime < nextPlayAt + 0.25); }
+  function playPcm(b64) {
+    if (!wsCtx || !b64) return;
+    const bin = atob(b64);
+    const n = bin.length >> 1;
+    if (!n) return;
+    const buf = wsCtx.createBuffer(1, n, RATE);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+      if (v >= 0x8000) v -= 0x10000;
+      ch[i] = v / 0x8000;
+    }
+    const srcNode = wsCtx.createBufferSource();
+    srcNode.buffer = buf;
+    srcNode.connect(wsOut);
+    const at = Math.max(wsCtx.currentTime + 0.05, nextPlayAt);
+    srcNode.start(at);
+    nextPlayAt = at + buf.duration;
+    playing.add(srcNode);
+    srcNode.onended = () => playing.delete(srcNode);
+  }
+  function stopPlayback() {
+    playing.forEach((n) => { try { n.stop(); } catch (e) { /* already stopped */ } });
+    playing.clear();
+    nextPlayAt = 0;
+  }
+  async function connectLocalWs() {
+    wsCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (wsCtx.state === "suspended") await wsCtx.resume();
+    wsOut = wsCtx.createGain();
+    remoteAn = wsCtx.createAnalyser();
+    remoteAn.fftSize = 256;
+    wsOut.connect(remoteAn);
+    remoteAn.connect(wsCtx.destination);
+    nextPlayAt = 0;
+    if (mic) {
+      const src = wsCtx.createMediaStreamSource(mic);
+      micAn = wsCtx.createAnalyser();
+      micAn.fftSize = 256;
+      src.connect(micAn);
+      // Capture microphone frames, resample to 24 kHz and send them as PCM16 (100 ms per message).
+      const code = "class C extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pb-capture',C)";
+      await wsCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+      wsMicNode = new AudioWorkletNode(wsCtx, "pb-capture");
+      const silent = wsCtx.createGain();
+      silent.gain.value = 0;
+      src.connect(wsMicNode);
+      wsMicNode.connect(silent).connect(wsCtx.destination);
+      const ratio = wsCtx.sampleRate / RATE;
+      let pending = [], pendingLen = 0, carry = 0;
+      wsMicNode.port.onmessage = (e) => {
+        if (!ws || ws.readyState !== 1 || st.muted || playbackActive()) { pending = []; pendingLen = 0; return; }
+        const f = e.data;
+        const out = [];
+        let t = carry; // fractional read position, carried across 128-sample worklet frames
+        for (; t < f.length; t += ratio) {
+          const i = Math.floor(t), frac = t - i;
+          const a = f[i], b = i + 1 < f.length ? f[i + 1] : a;
+          out.push(a + (b - a) * frac);
+        }
+        carry = t - f.length;
+        pending.push(out);
+        pendingLen += out.length;
+        if (pendingLen >= RATE / 10) {
+          const pcm = new Int16Array(pendingLen);
+          let o = 0;
+          for (const chunk of pending) for (const x of chunk) { const v = Math.max(-1, Math.min(1, x)); pcm[o++] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+          pending = [];
+          pendingLen = 0;
+          ws.send(JSON.stringify({ type: "input_audio_buffer.append", audio: b64FromBytes(new Uint8Array(pcm.buffer)) }));
+        }
+      };
+    }
+    if (!raf) raf = requestAnimationFrame(tick);
+    ws = new WebSocket(localWsUrl);
+    connectTimer = setTimeout(() => fail("Couldn't reach the local voice engine. Is scripts/local_voice/run.sh still running?", true), 15000);
+    ws.onopen = () => onOpen();
+    ws.onmessage = (e) => {
+      let ev;
+      try { ev = JSON.parse(e.data); } catch (err) { return; }
+      if (ev.type === "response.output_audio.delta") {
+        playPcm(ev.delta);
+        if (st.mode === "voice" && st.status !== "speaking") setStatus("speaking");
+        return;
+      }
+      if (ev.type === "input_audio_buffer.speech_started") stopPlayback();
+      onEvent(ev);
+    };
+    ws.onclose = (e) => {
+      if (!LIVE.includes(st.status)) return;
+      fail(e.code === 1008
+        ? "Someone else is talking to PaisaBodyguard on this computer right now. End that conversation, or try again in a moment."
+        : "Couldn't reach the local voice engine. Is scripts/local_voice/run.sh still running in its window?", true);
+    };
   }
 
   function onOpen() {
@@ -644,6 +756,13 @@
       if (!(navigator.sendBeacon && navigator.sendBeacon("/api/voice/local/hangup", new Blob([body], { type: "application/json" })))) post("/api/voice/local/hangup", { call_id: localCallId });
       localCallId = "";
     }
+    try { if (ws) { ws.onclose = null; ws.close(); } } catch (e) { /* ignore */ }
+    ws = null;
+    stopPlayback();
+    try { if (wsMicNode) { wsMicNode.port.onmessage = null; wsMicNode.disconnect(); } } catch (e) { /* ignore */ }
+    wsMicNode = null;
+    try { if (wsCtx) wsCtx.close(); } catch (e) { /* ignore */ }
+    wsCtx = null;
     try { if (dc) dc.close(); } catch (e) { /* ignore */ }
     try { if (pc) pc.close(); } catch (e) { /* ignore */ }
     if (mic) mic.getTracks().forEach((t) => t.stop());
@@ -680,7 +799,7 @@
     if (!text || !dc || dc.readyState !== "open") return;
     const g = guard(text);
     if (g.hit) { showAlert(w("sensitive")); el.input.value = ""; return; } // never forward codes or card numbers
-    if (responding) { send({ type: "response.cancel" }); send({ type: "output_audio_buffer.clear" }); }
+    if (responding) { send({ type: "response.cancel" }); if (ws) stopPlayback(); else send({ type: "output_audio_buffer.clear" }); }
     const id = `u-${Date.now()}`;
     setText(id, "user", text, true);
     send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text }] } });

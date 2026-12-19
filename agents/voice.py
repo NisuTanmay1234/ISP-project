@@ -397,7 +397,14 @@ def local_instructions(context: str = "app") -> str:
 def local_session(context: str = "app") -> dict:
     """The session.update the dock sends once connected: persona, safety rules, rulebook and tools."""
     cfg = session_config(settings(), context)
-    return {"type": "realtime", "instructions": local_instructions(context), "tools": cfg["tools"], "tool_choice": "auto"}
+    return {"type": "realtime", "instructions": local_instructions(context), "tools": cfg["tools"], "tool_choice": "auto",
+            "audio": {"input": {"format": {"type": "audio/pcm", "rate": 24000}},
+                      "output": {"format": {"type": "audio/pcm", "rate": 24000}}}}
+
+
+def local_ws_url() -> str:
+    """Where the browser opens its WebSocket: the engine on this computer (same as its own demo)."""
+    return local_url().replace("http://", "ws://", 1) + "/v1/realtime"
 
 
 # The engine has one conversation slot and frees it only when the WebRTC connection reports closed or

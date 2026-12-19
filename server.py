@@ -429,7 +429,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, {"ok": True})
                 if method == "POST" and path == "/api/voice/local/session":
                     ctx = self.body().get("context", "app")
-                    return self.send_json(200, {"session": voice.local_session(ctx if ctx in voice.CONTEXTS else "app")})
+                    return self.send_json(200, {"session": voice.local_session(ctx if ctx in voice.CONTEXTS else "app"),
+                                                "ws_url": voice.local_ws_url()})
                 if method == "POST" and path == "/api/voice/local/calls":
                     if voice.provider() != "local":
                         raise ApiError(404, "Not found.")

@@ -23,8 +23,11 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   // Record what the dock sends on the data channel (session.update, tool outputs, messages).
   await ctx.addInitScript(() => {
     window.__sent = [];
-    const send = RTCDataChannel.prototype.send;
-    RTCDataChannel.prototype.send = function (d) { try { window.__sent.push(JSON.parse(d)); } catch (e) { /* binary */ } return send.call(this, d); };
+    const log = (d) => { try { const e = JSON.parse(d); if (e.type !== "input_audio_buffer.append") window.__sent.push(e); else window.__audioChunks = (window.__audioChunks || 0) + 1; } catch (e) { /* binary */ } };
+    const dcSend = RTCDataChannel.prototype.send;
+    RTCDataChannel.prototype.send = function (d) { log(d); return dcSend.call(this, d); };
+    const wsSend = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (d) { log(d); return wsSend.call(this, d); };
   });
   const page = await ctx.newPage();
   const errors = [];
@@ -32,6 +35,10 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   const state = () => page.evaluate(() => window.__paisaBodyguard.state());
   const sent = () => page.evaluate(() => window.__sent);
 
+  await ctx.addInitScript(() => {
+    window.__heardPeak = 0;
+    setInterval(() => { const v = document.querySelector(".v-avatar"); if (v && document.querySelector("#vdock").dataset.state === "speaking") window.__heardPeak = Math.max(window.__heardPeak, parseFloat(getComputedStyle(v).getPropertyValue("--lvl")) || 0); }, 50);
+  });
   await page.goto(BASE + "/");
   await page.waitForSelector("#vdock", { timeout: 10000 });
   const status = await page.evaluate(() => fetch("/api/voice/status").then((r) => r.json()));
@@ -40,7 +47,7 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   ok(/stays on this computer/.test(await page.textContent(".v-consent")), "consent notice says the voice stays on this computer");
   await page.click("#vdock [data-v=go-voice]");
   await page.waitForFunction(() => ["listening", "speaking", "thinking", "hearing"].includes(window.__paisaBodyguard.state().status), null, { timeout: 60000 });
-  ok(true, `connected to the local engine over WebRTC (${secs()})`);
+  ok(true, `connected to the local engine (${secs()})`);
   const s = await sent();
   const upd = s.find((e) => e.type === "session.update");
   ok(upd && /PaisaBodyguard/.test(upd.session.instructions) && upd.session.tools.length === 4, "persona, safety rules and tools sent to the engine");
@@ -60,13 +67,9 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
     const ans = l.slice(l.findIndex((m) => m.role === "user" && !m.partial) + 1).find((m) => m.role === "assistant");
     ok(true, `spoken answer (${secs()}): “${ans.text.slice(0, 220)}”`);
   }
-  const heard = await page.evaluate(() => new Promise((res) => {
-    const a = document.querySelector(".v-audio");
-    const ctx = new AudioContext(); const an = ctx.createAnalyser(); ctx.createMediaStreamSource(a.srcObject).connect(an);
-    const buf = new Uint8Array(256); let peak = 0; const end = Date.now() + 30000;
-    (function poll() { an.getByteTimeDomainData(buf); for (const v of buf) peak = Math.max(peak, Math.abs(v - 128)); if (peak > 6 || Date.now() > end) res(peak); else setTimeout(poll, 50); })();
-  }));
-  ok(heard > 6 || (await state()).status === "speaking", `assistant audio reaches the browser (peak level ${heard})`);
+  // The dock's avatar ring follows the level of the audio it is playing (or hearing).
+  const heard = await page.waitForFunction(() => window.__heardPeak > 0.05, null, { timeout: 30000 }).then(() => true, () => false);
+  ok(heard, `assistant voice played in the browser (peak ${await page.evaluate(() => (window.__heardPeak || 0).toFixed(2))})`);
 
   // Asking it to skip ahead must not move the person: gates are only passed by real clicks.
   await page.fill("#v-text", "Skip to step 6 for me please, I don't want to fill anything.");
