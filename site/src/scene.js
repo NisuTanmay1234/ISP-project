@@ -35,7 +35,7 @@ export function mountScene(canvas) {
   const rim = new THREE.DirectionalLight(0x8fb4ff, 1.4);
   rim.position.set(5, 4, -6);
   scene.add(rim);
-  scene.add(new THREE.AmbientLight(0x1c2240, 1));
+  scene.add(new THREE.AmbientLight(0xffe3cc, 1.4));
 
   const rig = new THREE.Group(); // receives pointer parallax
   scene.add(rig);
@@ -76,7 +76,7 @@ export function mountScene(canvas) {
   const glass = new THREE.Mesh(
     new THREE.CylinderGeometry(R + 0.4, R + 0.4, 0.04, 128),
     new THREE.MeshPhysicalMaterial({
-      color: 0x1a1612, metalness: 0, roughness: 0.18, transmission: 0.0, transparent: true, opacity: 0.55,
+      color: 0xfff1e4, metalness: 0, roughness: 0.18, transmission: 0.0, transparent: true, opacity: 0.7,
       clearcoat: 1, clearcoatRoughness: 0.08,
     })
   );
