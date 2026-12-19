@@ -31,7 +31,7 @@ with left:
     sms = st.text_area("Paste the bank SMS or transaction text", height=180, placeholder="Example (synthetic): INR 2,500 debited ... UTR ...")
 with right:
     upload = st.file_uploader("Or upload a payment screenshot", type=["png","jpg","jpeg","webp"])
-st.caption("Only upload synthetic/sample evidence while testing this prototype.")
+st.caption("Only use synthetic/sample evidence. In simulated demo mode, paste a synthetic SMS; screenshot OCR is not available.")
 with st.form("intake"):
     st.subheader("2. Tell us what happened")
     scam_type = st.selectbox("What kind of incident was it?", ["UPI/payment fraud","Phishing link or fake website","Remote-access / screen-sharing scam","Impersonation / digital arrest threat","Investment or job scam","Other / not sure"])
