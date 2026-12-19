@@ -22,7 +22,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from agents import demo, prechecks, tracker, validation, voice
+from agents import checker, demo, prechecks, tracker, validation, voice
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
@@ -118,20 +118,28 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
     coerced = about.get("coerced") == "yes"
     tri = demo.triage(about["scam_type"], coerced, dt, now())
     name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
-    pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, about.get("story") or "",
-                      ack=ack, account_last4=(details.get("account_last4") or "").strip())
-    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
+    record = ExtractedRecord(
+        amount_inr=ExtractedField(value=str(amount), confidence=1.0, source="sms"),
+        utr=ExtractedField(value=utr, confidence=1.0, source="sms") if utr else None,
+        txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source="sms"),
+        bank=ExtractedField(value=details["bank"], confidence=1.0, source="sms"),
+        payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source="sms") if payee else None,
+        missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
+    )
 
-    # The check: a separate pass over the finished drafts (code pre-checks until the Checker agent exists).
-    texts = {
-        "call script": pack.call_script,
-        "Hindi call script": "\n".join(x["text"] for x in lines["hi"]),
-        "NCRP fields": "\n".join(pack.ncrp_fields.values()),
-        "bank letter": pack.bank_letter,
-    }
-    problems = []
-    for label, text in texts.items():
-        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr)]
+    def draft_fn(_record, tri_, _problems):  # templates: a redraft gives the same text until the AI Drafter
+        return demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri_, about.get("story") or "",
+                          ack=ack, account_last4=(details.get("account_last4") or "").strip())
+
+    # The Checker: code pre-checks, then (GHA_USE_AI=1) a separate Claude call; one redraft on failure.
+    pack, result = checker.draft_and_check(record, tri, draft_fn)
+    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
+    problems = list(result.problems)
+    problems += [f"Hindi call script: {p}"
+                 for p in prechecks.check_draft_text("\n".join(x["text"] for x in lines["hi"]), amount, utr)]
+    passed = pack is not None and not problems
+    if any(p.lower().startswith(("call script", "hindi call script")) for p in problems):
+        lines = {"en": [], "hi": []}  # never show a script that failed the check
     joined = " ".join(problems)
     checks = [
         {"label": f"Amount matches ₹{prechecks.fmt_inr(amount)}", "ok": "amount" not in joined},
@@ -144,20 +152,13 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
     return {
         "triage": tri.model_dump(),
         "call_script": lines,
-        "ncrp_fields": pack.ncrp_fields,
-        "bank_letter": pack.bank_letter,
+        "ncrp_fields": pack.ncrp_fields if passed else {},  # the victim never sees a failed draft
+        "bank_letter": pack.bank_letter if passed else "",
         "checks": checks,
-        "passed": not problems,
+        "passed": passed,
         "problems": problems,
         "pack": pack,
-        "record": ExtractedRecord(
-            amount_inr=ExtractedField(value=str(amount), confidence=1.0, source="sms"),
-            utr=ExtractedField(value=utr, confidence=1.0, source="sms") if utr else None,
-            txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source="sms"),
-            bank=ExtractedField(value=details["bank"], confidence=1.0, source="sms"),
-            payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source="sms") if payee else None,
-            missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
-        ),
+        "record": record,
     }
 
 
