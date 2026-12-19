@@ -9,7 +9,6 @@ window.SITE_CONFIG = {
   pitch:
     "Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to our AI assistant by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines.",
 
-  contactEmail: "[team-email@ahduni.edu.in]",
 
   // id = enrolment number. Add a role (e.g. role: "Extractor") to show it under the name.
   members: [

@@ -39,11 +39,14 @@ const webp = (png, out) => execFileSync("python3", ["-c",
   await p.waitForSelector(".msg.agent");
   mark("Step 1: the assistant asks what happened, one question at a time, and explains what to do now.");
   await pause(900);
+  await say("Hi");
   await say("A caller said my KYC was expiring and I paid 48,500 rupees from HDFC by UPI");
-  await say("Asha Verma");
   await say("yesterday at 11:05 am");
   await say("633820147755");
+  await say("kyc.update.help@okaxis");
   await say("no");
+  await say("It was a 98 number, I have it in my call log");
+  await say("Asha Verma");
   await shot(1);
   await p.click('[data-act="intake-review"]');
   mark("The incident summary: unsure items are highlighted; the person checks it and confirms.");

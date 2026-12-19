@@ -105,7 +105,7 @@ const clean = async (p, label) => {
   ok(await val(p, "scam_type") === "UPI / payment link" && await val(p, "amount") === "25000" && await val(p, "payee") === "refund.help@ybl", "1: details organised for review");
   await clean(p, "1: review");
   await confirm(p);
-  ok((await p.textContent(".guide h3")).length > 0, "1: step 2 shows what to do now");
+  ok((await p.textContent(".guide h2")).length > 0, "1: step 2 shows what to do now");
   await p.click("#primary"); await p.waitForSelector('[data-act="samples"]');
   ok(await p.locator(".docs .ticks li").count() >= 3, "1: step 3 lists documents to keep ready");
   fs.writeFileSync(path.join(TMP, "bank-statement.png"), PNG); fs.writeFileSync(path.join(TMP, "notes.txt"), "hello");

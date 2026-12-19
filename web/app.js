@@ -390,7 +390,7 @@ function refreshGate() {
 /* ---------------- screens ---------------- */
 
 function viewHome() {
-  const card = (icon, h, p) => `<div class="feat"><span class="feat-i" aria-hidden="true">${icon}</span><div><h3>${h}</h3><p>${p}</p></div></div>`;
+  const card = (icon, h, p) => `<div class="feat"><span class="feat-i" aria-hidden="true">${icon}</span><div><h2>${h}</h2><p>${p}</p></div></div>`;
   return `<header class="home-top"><span class="brand">${ICON.mark}<b>Golden Hour Assistant</b></span>
       <span class="row" style="flex:0 0 auto;gap:8px"><button class="circle lang" data-act="lang" aria-label="${S.lang === "en" ? "हिंदी में देखें" : "Show in English"}">A/अ</button>
       <button class="help-btn" data-act="help" aria-haspopup="dialog">${ICON.headset}${esc(t("help"))}</button></span></header>
@@ -411,11 +411,11 @@ function viewHome() {
       <li><b>Check and confirm.</b> Review the summary, fix anything, add your proof.</li>
       <li><b>Report and follow up.</b> Use your prepared documents with 1930, cybercrime.gov.in and your bank.</li></ol>
     </section>
-    <section class="card trust"><h3>Your safety comes first</h3>
+    <section class="card trust"><h2>Your safety comes first</h2>
       <ul class="ticks"><li>We never ask for your OTP, UPI PIN, CVV or passwords.</li>
       <li>We never promise your money back, and we never contact anyone on your behalf.</li>
       <li>Your case stays on this device unless you choose to share it.</li></ul></section>
-    <section class="card official"><h3>Official help, any time</h3>
+    <section class="card official"><h2>Official help, any time</h2>
       <div class="helpline"><span><b>Cyber crime helpline</b><small>1930 · free · 24 hours</small></span><a class="btn small" href="tel:1930">Call 1930</a></div>
       <div class="helpline"><span><b>Report online</b><small>National Cyber Crime Reporting Portal</small></span><a class="btn small secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
       <div class="helpline"><span><b>In danger right now?</b><small>Police emergency</small></span><a class="btn small secondary" href="tel:112">Call 112</a></div>
@@ -591,7 +591,7 @@ function viewReview() {
   const I = S.intake;
   if (!I.review) setTimeout(() => checkReview(true), 0); else setTimeout(paintIssues, 0);
   const g = I.guidance;
-  const sections = INTAKE.map(([title, rows]) => `<section class="card isec"><h3>${esc(title)}</h3>${rows.map(([k, label, kind]) => {
+  const sections = INTAKE.map(([title, rows]) => `<section class="card isec"><h2>${esc(title)}</h2>${rows.map(([k, label, kind]) => {
     const st = istatus(k);
     const notYet = k === "utr" && st === "missing" && I.fields.utr?.none && !("utr" in I.edits);
     const opt = INTAKE_OPTIONAL.includes(k) || notYet;
@@ -602,7 +602,7 @@ function viewReview() {
     <div class="report-head"><div><p class="eyebrow-sm">Incident summary · draft</p><h1 id="title" tabindex="-1">${esc(t("t1b"))}</h1><p class="sub">${esc(t("s1b"))}</p></div></div>
     <p class="review-bar" id="review-bar" aria-live="polite"></p>
     ${sections}
-    ${g ? `<section class="card guide"><h3>${esc(g.headline)}</h3><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>` : ""}
+    ${g ? `<section class="card guide"><h2>${esc(g.headline)}</h2><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>` : ""}
     ${hint("Nothing is sent or filed. Confirming saves these details for the next steps.")}
     ${footer(1, t("c1"), `<button class="btn secondary" data-act="intake-back">Go back and edit</button>`)}`;
 }
@@ -899,7 +899,7 @@ function view3() {
 function docsCard() {
   const list = S.advice?.documents || [];
   const files = S.attachments || [];
-  return `<section class="card docs"><h3>Keep these ready</h3>
+  return `<section class="card docs"><h2>Keep these ready</h2>
     ${list.length ? `<ul class="ticks">${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     <p class="fl" style="margin:14px 0 6px">Supporting files <span class="opt">(optional)</span></p>
     ${files.length ? `<ul class="files">${files.map((f, i) => `<li data-no-tr>${ICON.file}<span>${esc(f.name)}</span><small>${fmtSize(f.size)}</small><button class="link" data-act="remove-file" data-i="${i}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join("")}</ul>` : ""}
@@ -1032,12 +1032,12 @@ function view5() {
   return `${topbar()}${progress()}${heading(5)}
     ${banner}
     <div class="card report-ways">
-      <h3>Two official ways to report</h3>
+      <h2>Two official ways to report</h2>
       <div class="helpline"><span><b>Call 1930</b><small>National cyber crime helpline · free · 24 hours</small></span><a class="btn small" href="tel:1930">${esc(t("call"))}</a></div>
       <div class="helpline"><span><b>File online</b><small>cybercrime.gov.in → Report Cyber Crime → Financial Fraud. Your complaint fields are ready on the next step.</small></span><a class="btn small secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">Open portal</a></div>
     </div>
     <div class="card">
-      <div class="doc-head"><h3>If you call 1930, say this</h3>${d.passed ? pill("done", "Checked") : pill("urgent", "Check failed")}</div>
+      <div class="doc-head"><h2>If you call 1930, say this</h2>${d.passed ? pill("done", "Checked") : pill("urgent", "Check failed")}</div>
       ${lines.map((l) => `<div class="line"><span class="tagb ${l.tag}">${esc(t(l.tag))}</span><span>${esc(l.text)}</span></div>`).join("")}
       <div class="row" style="margin-top:12px"><button class="btn secondary small" data-act="copy-script">${esc(t("copyScript"))}</button>
       </div>
@@ -1074,17 +1074,17 @@ function view6() {
   const both = r.ncrp_viewed && r.letter_viewed;
   return `${topbar()}${progress()}${heading(6)}
     <div class="card">
-      <div class="doc-head"><h3>NCRP complaint</h3>${r.ncrp_viewed ? pill("done", "Read ✓") : pill("check", "Ready · not opened")}</div>
+      <div class="doc-head"><h2>NCRP complaint</h2>${r.ncrp_viewed ? pill("done", "Read ✓") : pill("check", "Ready · not opened")}</div>
       <p class="sub" style="margin:6px 0 10px">Every field for cybercrime.gov.in, in order.</p>
       <div class="row"><button class="btn secondary small" data-act="copy-ncrp">Copy fields</button><button class="btn small" data-act="view-ncrp">View</button></div>
     </div>
     <div class="card">
-      <div class="doc-head"><h3>${esc(bs)} dispute letter</h3>${r.letter_viewed ? pill("done", "Read ✓") : pill("check", "Ready · not opened")}</div>
+      <div class="doc-head"><h2>${esc(bs)} dispute letter</h2>${r.letter_viewed ? pill("done", "Read ✓") : pill("check", "Ready · not opened")}</div>
       <p class="sub" style="margin:6px 0 10px">To ${esc(bs)}, asking to block and reverse.</p>
       <div class="row"><button class="btn secondary small" data-act="download-letter">Download</button><button class="btn small" data-act="view-letter">View</button></div>
     </div>
     <div class="card locked">
-      <div class="doc-head"><h3>🔒 Restoration claim and escalation letters</h3>${pill("locked", "Locked")}</div>
+      <div class="doc-head"><h2>🔒 Restoration claim and escalation letters</h2>${pill("locked", "Locked")}</div>
       <p class="sub" style="margin:6px 0 0">Unlock on step 7, once your case is saved with the acknowledgement number.</p>
     </div>
     <label class="tick ${r.confirmed ? "is-on" : ""} ${both ? "" : "is-disabled"}" for="reviewed">
@@ -1115,19 +1115,19 @@ function view7() {
       <div class="box">No reply from ${esc(v.bank_short)} by ${esc(v.escalation_from_label)}? We draft an escalation for you to approve.</div>
     </div>
     <div class="card">
-      <div class="doc-head"><h3>Restoration claim</h3>${pill("done", "Ready")}</div>
+      <div class="doc-head"><h2>Restoration claim</h2>${pill("done", "Ready")}</div>
       <p class="sub" style="margin:6px 0 2px">Asks police to restore any money put on hold (${esc(v.summary.Amount)}).</p>
       <p style="font-size:.88rem;margin:0 0 10px;color:var(--amber)">${esc(v.letters.restoration.rule)}</p>
       <div class="row"><button class="btn secondary small" data-act="view-doc" data-doc="restoration">View</button><button class="btn small" data-act="approve" data-doc="restoration">Approve</button></div>
     </div>
     <div class="card">
-      <div class="doc-head"><h3>Escalation letter</h3>${esc_.ready ? pill("done", "Ready") : pill("check", "From " + v.escalation_from_label)}</div>
+      <div class="doc-head"><h2>Escalation letter</h2>${esc_.ready ? pill("done", "Ready") : pill("check", "From " + v.escalation_from_label)}</div>
       <p class="sub" style="margin:6px 0 2px">${esc_.ready ? `Ready: ${esc(v.bank_short)} has not resolved your complaint.` : `Ready on ${esc(v.escalation_from_label)} if ${esc(v.bank_short)} has not replied.`}</p>
       <p style="font-size:.88rem;margin:0 0 10px;color:var(--amber)">${esc(esc_.rule)}</p>
       <div class="row"><button class="btn secondary small" data-act="view-doc" data-doc="escalation">View</button><button class="btn small" data-act="approve" data-doc="escalation" ${esc_.ready ? "" : "disabled"}>Approve</button></div>
       <p class="hint" style="margin-bottom:0">Approve downloads the letter. You send it yourself.</p>
     </div>
-    <section class="card"><div class="doc-head"><h3>Case summary</h3>${pill("done", "Confirmed by you")}</div>
+    <section class="card"><div class="doc-head"><h2>Case summary</h2>${pill("done", "Confirmed by you")}</div>
       <dl class="summary">${Object.entries(v.summary).map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>
       ${v.attachments && v.attachments.length ? `<p class="fl" style="margin-bottom:4px">Supporting files (kept, not verified)</p><ul class="files">${v.attachments.map((a) => `<li data-no-tr>${ICON.file}<span>${esc(a.name)}</span><small>${fmtSize(a.size)}</small></li>`).join("")}</ul>` : ""}
       <div class="row" style="margin-top:12px"><button class="btn secondary small" data-act="download-summary">Download summary</button><button class="btn secondary small" data-act="print-summary">Print</button></div>
@@ -1351,7 +1351,7 @@ async function fetchAdvice() {
 function adviceCard() {
   const g = S.advice?.guidance;
   if (!g) return "";
-  return `<section class="card guide ${g.urgent ? "urgent" : ""}"><h3>${esc(g.headline)}</h3><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>`;
+  return `<section class="card guide ${g.urgent ? "urgent" : ""}"><h2>${esc(g.headline)}</h2><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>`;
 }
 function next(from) {
   S.max = Math.max(S.max, from + 1);

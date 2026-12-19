@@ -517,7 +517,8 @@ body::before { /* soft aurora behind every page */
 @keyframes spin { to { transform: rotate(360deg); } }
 .app-device { --rx: 4deg; --ry: -10deg; width: 400px; padding: 12px; border-radius: 46px; background: linear-gradient(150deg, #24365c, #0f1d3a 50%, #2a3f6b); box-shadow: 0 0 0 1px rgba(255,255,255,0.12) inset, 0 50px 90px -30px rgba(13, 35, 80, 0.75); }
 .app-device iframe { display: block; width: 100%; height: min(800px, 78vh); border: 0; border-radius: 34px; background: #f4f7fc; }
-.app-offline { max-width: 340px; text-align: center; color: var(--text-2); }
+.app-offline video { display: block; width: 100%; height: min(800px, calc(100vh - 150px)); object-fit: contain; border-radius: 34px; background: #0f1d3a; }
+.app-offline-note { position: relative; z-index: 2; margin: 0; max-width: 380px; text-align: center; font-size: 13.5px; color: #e4ecfb; background: rgba(10, 24, 56, 0.78); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 8px 14px; backdrop-filter: blur(6px); }
 @media (max-width: 900px) {
   .help-grid { grid-template-columns: 1fr; gap: 24px; }
   .app-device { --rx: 0deg; --ry: 0deg; width: 100%; max-width: 440px; padding: 8px; border-radius: 30px; }

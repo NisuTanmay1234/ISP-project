@@ -4,7 +4,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Golden Hour Assistant</title>
-  <meta name="description" content="Golden Hour Assistant takes someone who has just lost money to a UPI scam from the 1930 call to a filed complaint, a bank letter and a deadline tracker." />
+  <meta name="description" content="Lost money to an online payment scam in India? Talk to our AI assistant by voice or text, in English or Hindi, and get clear next steps, your complaint details, a bank letter and your deadlines." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Golden Hour Assistant" />
+  <meta property="og:title" content="Golden Hour Assistant: help in the first hour after an online payment scam" />
+  <meta property="og:description" content="Lost money to an online payment scam in India? Talk to our AI assistant by voice or text, in English or Hindi, and get clear next steps, your complaint details, a bank letter and your deadlines." />
+  <meta property="og:url" content="https://nisutanmay1234.github.io/ISP-project/" />
+  <meta property="og:image" content="https://nisutanmay1234.github.io/ISP-project/assets/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Golden Hour Assistant: talk to our assistant after an online payment scam" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Golden Hour Assistant" />
+  <meta name="twitter:description" content="Lost money to an online payment scam in India? Talk to our AI assistant by voice or text, in English or Hindi, and get clear next steps, your complaint details, a bank letter and your deadlines." />
+  <meta name="twitter:image" content="https://nisutanmay1234.github.io/ISP-project/assets/share.jpg" />
   <meta name="theme-color" content="#13306a" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -56,8 +69,11 @@
       <div class="hero-demo app-stage" id="app-stage">
         <div class="app-device">
           <iframe id="app-frame" title="Golden Hour Assistant" allow="microphone; clipboard-write" data-src="/app/?embed=1"></iframe>
+          <div class="app-offline" id="app-offline" hidden>
+            <video data-src="assets/demo.mp4" poster="assets/demo-poster.webp" controls muted playsinline preload="none" aria-label="Recorded walkthrough of the assistant"></video>
+          </div>
         </div>
-        <p class="app-offline" id="app-offline" hidden>The assistant runs on the Golden Hour Assistant server. Start it with the app, then reload this page.</p>
+        <p class="app-offline-note" id="app-offline-note" hidden>A recorded walkthrough on a made-up case. Try the live assistant at our booth.</p>
         <button class="btn btn-ghost btn-sm app-max-btn" id="app-max" type="button" aria-pressed="false">Full screen</button>
       </div>
     </section>
@@ -66,12 +82,12 @@
     <section class="view page" id="view-how" data-view="how" hidden>
       <header class="page-head">
         <p class="eyebrow">How it works</p>
-        <h2 class="display-sm">A payment message in. A checked plan for the next 45 days out.</h2>
+        <h1 class="display-sm">A payment message in. A checked plan for the next 45 days out.</h1>
       </header>
 
       <div class="two-col">
         <div>
-          <h3 class="h3">The finance task</h3>
+          <h2 class="h3">The finance task</h2>
           <p>When someone in India is tricked into sending money over UPI, the fastest way to stop it is to report it to the national helpline, <b>1930</b>, and to their bank. If the report comes quickly, banks can put a hold on the money in the receiving account before it is moved on. That window is often called the <em>golden hour</em>.</p>
           <p>The report needs exact details that are easy to get wrong in a panic: the 12-digit <b>UTR</b> (the payment's reference number), the amount, the time, the bank, and where the money went. After the call, the victim still has to file a complaint on the national cybercrime portal and write to their bank within a set number of days.</p>
           <p>Golden Hour Assistant does the reading, the writing and the date-keeping. <b>The victim makes every call and submits everything themselves.</b></p>
@@ -88,7 +104,7 @@
         </aside>
       </div>
 
-      <h3 class="h3 mt-xl">The agent's steps</h3>
+      <h2 class="h3 mt-xl">The agent's steps</h2>
       <p class="muted">Read left to right. <span class="key key-human">Teal</span> steps wait for the person. <span class="key key-ai">Navy</span> steps are agents. Each agent says what it runs on.</p>
       <ol class="flow" id="flow">
         <li class="node human"><span class="n">1</span><b>Talk, then confirm</b><span>A short chat, typed or spoken, notes the details and explains what to do now. The person checks the summary and confirms. Nothing else opens before that.</span><span class="tag">person confirms</span></li>
@@ -101,7 +117,7 @@
         <li class="node"><span class="n">8</span><b>Case Tracker</b><span>Deadlines, reminders, restoration and escalation letters. Dates are plain code, never AI.</span><span class="tag">plain code</span></li>
       </ol>
 
-      <h3 class="h3 mt-xl">What the person sees</h3>
+      <h2 class="h3 mt-xl">What the person sees</h2>
       <p class="muted">Six of the seven real screens, from one synthetic case. The Continue button on each one stays grey until that step is done.</p>
       <div class="screens" id="screens">
         <figure class="shot tilt"><img src="assets/app-1.webp" alt="Step 1: a short chat notes the details, with the Call 1930 bar on screen" loading="lazy" width="390" height="844"><figcaption>1 · Tell us</figcaption></figure>
@@ -146,7 +162,7 @@
     <section class="view page" id="view-try" data-view="try" hidden>
       <header class="page-head">
         <p class="eyebrow">Try it</p>
-        <h2 class="display-sm">Run a case on sample data.</h2>
+        <h1 class="display-sm">Run a case on sample data.</h1>
       </header>
 
       <div class="warning" role="note">
@@ -168,16 +184,16 @@
         <div class="run-meta" id="run-meta"></div>
         <div class="run-grid">
           <div class="run-col">
-            <h3 class="col-h">Input</h3>
+            <h2 class="col-h">Input</h2>
             <div class="sms" id="run-input"></div>
             <p class="chat" id="run-chat"></p>
           </div>
           <div class="run-col">
-            <h3 class="col-h">Agent steps <button class="btn btn-ghost btn-xs" id="replay">Replay</button></h3>
+            <h2 class="col-h">Agent steps <button class="btn btn-ghost btn-xs" id="replay">Replay</button></h2>
             <ol class="steps" id="run-steps"></ol>
           </div>
           <div class="run-col">
-            <h3 class="col-h">Output</h3>
+            <h2 class="col-h">Output</h2>
             <div id="run-output"></div>
           </div>
         </div>
@@ -198,8 +214,8 @@
           <p class="guard" id="sb-guard" hidden></p>
           <div class="cta-row"><button class="btn btn-primary" id="sb-run">Run case</button></div>
           <div class="run-grid sb-grid" id="sb-result" hidden>
-            <div class="run-col"><h3 class="col-h">Agent steps</h3><ol class="steps" id="sb-steps"></ol></div>
-            <div class="run-col span-2"><h3 class="col-h">Output</h3><div id="sb-output"></div></div>
+            <div class="run-col"><h2 class="col-h">Agent steps</h2><ol class="steps" id="sb-steps"></ol></div>
+            <div class="run-col span-2"><h2 class="col-h">Output</h2><div id="sb-output"></div></div>
           </div>
         </div>
       </div>
@@ -212,13 +228,13 @@
           </figure>
           <ol class="chapters">
             <li><b>0:02</b> Step 1: the assistant asks what happened, one question at a time, and explains what to do now.</li>
-            <li><b>0:09</b> The incident summary: unsure items are highlighted; the person checks it and confirms.</li>
-            <li><b>0:12</b> Step 2: already filled in from the conversation, with what to do now.</li>
-            <li><b>0:13</b> Step 3: an example bank SMS is loaded; documents to keep ready are listed.</li>
-            <li><b>0:16</b> Step 4: anything unsure is amber and must be confirmed before Continue unlocks.</li>
-            <li><b>0:17</b> Step 5: the two official ways to report and what to say; the acknowledgement number is optional.</li>
-            <li><b>0:23</b> Step 6: the check runs; both documents are opened and confirmed.</li>
-            <li><b>0:28</b> Step 7: the saved case with deadlines in red, amber and teal.</li>
+            <li><b>0:13</b> The incident summary: unsure items are highlighted; the person checks it and confirms.</li>
+            <li><b>0:15</b> Step 2: already filled in from the conversation, with what to do now.</li>
+            <li><b>0:17</b> Step 3: an example bank SMS is loaded; documents to keep ready are listed.</li>
+            <li><b>0:20</b> Step 4: anything unsure is amber and must be confirmed before Continue unlocks.</li>
+            <li><b>0:21</b> Step 5: the two official ways to report and what to say; the acknowledgement number is optional.</li>
+            <li><b>0:27</b> Step 6: the check runs; both documents are opened and confirmed.</li>
+            <li><b>0:32</b> Step 7: the saved case with deadlines in red, amber and teal.</li>
           </ol>
         </div>
       </div>
@@ -228,10 +244,10 @@
     <section class="view page" id="view-evidence" data-view="evidence" hidden>
       <header class="page-head">
         <p class="eyebrow">Evidence</p>
-        <h2 class="display-sm">What we measured, what it gets wrong, and what it is not allowed to do.</h2>
+        <h1 class="display-sm">What we measured, and how we tested it.</h1>
       </header>
 
-      <h3 class="h3">How we tested it</h3>
+      <h2 class="h3">How we tested it</h2>
       <div class="three-col four">
         <div class="card"><h3 class="h4">Reading accuracy</h3><p>Synthetic bank SMS with known answers, in three sets: one to improve the reader, a held-out set it was never tuned on, and a set of new message styles run once. A script compares the five payment fields.</p></div>
         <div class="card"><h3 class="h4">Planted errors</h3><p>We take a correct draft and plant one error at a time: wrong amount, wrong UTR, an OTP, PIN or fee request, a promise of recovery. The check must reject each one.</p></div>
@@ -239,7 +255,7 @@
         <div class="card"><h3 class="h4">Real people, timed</h3><p>At the booth, volunteers use a made-up case in a timed test (<code>?study=1</code>). Only step times, Back and Help taps and a 1–7 ease score are kept; never names or case details.</p></div>
       </div>
 
-      <h3 class="h3 mt-xl">Results</h3>
+      <h2 class="h3 mt-xl">Results</h2>
       <p class="muted" id="tested-on"></p>
       <div class="metrics" id="metrics"></div>
       <p class="fine">Every number here comes from running <code>scripts/booth_data.py</code> on the current code. “Target” is what we aimed for.</p>
@@ -253,7 +269,7 @@
     <section class="view page" id="view-team" data-view="team" hidden>
       <header class="page-head">
         <p class="eyebrow">Team</p>
-        <h2 class="display-sm">The team</h2>
+        <h1 class="display-sm">The team</h1>
         <p class="muted team-sub">The people who built Golden Hour Assistant.</p>
       </header>
       <div class="team-grid">
@@ -262,7 +278,7 @@
           <div class="links" id="links"></div>
         </div>
         <div class="qr-card tilt">
-          <div id="qr" class="qr" aria-label="QR code for this site"></div>
+          <div id="qr" class="qr" role="img" aria-label="QR code for this site"></div>
           <p class="qr-url" id="qr-url"></p>
           <p class="muted" id="qr-note">Scan to open this site on your phone.</p>
         </div>

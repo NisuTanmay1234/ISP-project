@@ -24,7 +24,8 @@
     if (name === "overview") loadApp();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
     if (toApp) setTimeout(() => {
-      setMax(true); // open the assistant over the whole screen, on the same page
+      if (engine) setMax(true); // open the assistant over the whole screen, on the same page
+      else $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
       try { const box = $("#app-frame").contentDocument.querySelector("#chat-input"); if (box) box.focus({ preventScroll: true }); } catch (e) { /* not loaded yet */ }
     }, 50);
     else window.scrollTo({ top: 0 });
@@ -39,7 +40,11 @@
     const f = $("#app-frame");
     if (!f || f.src) return;
     appReady.then(() => {
-      if (!engine) { f.hidden = true; $("#app-offline").hidden = false; return; }
+      if (!engine) { // no server here (e.g. the public website): show the recorded walkthrough instead
+        f.hidden = true; $("#app-offline").hidden = false; $("#app-offline-note").hidden = false; if (maxBtn) maxBtn.hidden = true;
+        const v = $("#app-offline video"); if (v && !v.src) v.src = v.dataset.src;
+        return;
+      }
       const hi = window.SiteLang && window.SiteLang.lang === "hi";
       f.src = f.dataset.src + (hi ? "&lang=hi" : "");
     });
@@ -374,8 +379,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     .join("");
   const link = (href, label) => (href ? `<a class="btn btn-ghost" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>` : "");
   $("#links").innerHTML =
-    link(cfg.repoUrl, "Code on GitHub") + link(cfg.slidesUrl, "Slides") + link(cfg.posterUrl, "Poster") + link(cfg.wireframesUrl, "Wireframes (PDF)") +
-    `<a class="btn btn-ghost" href="mailto:${esc(cfg.contactEmail)}">${fmt(cfg.contactEmail)}</a>`;
+    link(cfg.repoUrl, "Code on GitHub") + link(cfg.slidesUrl, "Slides") + link(cfg.posterUrl, "Poster") + link(cfg.wireframesUrl, "Wireframes (PDF)");
   const here = location.origin + location.pathname.replace(/index\.html$/, "");
   const siteUrl = cfg.publicUrl || here;
   if (!cfg.publicUrl && /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) {
