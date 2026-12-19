@@ -259,3 +259,33 @@ def test_local_status_uses_an_endpoint_the_released_engine_has(clean_env):
     st = voice.local_status(opener)
     assert st["configured"] is True and st["busy"] is False
     assert seen == ["http://127.0.0.1:8765/v1/pool"]  # speech-to-speech 1.1.0 has no /v1/realtime/capabilities
+
+
+def test_local_engine_is_reached_directly_even_with_a_system_proxy(clean_env, monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class Pool(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = b'{"size": 1, "in_use": 0, "units": []}'
+            self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), Pool)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        clean_env.setenv("LOCAL_VOICE_URL", f"http://127.0.0.1:{srv.server_address[1]}")
+        for var in ("http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY"):
+            monkeypatch.setenv(var, "http://127.0.0.1:9")  # a proxy that doesn't exist
+        monkeypatch.delenv("no_proxy", raising=False)
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        assert voice.local_status()["configured"] is True
+    finally:
+        srv.shutdown()
+
+
+def test_unreachable_engine_says_why(clean_env):
+    clean_env.setenv("LOCAL_VOICE_URL", "http://127.0.0.1:9")
+    st = voice.local_status()
+    assert st["configured"] is False and st["reason"] and st["url"] == "http://127.0.0.1:9"

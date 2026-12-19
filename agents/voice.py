@@ -99,9 +99,10 @@ def provider_summary() -> str:
         st = status()
         return f"PaisaBodyguard on OpenAI ({st['model']})" if st["configured"] else "off: add OPENAI_API_KEY to .env"
     if p == "local":
-        ok = local_status()["configured"]
-        return (f"PaisaBodyguard, local and free ({local_url()})" if ok
-                else f"local engine not running yet at {local_url()}: start it with scripts/local_voice/run.sh")
+        st = local_status()
+        return (f"PaisaBodyguard, local and free ({local_url()})" if st["configured"]
+                else f"can't reach the local engine at {local_url()} ({st.get('reason')}). "
+                     "Is scripts/local_voice/run.sh running in another window?")
     return "off (VOICE_PROVIDER=none)"
 
 
@@ -339,6 +340,10 @@ def mint_client_secret(opener=urllib.request.urlopen, context: str = "app") -> d
 # PaisaBodyguard dock connects to it the same way it connected to OpenAI, but with no key and no cloud.
 # The browser reaches it through this server: the engine has no CORS support, and this keeps one origin.
 DEFAULT_LOCAL_URL = "http://127.0.0.1:8765"
+# Talk to the engine directly. On a Mac, urllib otherwise picks up the system proxy settings (common on
+# university or office networks and with VPNs) and may send even 127.0.0.1 through that proxy, which fails.
+_DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_direct_open = _DIRECT.open
 
 
 def local_url() -> str:
@@ -350,7 +355,7 @@ def local_url() -> str:
     return url
 
 
-def local_status(opener=urllib.request.urlopen) -> dict:
+def local_status(opener=_direct_open) -> dict:
     """Is the local engine up? Asks /v1/pool, which every speech-to-speech release has (the released 1.1.0
     has no /v1/realtime/capabilities) and which claims no session."""
     try:
@@ -358,8 +363,9 @@ def local_status(opener=urllib.request.urlopen) -> dict:
             pool = json.loads(r.read().decode("utf-8"))
         return {"configured": True, "provider": "local",
                 "busy": bool(pool.get("size")) and pool.get("in_use", 0) >= pool.get("size", 1)}
-    except Exception:  # noqa: BLE001 - not running, still loading, or wrong port
-        return {"configured": False, "provider": "local",
+    except Exception as e:  # noqa: BLE001 - not running, still loading, wrong port, or blocked
+        reason = getattr(e, "reason", None) or getattr(e, "code", None) or e
+        return {"configured": False, "provider": "local", "url": local_url(), "reason": str(reason)[:200],
                 "error": "The local voice engine isn't running. Start it with scripts/local_voice/run.sh."}
 
 
@@ -410,7 +416,7 @@ def local_heartbeat(call_id: str) -> bool:
     return False
 
 
-def local_hangup(call_id: str, opener=urllib.request.urlopen) -> None:
+def local_hangup(call_id: str, opener=_direct_open) -> None:
     with _CALLS_LOCK:
         known = _CALLS.pop(call_id, None) is not None
     if not known or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", call_id):
@@ -421,7 +427,7 @@ def local_hangup(call_id: str, opener=urllib.request.urlopen) -> None:
         pass
 
 
-def release_stale_calls(opener=urllib.request.urlopen, now: float | None = None) -> int:
+def release_stale_calls(opener=_direct_open, now: float | None = None) -> int:
     """Hang up engine calls whose browser has gone quiet (no heartbeat for STALE_AFTER_S). Returns how many."""
     now = time.time() if now is None else now
     try:
@@ -444,7 +450,7 @@ def release_stale_calls(opener=urllib.request.urlopen, now: float | None = None)
     return released
 
 
-def local_call(offer_sdp: str, opener=urllib.request.urlopen, _retry: bool = True) -> tuple[str, str]:
+def local_call(offer_sdp: str, opener=_direct_open, _retry: bool = True) -> tuple[str, str]:
     """Pass the browser's WebRTC offer to the local engine. Returns (answer SDP, engine call id)."""
     if "v=0" not in offer_sdp[:200]:
         raise VoiceError(400, "That isn't a WebRTC offer.")
