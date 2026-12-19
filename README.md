@@ -4,6 +4,8 @@ Helps a UPI fraud victim act in the first hour after a scam: upload a payment sc
 
 Booth website: [`site/`](site/README.md) · Design: [docs/DESIGN.md](docs/DESIGN.md) · Rules for contributors and Claude Code: [CLAUDE.md](CLAUDE.md)
 
+Progress by milestone: [docs/MILESTONES.md](docs/MILESTONES.md).
+
 ## Quick start (Mac, Linux or Windows)
 
 Needs Python 3.9 or newer (the one that comes with macOS works). No API key is needed for the demo.
