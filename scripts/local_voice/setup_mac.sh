@@ -25,7 +25,7 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 echo "Creating .voice-venv with Python 3.12…"
-uv venv --python 3.12 .voice-venv
+uv venv --allow-existing --python 3.12 .voice-venv  # a rerun keeps what is already installed
 export VIRTUAL_ENV="$PWD/.voice-venv"
 
 echo "Installing the voice engine (this can take a few minutes)…"
