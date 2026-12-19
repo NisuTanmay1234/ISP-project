@@ -24,7 +24,7 @@
     if (name === "overview") loadApp();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
     if (toApp) setTimeout(() => {
-      $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
+      setMax(true); // open the assistant over the whole screen, on the same page
       try { const box = $("#app-frame").contentDocument.querySelector("#chat-input"); if (box) box.focus({ preventScroll: true }); } catch (e) { /* not loaded yet */ }
     }, 50);
     else window.scrollTo({ top: 0 });

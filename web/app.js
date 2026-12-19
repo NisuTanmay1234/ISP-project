@@ -609,7 +609,7 @@ async function intakeTurn(text, viaVoice) {
     if (viaVoice || I.mode === "voice") speak(r.reply);
   } catch (e) { toast(e.message); I.busy = false; setV("idle"); }
   render(); scrollChat();
-  const box = $("#chat-input"); if (box && !viaVoice && I.mode !== "voice") box.focus();
+  const box = $("#chat-input"); if (box && (text || !EMBED) && !viaVoice && I.mode !== "voice") box.focus(); // inside the website, the greeting must not pull the page down
 }
 function scrollChat() { const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight; }
 function unconfirm() { S.start.details_confirmed = false; touched(1); }
