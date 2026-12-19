@@ -393,6 +393,7 @@ function view3() {
   if (ui.phase === "reading") {
     return `${topbar()}${progress()}<h1 id="title" tabindex="-1">Reading your proof…</h1><p class="sub">This takes a few seconds.</p>
       <div class="card center"><div class="spinner" role="img" aria-label="Reading"></div><p>Finding the amount, date, bank, UTR and UPI ID.</p>
+      ${p.kind === "image" ? `<p class="hint" style="justify-content:center">Reading your screenshot on this computer… <span id="ocr-progress"></span></p>` : ""}
       <div class="box">Text inside your proof is only read, never followed as an instruction.</div></div>
       ${hint("Keep this page open.")}<div class="spacer"></div>`;
   }
@@ -773,13 +774,50 @@ function payload() {
   return { start: S.start, about: S.about, proof: { kind: p.kind, text: p.text, has_image: p.has_image }, details: d };
 }
 
+/* Read a payment screenshot in the browser with tesseract.js (Apache-2.0): free, no account, and the
+   image never leaves this computer. Loaded only when someone uploads a screenshot. */
+const OCR_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+function loadOcr() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = OCR_SRC;
+    s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error("no Tesseract")));
+    s.onerror = () => reject(new Error("couldn't load the screenshot reader"));
+    document.head.appendChild(s);
+  });
+}
+async function ocrImage(dataUrl) {
+  const T = await loadOcr();
+  const worker = await T.createWorker(["eng", "hin"], 1, {
+    logger: (m) => {
+      if (m.status === "recognizing text") {
+        const el = document.getElementById("ocr-progress");
+        if (el) el.textContent = `${Math.round((m.progress || 0) * 100)}%`;
+      }
+    },
+  });
+  try {
+    const { data } = await worker.recognize(dataUrl);
+    return data.text || "";
+  } finally {
+    await worker.terminate();
+  }
+}
+
 async function readProof() {
   const p = S.proof;
   const key = JSON.stringify([p.kind, p.text, p.sample_id, p.image_name, p.has_image]);
   ui.phase = "reading";
   render(true);
   try {
-    const body = p.kind === "sample" ? { kind: "sample", sample_id: p.sample_id } : { kind: p.kind, text: p.text, has_image: p.has_image };
+    let ocrText = "";
+    if (p.kind === "image" && IMG && key !== S.readKey) {
+      try { ocrText = await Promise.race([ocrImage(IMG), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 90000))]); }
+      catch (e) { ocrText = ""; } // no internet or unreadable: the person types the details
+    }
+    const body = p.kind === "sample" ? { kind: "sample", sample_id: p.sample_id }
+      : { kind: p.kind, text: p.kind === "image" ? ocrText : p.text, has_image: p.has_image };
     const [res] = await Promise.all([api("POST", "/api/read", body), new Promise((r) => setTimeout(r, 700))]);
     if (key !== S.readKey) {
       S.read = res;

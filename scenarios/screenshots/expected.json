@@ -1,0 +1,23 @@
+{
+  "receipt_upi_app.png": {
+    "amount": "25000",
+    "datetime": "2027-01-05T14:05",
+    "bank": "State Bank of India",
+    "utr": "412809375521",
+    "payee": "refund.help@ybl"
+  },
+  "receipt_dark_app.png": {
+    "amount": "48500",
+    "datetime": "2027-01-05T11:05",
+    "bank": "HDFC Bank",
+    "utr": "633820147755",
+    "payee": "kyc.update.help@okaxis"
+  },
+  "bank_app_statement.png": {
+    "amount": "120000",
+    "datetime": "2027-01-04T11:20",
+    "bank": "ICICI Bank",
+    "utr": "702210559843",
+    "payee": "JOB TASK PAY"
+  }
+}

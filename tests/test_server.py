@@ -132,3 +132,15 @@ def test_drafts_pass_the_check_for_every_sample(base):
         status, res = call(base, "POST", "/api/drafts", {**CASE, "details": {**details, "unresolved": []}})
         assert status == 200, (sample, res)
         assert res["passed"], (sample, res["problems"])
+
+
+def test_screenshot_text_is_read_and_every_field_needs_checking(base):
+    ocr = "₹2 5,000\nPaid to\nRefund Help Desk\nrefund.help@ybl\nCompleted\n5Jan 2027, 2:05 pm\nUPI transaction ID\n412809375521\nm: Sunita S (State Bank of India) ****12"
+    status, res = call(base, "POST", "/api/read", {"kind": "image", "has_image": True, "text": ocr})
+    assert status == 200 and res["readable"]
+    f = res["fields"]
+    assert (f["amount"]["value"], f["datetime"]["value"], f["bank"]["value"], f["utr"]["value"], f["payee"]["value"]) == \
+        ("25000", "2027-01-05T14:05", "State Bank of India", "412809375521", "refund.help@ybl")
+    assert all(v["status"] in ("check", "missing") for v in f.values())  # never "clear" from a screenshot
+    status, res = call(base, "POST", "/api/read", {"kind": "image", "has_image": True, "text": ""})
+    assert status == 200 and not res["readable"] and all(v["status"] == "missing" for v in res["fields"].values())

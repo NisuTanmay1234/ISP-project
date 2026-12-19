@@ -165,6 +165,10 @@ def _find_amount(t: str) -> str | None:
         cands.append(m)
     for m in re.finditer(r"debited\s+by\s+" + _AMOUNT, t, re.I):
         cands.append(m)
+    if not cands:
+        # Screenshot receipts often show the amount alone on a line, and OCR can lose the ₹ sign.
+        for m in re.finditer(r"(?m)^\s*(?:₹|Rs\.?|INR)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?)\s*$", t):
+            cands.append(m)
     good = []
     for m in cands:
         before = t[max(0, m.start() - 28):m.start()].lower()
@@ -228,7 +232,7 @@ def _find_datetime(t: str) -> tuple[str | None, bool]:
 
 
 def _find_utr(t: str) -> tuple[str | None, bool]:
-    keyed = re.search(r"(?:UTR|RRN|Ref(?:no)?(?:\s*No)?|UPI(?:\s*Ref(?:\s*No)?)?|IMPS\s*Ref|संदर्भ|Txn\s*ID)[\s.:#/-]*(\d{12})\b", t, re.I) \
+    keyed = re.search(r"(?:UTR|RRN|Ref(?:no)?(?:\s*No)?|UPI(?:\s*Ref(?:\s*No)?)?|IMPS\s*Ref|संदर्भ|Txn\s*ID|(?:UPI\s*)?transaction\s*(?:ID|No))[\s.:#/-]*(\d{12})\b", t, re.I) \
         or re.search(r"UPI/(?:P2A|P2M|DR|CR)/(\d{12})\b", t, re.I) or re.search(r"to:UPI/(\d{12})\b", t, re.I)
     if keyed:
         return keyed.group(1), True
@@ -269,6 +273,15 @@ def _find_payee(t: str) -> tuple[str | None, float]:
     if acct:
         return "A/c " + acct.group(1).rstrip("."), 0.7
     return None, 0.0
+
+
+def normalize_ocr(text: str) -> str:
+    """Tidy text read from a screenshot: OCR splits digits ("₹2 5,000") and drops spaces."""
+    t = text or ""
+    t = re.sub(r"(?<=[₹\d])[ \t]+(?=\d{1,2},\d{3}\b)", "", t)   # "₹2 5,000" -> "₹25,000"
+    t = re.sub(r"(?<=\d)[ \t]+(?=\d{3}\b(?![:/]))", "", t) if re.search(r"\b\d{1,3} \d{3},", t) else t
+    t = re.sub(r"[‘’`]", "'", t)
+    return t
 
 
 def read_sms(text: str, bank_hint: str | None = None) -> ExtractedRecord:

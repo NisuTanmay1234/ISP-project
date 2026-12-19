@@ -92,11 +92,24 @@ def api_read(body: dict) -> dict:
         require(validation.step3({"kind": "sms", "text": text}), 3)
     elif kind in ("image", "manual"):
         require(validation.step3({"kind": kind, "has_image": body.get("has_image")}), 3)
+        ocr_text = (body.get("text") or "")[:4000] if kind == "image" else ""
+        if ocr_text.strip():
+            # Text read from the screenshot in the browser (tesseract.js). Same reader as an SMS, but every
+            # field it finds is marked "please check": the person confirms each one against the screenshot.
+            ocr_text = demo.normalize_ocr(ocr_text)
+            rec = demo.read_sms(ocr_text)
+            fields = record_view(rec)
+            for v in fields.values():
+                if v["status"] == "clear":
+                    v["status"] = "check"
+            found = sum(1 for v in fields.values() if v["value"])
+            return {"fields": fields, "evidence_text": "", "scam_signs": demo.scam_signs(ocr_text), "readable": found > 0,
+                    "note": (f"Read {found} of 5 details from your screenshot. Check each one against it." if found
+                             else "We couldn't find payment details in the screenshot. Type them from it.")}
         empty = {"value": "", "status": "missing", "confidence": 0}
         return {"fields": {k: dict(empty) for k in ("amount", "datetime", "bank", "utr", "payee")},
                 "evidence_text": "", "scam_signs": [], "readable": False,
-                "note": ("Reading screenshots needs the AI Extractor, which is not connected in demo mode. "
-                         "Type the details from your screenshot.") if kind == "image" else ""}
+                "note": "We couldn't read the screenshot here. Type the details from it." if kind == "image" else ""}
     else:
         raise ApiError(400, "Unknown kind of proof.")
     rec = demo.read_sms(text, bank_hint)
