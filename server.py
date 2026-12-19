@@ -22,7 +22,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from agents import demo, prechecks, tracker, validation, voice
+from agents import demo, extractor, llm, prechecks, tracker, validation, voice
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
@@ -30,7 +30,7 @@ WEB = ROOT / "web"
 SITE = ROOT / "site"
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 DEMO_NOW = datetime(2027, 1, 6, 10, 30)
-MAX_BODY = 8 * 1024 * 1024  # screenshots are read in the browser; we only get a flag
+MAX_BODY = 8 * 1024 * 1024  # screenshots stay in the browser unless the AI Extractor is on (GHA_USE_AI=1)
 STEP_NAMES = ["Call 1930", "What happened", "Add proof", "Check details", "Call script", "Documents",
               "Your case"]
 
@@ -87,6 +87,12 @@ def api_read(body: dict) -> dict:
         require(validation.step3({"kind": "sms", "text": text}), 3)
     elif kind in ("image", "manual"):
         require(validation.step3({"kind": kind, "has_image": body.get("has_image")}), 3)
+        if kind == "image" and body.get("image_data") and llm.enabled():
+            try:
+                image, media_type = extractor.decode_data_url(body["image_data"])
+            except ValueError:
+                raise ApiError(400, "That screenshot can't be read. Use a PNG, JPEG, GIF or WebP image.")
+            return read_view(extractor.extract(image=image, media_type=media_type), "")
         empty = {"value": "", "status": "missing", "confidence": 0}
         return {"fields": {k: dict(empty) for k in ("amount", "datetime", "bank", "utr", "payee")},
                 "evidence_text": "", "scam_signs": [], "readable": False,
@@ -94,11 +100,17 @@ def api_read(body: dict) -> dict:
                          "Type the details from your screenshot.") if kind == "image" else ""}
     else:
         raise ApiError(400, "Unknown kind of proof.")
-    rec = demo.read_sms(text, bank_hint)
+    rec = extractor.extract(sms=text, bank_hint=bank_hint) if llm.enabled() else demo.read_sms(text, bank_hint)
+    return read_view(rec, text)
+
+
+def read_view(rec: ExtractedRecord, text: str) -> dict:
     readable = rec.amount_inr is not None or rec.utr is not None
+    note = "" if readable else "We couldn't find payment details in this text."
+    if rec.needs_checking:
+        note = "We couldn't read this proof reliably. Please type each detail and check it."
     return {"fields": record_view(rec), "evidence_text": demo.mask(text), "scam_signs": demo.scam_signs(text),
-            "readable": readable,
-            "note": "" if readable else "We couldn't find payment details in this text."}
+            "readable": readable, "note": note, "known_answers": extractor.known_answers(rec)}
 
 
 # ---------- drafts and checks (steps 4–6) ----------
@@ -356,7 +368,7 @@ def api_config() -> dict:
                         "sms": s["sms"]})
     n = now()
     return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
-            "demo_clock": os.environ.get("GHA_REAL_CLOCK") != "1",
+            "demo_clock": os.environ.get("GHA_REAL_CLOCK") != "1", "ai_extractor": llm.enabled(),
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
 
