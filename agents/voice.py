@@ -351,11 +351,13 @@ def local_url() -> str:
 
 
 def local_status(opener=urllib.request.urlopen) -> dict:
-    """Is the local engine up? Asks its capabilities endpoint, which claims no session."""
+    """Is the local engine up? Asks /v1/pool, which every speech-to-speech release has (the released 1.1.0
+    has no /v1/realtime/capabilities) and which claims no session."""
     try:
-        with opener(urllib.request.Request(local_url() + "/v1/realtime/capabilities"), timeout=2) as r:
-            caps = json.loads(r.read().decode("utf-8"))
-        return {"configured": True, "provider": "local", "capabilities": caps}
+        with opener(urllib.request.Request(local_url() + "/v1/pool"), timeout=3) as r:
+            pool = json.loads(r.read().decode("utf-8"))
+        return {"configured": True, "provider": "local",
+                "busy": bool(pool.get("size")) and pool.get("in_use", 0) >= pool.get("size", 1)}
     except Exception:  # noqa: BLE001 - not running, still loading, or wrong port
         return {"configured": False, "provider": "local",
                 "error": "The local voice engine isn't running. Start it with scripts/local_voice/run.sh."}

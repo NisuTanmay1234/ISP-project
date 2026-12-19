@@ -248,3 +248,14 @@ def test_a_silent_call_is_released_so_the_next_visitor_can_talk(clean_env, monke
         voice.local_call("v=0\r\noffer", opener)
     assert "Someone else" in e.value.message and calls["deleted"] == []
     assert voice.local_heartbeat("session_old") and not voice.local_heartbeat("nope")
+
+
+def test_local_status_uses_an_endpoint_the_released_engine_has(clean_env):
+    seen = []
+
+    def opener(req, timeout):
+        seen.append(req.full_url)
+        return FakeResp(json.dumps({"size": 1, "in_use": 0, "units": []}).encode())
+    st = voice.local_status(opener)
+    assert st["configured"] is True and st["busy"] is False
+    assert seen == ["http://127.0.0.1:8765/v1/pool"]  # speech-to-speech 1.1.0 has no /v1/realtime/capabilities
