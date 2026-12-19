@@ -1,0 +1,5 @@
+streamlit>=1.45
+anthropic
+pydantic>=2
+pytest
+python-dotenv

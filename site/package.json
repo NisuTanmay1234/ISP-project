@@ -1,0 +1,13 @@
+{
+  "name": "golden-hour-site",
+  "private": true,
+  "description": "Booth website for Golden Hour Assistant. Static files; only the 3D scene needs a build step.",
+  "scripts": {
+    "build": "esbuild src/scene.js --bundle --minify --format=esm --target=es2020 --outfile=js/scene.bundle.js",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}

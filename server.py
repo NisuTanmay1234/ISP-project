@@ -1,0 +1,559 @@
+"""Golden Hour Assistant: local web server for the seven-step case flow.
+
+Run:  python3 server.py            -> http://localhost:8000
+      python3 server.py --port 8080
+
+Serves the web app in web/ and a small JSON API around the agents. Needs only Python 3.11+
+and pydantic. Every step's rules are checked again here (agents/validation.py), so a step
+cannot be skipped by calling the API directly. Demo mode: synthetic cases, no API key,
+and "today" is the demo date 6 Jan 2027 (set GHA_REAL_CLOCK=1 to use the real time in India).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import date, datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from pydantic import ValidationError
+
+from agents import demo, prechecks, tracker, validation, voice
+from agents.models import CaseFile, ExtractedField, ExtractedRecord
+
+ROOT = Path(__file__).resolve().parent
+WEB = ROOT / "web"
+SITE = ROOT / "site"
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
+DEMO_NOW = datetime(2027, 1, 6, 10, 30)
+MAX_BODY = 8 * 1024 * 1024  # screenshots are read in the browser; we only get a flag
+STEP_NAMES = ["Call 1930", "What happened", "Add proof", "Check details", "Call script", "Documents",
+              "Your case"]
+
+
+def now() -> datetime:
+    if os.environ.get("GHA_REAL_CLOCK") == "1":
+        return datetime.now(IST).replace(tzinfo=None, second=0, microsecond=0)
+    return DEMO_NOW
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, message: str, errors: dict | None = None):
+        super().__init__(message)
+        self.status, self.message, self.errors = status, message, errors or {}
+
+
+def require(errors: dict, step: int) -> None:
+    if errors:
+        raise ApiError(422, f"Step {step} ({STEP_NAMES[step - 1]}) is not complete.", errors)
+
+
+# ---------- read the proof (step 3) ----------
+
+def field_view(f: ExtractedField | None, value: str | None = None) -> dict:
+    if f is None:
+        return {"value": "", "status": "missing", "confidence": 0}
+    return {"value": value if value is not None else f.value,
+            "status": "clear" if f.confidence >= 0.8 else "check", "confidence": f.confidence}
+
+
+def record_view(rec: ExtractedRecord) -> dict:
+    dt = demo.parse_sms_datetime(rec.txn_datetime.value) if rec.txn_datetime else None
+    view = {
+        "amount": field_view(rec.amount_inr),
+        "datetime": field_view(rec.txn_datetime, f"{dt:%Y-%m-%dT%H:%M}" if dt else None),
+        "bank": field_view(rec.bank),
+        "utr": field_view(rec.utr),
+        "payee": field_view(rec.payee_handle),
+    }
+    if rec.txn_datetime and dt is None:
+        view["datetime"] = {"value": "", "status": "missing", "confidence": 0}
+    return view
+
+
+def api_read(body: dict) -> dict:
+    kind = body.get("kind")
+    if kind == "sample":
+        sample = demo.all_samples().get(body.get("sample_id"))
+        if not sample:
+            raise ApiError(404, "No sample with that name.")
+        text, bank_hint = sample["sms"], sample["bank"]
+    elif kind == "sms":
+        text, bank_hint = (body.get("text") or "")[:3000], None
+        require(validation.step3({"kind": "sms", "text": text}), 3)
+    elif kind in ("image", "manual"):
+        require(validation.step3({"kind": kind, "has_image": body.get("has_image")}), 3)
+        empty = {"value": "", "status": "missing", "confidence": 0}
+        return {"fields": {k: dict(empty) for k in ("amount", "datetime", "bank", "utr", "payee")},
+                "evidence_text": "", "scam_signs": [], "readable": False,
+                "note": ("Reading screenshots needs the AI Extractor, which is not connected in demo mode. "
+                         "Type the details from your screenshot.") if kind == "image" else ""}
+    else:
+        raise ApiError(400, "Unknown kind of proof.")
+    rec = demo.read_sms(text, bank_hint)
+    readable = rec.amount_inr is not None or rec.utr is not None
+    return {"fields": record_view(rec), "evidence_text": demo.mask(text), "scam_signs": demo.scam_signs(text),
+            "readable": readable,
+            "note": "" if readable else "We couldn't find payment details in this text."}
+
+
+# ---------- drafts and checks (steps 4–6) ----------
+
+def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
+    about, details = body.get("about") or {}, body.get("details") or {}
+    require(validation.step2(about, now().date()), 2)
+    require(validation.step3(body.get("proof") or {}), 3)
+    require(validation.step4(details, now()), 4)
+    dt = validation.parse_txn_datetime(details["datetime"])
+    return about, details, dt, prechecks.parse_amount(details["amount"])
+
+
+def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None) -> dict:
+    utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
+    payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
+    coerced = about.get("coerced") == "yes"
+    tri = demo.triage(about["scam_type"], coerced, dt, now())
+    name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
+    pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, about.get("story") or "",
+                      ack=ack, account_last4=(details.get("account_last4") or "").strip())
+    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
+
+    # The check: a separate pass over the finished drafts (code pre-checks until the Checker agent exists).
+    texts = {
+        "call script": pack.call_script,
+        "Hindi call script": "\n".join(x["text"] for x in lines["hi"]),
+        "NCRP fields": "\n".join(pack.ncrp_fields.values()),
+        "bank letter": pack.bank_letter,
+    }
+    problems = []
+    for label, text in texts.items():
+        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr)]
+    joined = " ".join(problems)
+    checks = [
+        {"label": f"Amount matches ₹{prechecks.fmt_inr(amount)}", "ok": "amount" not in joined},
+        {"label": "UTR and bank match" if utr else "UTR marked as not yet known",
+         "ok": "UTR" not in joined},
+        {"label": "No OTP, PIN or fee requests",
+         "ok": not any(w in joined for w in ("OTP", "PIN", "password", "fee"))},
+        {"label": "No promise of getting money back", "ok": "promises recovery" not in joined},
+    ]
+    return {
+        "triage": tri.model_dump(),
+        "call_script": lines,
+        "ncrp_fields": pack.ncrp_fields,
+        "bank_letter": pack.bank_letter,
+        "checks": checks,
+        "passed": not problems,
+        "problems": problems,
+        "pack": pack,
+        "record": ExtractedRecord(
+            amount_inr=ExtractedField(value=str(amount), confidence=1.0, source="sms"),
+            utr=ExtractedField(value=utr, confidence=1.0, source="sms") if utr else None,
+            txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source="sms"),
+            bank=ExtractedField(value=details["bank"], confidence=1.0, source="sms"),
+            payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source="sms") if payee else None,
+            missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
+        ),
+    }
+
+
+def public(d: dict) -> dict:
+    return {k: v for k, v in d.items() if k not in ("pack", "record")}
+
+
+def api_drafts(body: dict) -> dict:
+    about, details, dt, amount = confirmed(body)
+    ack = body.get("ack")
+    if ack:
+        ok, _ = tracker.check_ack_number(ack)
+        ack = re.sub(r"\s", "", ack) if ok else None
+    return public(build_drafts(about, details, dt, amount, ack))
+
+
+def api_ack(body: dict) -> dict:
+    ok, msg = tracker.check_ack_number(body.get("ack") or "")
+    return {"ok": ok, "message": msg}
+
+
+# ---------- the case (step 7) ----------
+
+def case_view(case: CaseFile) -> dict:
+    today = now().date()
+    txn_dt = datetime.strptime(case.record.txn_datetime.value, "%Y-%m-%d %H:%M")
+    bank = case.record.bank.value
+    bank_s = demo.BANK_SHORT.get(bank, bank)
+    amount = int(case.record.amount_inr.value)
+    utr = case.record.utr.value if case.record.utr else ""
+    reported = case.bank_reported_on
+    deadlines = tracker.compute_deadlines(txn_dt.date(), reported or today)
+    rows = []
+    for key, due in deadlines.items():
+        left = tracker.days_left(due, today)
+        if key in ("report_to_bank_and_ncrp", "report_to_bank"):
+            title = f"Report to {bank_s}"
+            sub = "5-day window" if key == "report_to_bank_and_ncrp" else "3 working days"
+            if reported:
+                rows.append({"title": title, "sub": f"Done on {reported:%d %b}", "right": "Done", "tone": "done"})
+                continue
+        else:
+            title = f"{bank_s} must resolve"
+            sub = "45 days" + ("" if reported else " · if you report today")
+        if case.status == "closed":
+            tone, right = "done", "Closed"
+        elif left < 0:
+            tone, right = "urgent", f"Passed {due:%d %b}"
+        elif left == 0:
+            tone, right = "urgent", "Today"
+        else:
+            tone = tracker.tone_for(left) if key != "bank_resolution" else ("check" if left <= 7 else "done")
+            right = f"{left} day{'s' if left != 1 else ''} left" if left <= 7 else f"by {due:%d %b}"
+        rows.append({"title": title, "sub": sub, "right": right, "tone": tone, "due": due.isoformat()})
+    rows.append({"title": "Track complaint", "sub": "on cybercrime.gov.in",
+                 "right": f"Ack {case.ack_number[:4]}…", "tone": "done"})
+
+    esc_from = tracker.escalation_from(reported or txn_dt.date())
+    regime = case.triage.regime
+    if regime == "from_2027":
+        rules_line = "Rules: RBI directions, from 1 Jan 2027 · MHA SOP, 2 Jan 2026 (restoration)"
+        regime_note = ""
+    else:
+        rules_line = "Rules: RBI circular 2017 (payments before 1 Jan 2027) · MHA SOP, 2 Jan 2026 (restoration)"
+        regime_note = ("This payment was before 1 Jan 2027, so the RBI 5-day and 45-day rules don't apply. "
+                       "Report to your bank as soon as possible.")
+    urgent = any(r["tone"] == "urgent" for r in rows)
+    if case.status == "closed":
+        pill = ("done", "Closed · money returned")
+    elif case.status == "escalation":
+        pill = ("urgent", f"Escalating · {bank_s} refused")
+    elif urgent:
+        pill = ("urgent", f"Act today · report to {bank_s}")
+    else:
+        pill = ("check", f"In progress · waiting for {bank_s}")
+    name = case.victim.get("name", "")
+    escalation_ready = case.status == "escalation" or today >= esc_from
+    return {
+        "case_id": case.case_id,
+        "status": case.status,
+        "pill": {"tone": pill[0], "text": pill[1]},
+        "ack": case.ack_number,
+        "ack_kind": tracker.check_ack_number(case.ack_number or "")[1],
+        "summary": {
+            "Amount": f"₹{prechecks.fmt_inr(amount)}",
+            "Date & time": f"{txn_dt.day} {txn_dt:%b %Y, %H:%M}",
+            "Bank": bank,
+            "UTR": utr or "Not yet known",
+            "Paid to": case.record.payee_handle.value if case.record.payee_handle else "Not known",
+            "Scam type": case.triage.scam_type,
+            "Urgency": {"high": "Urgent", "medium": "Act soon", "low": "Follow up"}[case.triage.urgency],
+        },
+        "deadlines": rows,
+        "rules_line": rules_line,
+        "regime_note": regime_note,
+        "restoration_note": tracker.restoration_note(amount),
+        "next_check": tracker.next_check(today).isoformat(),
+        "next_check_label": f"{tracker.next_check(today):%a, %d %b}",
+        "escalation_from": esc_from.isoformat(),
+        "escalation_from_label": f"{esc_from:%d %b}",
+        "bank_short": bank_s,
+        "bank_reported_on": reported.isoformat() if reported else None,
+        "letters": {
+            "restoration": {
+                "text": demo.restoration_claim(name, amount, utr, bank, case.ack_number, today),
+                "rule": "Rule: MHA SOP, 2 Jan 2026 · up to ₹50,000 without an FIR, no court order",
+                "ready": True,
+            },
+            "escalation": {
+                "text": demo.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date()),
+                "rule": "Rule: RBI Integrated Ombudsman Scheme · 30 days without a reply",
+                "ready": escalation_ready,
+            },
+        },
+        "drafts": {"ncrp_fields": case.drafts.ncrp_fields, "bank_letter": case.drafts.bank_letter},
+        "history": case.history,
+        "today": today.isoformat(),
+    }
+
+
+def api_create_case(body: dict) -> dict:
+    require(validation.step1(body.get("start") or {}), 1)
+    about, details, dt, amount = confirmed(body)
+    require(validation.step5(body.get("ack") or ""), 5)
+    ack = re.sub(r"\s", "", body["ack"])
+    require(validation.step6(body.get("reviewed") or {}), 6)
+    built = build_drafts(about, details, dt, amount, ack)
+    if not built["passed"]:
+        raise ApiError(422, "The documents did not pass the final check.", {"drafts": "; ".join(built["problems"])})
+    stamp = f"{now():%d %b %Y %H:%M}"
+    case = CaseFile(
+        case_id=tracker.new_case_id(datetime.now()),
+        record=built["record"],
+        triage=demo.triage(about["scam_type"], about.get("coerced") == "yes", dt, now()),
+        drafts=built["pack"],
+        ack_number=ack,
+        reported_at=now(),
+        deadlines=tracker.compute_deadlines(dt.date()),
+        status="reported",
+        history=[f"{stamp} · Called 1930, acknowledgement {ack}",
+                 f"{stamp} · Confirmed the payment details",
+                 f"{stamp} · Read the NCRP fields and the bank letter"],
+        victim={k: (about.get(k) or "").strip() for k in ("name", "phone") if (about.get(k) or "").strip()},
+    )
+    tracker.save_case(case)
+    return case_view(case)
+
+
+def get_case(case_id: str) -> CaseFile:
+    case = tracker.load_case(case_id)
+    if case is None:
+        raise ApiError(404, "No saved case with that ID on this computer.")
+    return case
+
+
+def api_update_case(case_id: str, body: dict) -> dict:
+    case = get_case(case_id)
+    stamp = f"{now():%d %b %Y %H:%M}"
+    outcome = body.get("outcome")
+    if outcome not in ("returned", "refused", "waiting", "reported_to_bank"):
+        raise ApiError(422, "Choose what happened.", {"outcome": "Choose what happened."})
+    ref = (body.get("bank_reference") or "").strip()[:60]
+    if ref:
+        case.bank_reference = ref
+    if outcome == "reported_to_bank":
+        try:
+            on = date.fromisoformat(body.get("bank_reported_on") or "")
+        except ValueError:
+            raise ApiError(422, "Pick the date.", {"bank_reported_on": "Pick the date you reported to the bank."})
+        if on > now().date():
+            raise ApiError(422, "That date is after today.", {"bank_reported_on": "That date is after today."})
+        case.bank_reported_on = on
+        case.status = "bank_reported"
+        txn_day = datetime.strptime(case.record.txn_datetime.value, "%Y-%m-%d %H:%M").date()
+        case.deadlines = tracker.compute_deadlines(txn_day, on)
+        case.history.append(f"{stamp} · Reported to the bank on {on:%d %b %Y}" + (f" (ref {ref})" if ref else ""))
+    elif outcome == "returned":
+        case.status = "closed"
+        case.history.append(f"{stamp} · Money returned, case closed")
+    elif outcome == "refused":
+        case.status = "escalation"
+        case.history.append(f"{stamp} · Bank refused; escalation letter drafted for approval")
+    else:
+        case.history.append(f"{stamp} · No reply yet, keep waiting")
+    tracker.save_case(case)
+    return case_view(case)
+
+
+def api_config() -> dict:
+    samples = []
+    for i, (name, s) in enumerate(demo.all_samples().items()):
+        rec = demo.read_sms(s["sms"], s["bank"])
+        amt = int(rec.amount_inr.value) if rec.amount_inr else 0
+        samples.append({"id": name, "label": name, "hard": name in demo.HARD_CASES,
+                        "meta": f"₹{prechecks.fmt_inr(amt)} · {demo.BANK_SHORT.get(s['bank'], s['bank'])}",
+                        "sms": s["sms"]})
+    n = now()
+    return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
+            "demo_clock": os.environ.get("GHA_REAL_CLOCK") != "1",
+            "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
+            "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
+
+
+# ---------- HTTP plumbing ----------
+
+STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+                ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
+                ".ico": "image/x-icon",
+                ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".pdf": "application/pdf",
+                ".jpg": "image/jpeg", ".json": "application/json"}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "GoldenHour/1.0"
+
+    def log_message(self, fmt, *args):  # quieter console
+        sys.stderr.write("  %s %s\n" % (self.command, self.path))
+
+    def send_json(self, status: int, data: dict) -> None:
+        raw = json.dumps(data, ensure_ascii=False, default=str).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def body(self) -> dict:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > MAX_BODY:
+            raise ApiError(413, "That is too large.")
+        if not length:
+            return {}
+        try:
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise ApiError(400, "Bad request.")
+        if not isinstance(data, dict):
+            raise ApiError(400, "Bad request.")
+        return data
+
+    def route(self, method: str) -> None:
+        path = self.path.split("?", 1)[0]
+        try:
+            if path.startswith("/api/"):
+                m = re.fullmatch(r"/api/case/([A-Za-z0-9-]{1,40})(/update)?", path)
+                if method == "GET" and path == "/api/config":
+                    return self.send_json(200, api_config())
+                if method == "POST" and path == "/api/read":
+                    return self.send_json(200, api_read(self.body()))
+                if method == "POST" and path == "/api/drafts":
+                    return self.send_json(200, api_drafts(self.body()))
+                if method == "GET" and path == "/api/voice/loader.js":
+                    raw = voice.loader_js().encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/javascript; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
+                if method == "GET" and path == "/api/voice/status":
+                    return self.send_json(200, voice.local_status() if voice.provider() == "local" else voice.status())
+                if method == "POST" and path in ("/api/voice/local/heartbeat", "/api/voice/local/hangup"):
+                    call_id = str(self.body().get("call_id", ""))[:80]
+                    if path.endswith("heartbeat"):
+                        return self.send_json(200, {"ok": voice.local_heartbeat(call_id)})
+                    voice.local_hangup(call_id)
+                    return self.send_json(200, {"ok": True})
+                if method == "POST" and path == "/api/voice/local/session":
+                    ctx = self.body().get("context", "app")
+                    return self.send_json(200, {"session": voice.local_session(ctx if ctx in voice.CONTEXTS else "app")})
+                if method == "POST" and path == "/api/voice/local/calls":
+                    if voice.provider() != "local":
+                        raise ApiError(404, "Not found.")
+                    if not voice.LIMITER.allow(self.client_address[0]):
+                        raise ApiError(429, "Too many voice sessions started. Please wait a minute.")
+                    if "application/sdp" not in (self.headers.get("Content-Type") or ""):
+                        raise ApiError(415, "Expected application/sdp.")
+                    length = int(self.headers.get("Content-Length") or 0)
+                    if not 0 < length <= 200_000:
+                        raise ApiError(400, "Bad request.")
+                    try:
+                        answer, call_id = voice.local_call(self.rfile.read(length).decode("utf-8", "replace"))
+                        answer = answer.encode("utf-8")
+                    except voice.VoiceError as e:
+                        raise ApiError(e.status, e.message)
+                    self.send_response(201)
+                    self.send_header("X-Call-Id", call_id)
+                    self.send_header("Content-Type", "application/sdp")
+                    self.send_header("Content-Length", str(len(answer)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(answer)
+                    return
+                if method == "POST" and path == "/api/voice/session":
+                    if not voice.LIMITER.allow(self.client_address[0]):
+                        raise ApiError(429, "Too many voice sessions started. Please wait a minute.")
+                    try:
+                        ctx = self.body().get("context", "app")
+                        return self.send_json(200, voice.mint_client_secret(context=ctx if ctx in voice.CONTEXTS else "app"))
+                    except voice.VoiceError as e:
+                        raise ApiError(e.status, e.message)
+                if method == "POST" and path == "/api/ack":
+                    return self.send_json(200, api_ack(self.body()))
+                if method == "POST" and path == "/api/case":
+                    return self.send_json(200, api_create_case(self.body()))
+                if m and method == "GET" and not m.group(2):
+                    return self.send_json(200, case_view(get_case(m.group(1))))
+                if m and method == "POST" and m.group(2):
+                    return self.send_json(200, api_update_case(m.group(1), self.body()))
+                if m and method == "DELETE" and not m.group(2):
+                    get_case(m.group(1))
+                    tracker.delete_case(m.group(1))
+                    return self.send_json(200, {"deleted": True})
+                raise ApiError(404, "Not found.")
+            if method != "GET":
+                raise ApiError(405, "Method not allowed.")
+            self.serve_static(path)
+        except ApiError as e:
+            self.send_json(e.status, {"error": e.message, "errors": e.errors})
+        except (ValidationError, KeyError, ValueError, TypeError) as e:
+            self.send_json(400, {"error": "Something in the request was not right.", "detail": str(e)[:200]})
+
+    def serve_static(self, path: str) -> None:
+        if path == "/booth":
+            self.send_response(301)
+            self.send_header("Location", "/booth/")
+            self.end_headers()
+            return
+        if path.startswith("/booth/"):  # the booth website (site/)
+            rel = path[len("/booth/"):] or "index.html"
+            target = (SITE / rel).resolve()
+            if SITE not in target.parents or not target.is_file():
+                raise ApiError(404, "Not found.")
+        else:
+            rel = "index.html" if path in ("/", "") else path.lstrip("/")
+            target = (WEB / rel).resolve()
+            if WEB not in target.parents or not target.is_file():
+                target = WEB / "index.html"  # single-page app
+        raw = target.read_bytes()
+        rng = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if rng and (rng.group(1) or rng.group(2)):  # Safari needs ranges to play video
+            size = len(raw)
+            if rng.group(1):
+                start, end = int(rng.group(1)), int(rng.group(2) or size - 1)
+            else:
+                start, end = max(0, size - int(rng.group(2))), size - 1
+            end = min(end, size - 1)
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            raw = raw[start:end + 1]
+        else:
+            self.send_response(200)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Type", STATIC_TYPES.get(target.suffix, "application/octet-stream"))
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self):
+        self.route("GET")
+
+    def do_POST(self):
+        self.route("POST")
+
+    def do_DELETE(self):
+        self.route("DELETE")
+
+
+def make_server(host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Golden Hour Assistant (local demo)")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
+    parser.add_argument("--host", default="127.0.0.1")
+    args = parser.parse_args()
+    httpd = make_server(args.host, args.port)
+    print(f"\n  Golden Hour Assistant is running.\n  App          http://localhost:{args.port}\n"
+          f"  Booth site   http://localhost:{args.port}/booth/\n"
+          f"  Voice        {voice.provider_summary()}\n"
+          f"  Demo date: {now():%d %b %Y, %H:%M} · press Ctrl+C to stop.\n")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\n  Stopped.")
+
+
+if __name__ == "__main__":
+    main()

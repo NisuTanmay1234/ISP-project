@@ -1,0 +1,68 @@
+{
+  "status": "UNVERIFIED DRAFT: copied from docs/DESIGN.md, not yet checked against the source documents (issue #7)",
+  "rules": [
+    {
+      "id": "bank_report_pre_2027",
+      "applies_to_txn_dates": {"before": "2027-01-01"},
+      "text": "Report the unauthorised transaction to your bank within 3 working days for zero liability.",
+      "value": {"days": 3, "kind": "working"},
+      "source": "RBI circular on customer liability in unauthorised electronic banking transactions (2017)",
+      "effective_date": "2017-07-06",
+      "verified": false
+    },
+    {
+      "id": "bank_report_from_2027",
+      "applies_to_txn_dates": {"from": "2027-01-01"},
+      "text": "Report to both NCRP/1930 and your bank within 5 calendar days to be eligible for RBI compensation.",
+      "value": {"days": 5, "kind": "calendar"},
+      "source": "RBI directions RBI/2026-27/167",
+      "effective_date": "2027-01-01",
+      "verified": false
+    },
+    {
+      "id": "bank_resolution_from_2027",
+      "applies_to_txn_dates": {"from": "2027-01-01"},
+      "text": "The bank should resolve the complaint within 45 days.",
+      "value": {"days": 45, "kind": "calendar"},
+      "source": "RBI directions RBI/2026-27/167",
+      "effective_date": "2027-01-01",
+      "verified": false
+    },
+    {
+      "id": "compensation_from_2027",
+      "applies_to_txn_dates": {"from": "2027-01-01"},
+      "text": "Compensation of 85% of net loss, up to Rs 25,000, for losses up to Rs 50,000.",
+      "value": {"share": 0.85, "cap_inr": 25000, "max_loss_inr": 50000},
+      "source": "RBI directions RBI/2026-27/167",
+      "effective_date": "2027-01-01",
+      "verified": false
+    },
+    {
+      "id": "restoration_fir_threshold",
+      "applies_to_txn_dates": {},
+      "text": "Restoration of money on hold: up to Rs 50,000 in one account needs no FIR; above that it must be linked to an FIR. Neither needs a court order.",
+      "value": {"no_fir_up_to_inr": 50000},
+      "source": "MHA SOP, 2 January 2026, Paras 6.1, 6.2, 11",
+      "effective_date": "2026-01-02",
+      "verified": false
+    },
+    {
+      "id": "restoration_timeline",
+      "applies_to_txn_dates": {},
+      "text": "The account holder is notified within 7 days and gets up to 15 days to respond; the bank pays within 15 days of the police order.",
+      "value": {"notify_days": 7, "respond_days": 15, "pay_days": 15},
+      "source": "MHA SOP, 2 January 2026",
+      "effective_date": "2026-01-02",
+      "verified": false
+    },
+    {
+      "id": "ombudsman_after_30_days",
+      "applies_to_txn_dates": {},
+      "text": "If the bank does not reply within 30 days, or the reply is not satisfactory, complain to the RBI Ombudsman at cms.rbi.org.in.",
+      "value": {"days": 30},
+      "source": "RBI Integrated Ombudsman Scheme, 2021",
+      "effective_date": "2021-11-12",
+      "verified": false
+    }
+  ]
+}
