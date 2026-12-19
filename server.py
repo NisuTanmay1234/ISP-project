@@ -22,7 +22,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from agents import demo, prechecks, tracker, validation, voice
+from agents import demo, prechecks, tracker, triage, validation, voice
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
@@ -115,8 +115,16 @@ def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
 def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None) -> dict:
     utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
     payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
-    coerced = about.get("coerced") == "yes"
-    tri = demo.triage(about["scam_type"], coerced, dt, now())
+    record = ExtractedRecord(
+        amount_inr=ExtractedField(value=str(amount), confidence=1.0, source="sms"),
+        utr=ExtractedField(value=utr, confidence=1.0, source="sms") if utr else None,
+        txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source="sms"),
+        bank=ExtractedField(value=details["bank"], confidence=1.0, source="sms"),
+        payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source="sms") if payee else None,
+        missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
+    )
+    tri = triage.triage(record, about, now=now())
+    coerced = tri.coerced
     name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
     pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, about.get("story") or "",
                       ack=ack, account_last4=(details.get("account_last4") or "").strip())
@@ -150,19 +158,13 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
         "passed": not problems,
         "problems": problems,
         "pack": pack,
-        "record": ExtractedRecord(
-            amount_inr=ExtractedField(value=str(amount), confidence=1.0, source="sms"),
-            utr=ExtractedField(value=utr, confidence=1.0, source="sms") if utr else None,
-            txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source="sms"),
-            bank=ExtractedField(value=details["bank"], confidence=1.0, source="sms"),
-            payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source="sms") if payee else None,
-            missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
-        ),
+        "record": record,
+        "tri": tri,
     }
 
 
 def public(d: dict) -> dict:
-    return {k: v for k, v in d.items() if k not in ("pack", "record")}
+    return {k: v for k, v in d.items() if k not in ("pack", "record", "tri")}
 
 
 def api_drafts(body: dict) -> dict:
@@ -291,7 +293,7 @@ def api_create_case(body: dict) -> dict:
     case = CaseFile(
         case_id=tracker.new_case_id(datetime.now()),
         record=built["record"],
-        triage=demo.triage(about["scam_type"], about.get("coerced") == "yes", dt, now()),
+        triage=built["tri"],
         drafts=built["pack"],
         ack_number=ack,
         reported_at=now(),
