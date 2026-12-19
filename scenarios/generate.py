@@ -28,7 +28,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+try:  # Pillow is needed only to draw screenshots; reading expected.json and the SMS work without it
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+except ImportError:  # pragma: no cover
+    Image = None
 
 HERE = Path(__file__).resolve().parent
 if str(HERE.parent) not in sys.path:  # allow `python3 scenarios/generate.py` from anywhere
@@ -205,6 +208,8 @@ def _tick(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int) -> None:
 
 def screenshot(expected: dict) -> Image.Image:
     """Draw the fake payment screen. Text is in English, as payment apps show it."""
+    if Image is None:
+        raise SystemExit("Drawing screenshots needs Pillow: pip install pillow")
     app = expected["app_name"]
     color = APP_COLORS.get(app, (60, 60, 60))
     img = Image.new("RGB", (W, H), (248, 248, 250))
