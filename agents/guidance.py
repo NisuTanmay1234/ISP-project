@@ -14,8 +14,8 @@ T = {
     "urgent": ("Act now: call 1930 as soon as you can. While the money is still in an account, a quick report "
                "gives the best chance to have it put on hold.",
                "अभी कदम उठाएँ: जितनी जल्दी हो सके 1930 पर कॉल करें। जब तक पैसा किसी खाते में है, जल्दी शिकायत से उस पर रोक लगने की सबसे अच्छी संभावना रहती है।"),
-    "soon": ("Report it today: call 1930 or file at cybercrime.gov.in. Money can still be on hold further along the chain.",
-             "आज ही शिकायत करें: 1930 पर कॉल करें या cybercrime.gov.in पर दर्ज करें। पैसा आगे के किसी खाते में अभी भी रोका जा सकता है।"),
+    "soon": ("Call 1930 or file at cybercrime.gov.in today. Money can still be on hold further along the chain.",
+             "आज ही 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत दर्ज करें। पैसा आगे के किसी खाते में अभी भी रोका जा सकता है।"),
     "later": ("Report it on cybercrime.gov.in and to your bank. Older payments can still be traced.",
               "cybercrime.gov.in पर और अपने बैंक को शिकायत करें। पुराने पेमेंट का भी पता लगाया जा सकता है।"),
     "bank": ("Call your bank's fraud line (on the back of your card or in the bank app) and ask them to block your "

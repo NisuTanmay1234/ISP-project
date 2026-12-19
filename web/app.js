@@ -401,17 +401,17 @@ function viewHome() {
       <button class="btn" data-act="start">Talk to the assistant</button>
       ${savedCases().length ? `<p class="center" style="margin:10px 0 0"><button class="link" data-act="welcome">Open a saved case</button></p>` : ""}
     </section>
-    <section class="home-sec"><h2>How we help</h2>
+    <section class="home-sec"><h2>How we help</h2><div class="feats">
       ${card(ICON.mark, "Understand what happened", "Our assistant asks simple questions one at a time and spots the type of scam and anything urgent.")}
       ${card(ICON.file, "Get everything ready to report", "Your details, checked, plus the complaint fields for cybercrime.gov.in and a letter for your bank.")}
       ${card(ICON.info, "Know your deadlines", "See what to do today, what your bank must do, and when to escalate, from the official rules.")}
-    </section>
+    </div></section>
     <section class="home-sec"><h2>How it works</h2>
       <ol class="how"><li><b>Talk to the assistant.</b> Explain what happened in your own words.</li>
       <li><b>Check and confirm.</b> Review the summary, fix anything, add your proof.</li>
       <li><b>Report and follow up.</b> Use your prepared documents with 1930, cybercrime.gov.in and your bank.</li></ol>
     </section>
-    <section class="card trust"><h2>Your safety comes first</h2>
+    <div class="home-pair"><section class="card trust"><h2>Your safety comes first</h2>
       <ul class="ticks"><li>We never ask for your OTP, UPI PIN, CVV or passwords.</li>
       <li>We never promise your money back, and we never contact anyone on your behalf.</li>
       <li>Your case stays on this device unless you choose to share it.</li></ul></section>
@@ -419,7 +419,7 @@ function viewHome() {
       <div class="helpline"><span><b>Cyber crime helpline</b><small>1930 · free · 24 hours</small></span><a class="btn small" href="tel:1930">Call 1930</a></div>
       <div class="helpline"><span><b>Report online</b><small>National Cyber Crime Reporting Portal</small></span><a class="btn small secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
       <div class="helpline"><span><b>In danger right now?</b><small>Police emergency</small></span><a class="btn small secondary" href="tel:112">Call 112</a></div>
-    </section>
+    </section></div>
     <footer class="home-foot"><b>Golden Hour Assistant</b><span>Helps you prepare. Official reporting happens through 1930, cybercrime.gov.in, your bank and the police. Not legal or financial advice.</span></footer>`;
 }
 
@@ -601,8 +601,8 @@ function viewReview() {
   return `${topbar()}${progress()}
     <div class="report-head"><div><p class="eyebrow-sm">Incident summary · draft</p><h1 id="title" tabindex="-1">${esc(t("t1b"))}</h1><p class="sub">${esc(t("s1b"))}</p></div></div>
     <p class="review-bar" id="review-bar" aria-live="polite"></p>
-    ${sections}
-    ${g ? `<section class="card guide"><h2>${esc(g.headline)}</h2><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>` : ""}
+    <div class="review-grid">${sections}
+    ${g ? `<section class="card guide"><h2>${esc(g.headline)}</h2><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>` : ""}</div>
     ${hint("Nothing is sent or filed. Confirming saves these details for the next steps.")}
     ${footer(1, t("c1"), `<button class="btn secondary" data-act="intake-back">Go back and edit</button>`)}`;
 }

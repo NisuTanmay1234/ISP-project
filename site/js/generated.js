@@ -6,17 +6,27 @@ window.EXAMPLE_RUN = {
   "input": {
     "kind": "Bank SMS (pasted)",
     "text": "Dear Customer, INR 48,500.00 debited from a/c **7730 on 05-01-27 at 11:05. UPI:633820147755 to kyc.update.help@okaxis. -HDFC Bank",
-    "chat": "Step 2 answers: Fake KYC call · money left today · not forced to pay."
+    "chat": "“A caller said my KYC was expiring and I paid 48,500 rupees from HDFC by UPI.”"
   },
   "steps": [
     {
-      "agent": "Step 1 · Call 1930 first",
+      "agent": "Step 1 · Talk to the assistant",
       "human": true,
-      "note": "The victim ticks “I have called 1930” before anything else opens."
+      "note": "The person says what happened, in their own words. Calling 1930 is recommended, never required."
+    },
+    {
+      "agent": "Intake agent (code rules)",
+      "ms": 17.6,
+      "note": "Asked 6 questions, one at a time, and noted: ₹48,500; 5 Jan 2027, 11:05; Fake KYC call; HDFC Bank; 633820147755; kyc.update.help@okaxis. Nothing it wasn't told."
+    },
+    {
+      "agent": "Step 1 · Person confirms the summary",
+      "human": true,
+      "note": "Checked the incident summary and pressed “Confirm details”. Nothing else opens before that."
     },
     {
       "agent": "Extractor (code stand-in)",
-      "ms": 0.2,
+      "ms": 0.3,
       "note": "Read 5 of 5 fields. None marked “please check”.",
       "out": [
         [
@@ -58,13 +68,13 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Drafter (templates) + check",
-      "ms": 1.3,
+      "ms": 1.5,
       "note": "Wrote the call script (English and Hindi), 9 NCRP fields and a bank letter, then checked them: passed."
     },
     {
-      "agent": "Step 5 · Acknowledgement",
+      "agent": "Step 5 · Report it",
       "human": true,
-      "note": "The victim typed the 14-digit number from the 1930 SMS (3120 1260 0123 45, made up)."
+      "note": "Reported through 1930 when ready and added the 14-digit acknowledgement number (optional; 3120 1260 0123 45, made up)."
     },
     {
       "agent": "Step 6 · Victim reads both documents",
@@ -283,7 +293,7 @@ window.RESULTS = {
       "note": "Free models on the laptop: tesseract.js for screenshots, Qwen3 for drafting and checking"
     },
     {
-      "label": "Ready to call 1930: real people",
+      "label": "Time to finish: real people",
       "measured": "not yet",
       "target": "< 3 min",
       "note": "The booth timed test (?study=1) is ready; results appear here after the booth"

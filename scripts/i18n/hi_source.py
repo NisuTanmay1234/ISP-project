@@ -96,6 +96,7 @@ EXACT = {
     "Call script": "कॉल स्क्रिप्ट",
     "Documents": "दस्तावेज़",
     "Your case": "आपका केस",
+    "Report it": "शिकायत करें",
     "You are here": "आप यहाँ हैं",
     "Not yet": "अभी नहीं",
     "Not finished": "पूरा नहीं हुआ",

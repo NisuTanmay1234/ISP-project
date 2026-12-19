@@ -82,7 +82,7 @@
     <section class="view page" id="view-how" data-view="how" hidden>
       <header class="page-head">
         <p class="eyebrow">How it works</p>
-        <h1 class="display-sm">A payment message in. A checked plan for the next 45 days out.</h1>
+        <h1 class="display-sm">You tell us what happened. You get a checked plan for the next 45 days.</h1>
       </header>
 
       <div class="two-col">
@@ -90,7 +90,7 @@
           <h2 class="h3">The finance task</h2>
           <p>When someone in India is tricked into sending money over UPI, the fastest way to stop it is to report it to the national helpline, <b>1930</b>, and to their bank. If the report comes quickly, banks can put a hold on the money in the receiving account before it is moved on. That window is often called the <em>golden hour</em>.</p>
           <p>The report needs exact details that are easy to get wrong in a panic: the 12-digit <b>UTR</b> (the payment's reference number), the amount, the time, the bank, and where the money went. After the call, the victim still has to file a complaint on the national cybercrime portal and write to their bank within a set number of days.</p>
-          <p>Golden Hour Assistant does the reading, the writing and the date-keeping. <b>The victim makes every call and submits everything themselves.</b></p>
+          <p>Golden Hour Assistant listens, then does the reading, the writing and the date-keeping. <b>The victim makes every call and submits everything themselves.</b></p>
         </div>
         <aside class="callout">
           <p class="callout-k">Words used here</p>
@@ -100,19 +100,20 @@
             <dt>1930</dt><dd>The national cyber-fraud helpline. Free, 24 hours.</dd>
             <dt>NCRP</dt><dd>The National Cybercrime Reporting Portal, cybercrime.gov.in.</dd>
             <dt>Agent</dt><dd>One step that takes a fixed input and gives a fixed, checkable output.</dd>
+            <dt>Coordinator</dt><dd>Passes the case from one agent to the next, in order.</dd>
           </dl>
         </aside>
       </div>
 
-      <h2 class="h3 mt-xl">The agent's steps</h2>
-      <p class="muted">Read left to right. <span class="key key-human">Teal</span> steps wait for the person. <span class="key key-ai">Navy</span> steps are agents. Each agent says what it runs on.</p>
+      <h2 class="h3 mt-xl">The agents, in order</h2>
+      <p class="muted">Read left to right. <span class="key key-human">Teal</span> steps wait for the person. <span class="key key-ai">Navy</span> steps are agents, passed the case by a coordinator. Each agent says what it runs on.</p>
       <ol class="flow" id="flow">
-        <li class="node human"><span class="n">1</span><b>Talk, then confirm</b><span>A short chat, typed or spoken, notes the details and explains what to do now. The person checks the summary and confirms. Nothing else opens before that.</span><span class="tag">person confirms</span></li>
-        <li class="node"><span class="n">2</span><b>Tell us and show us</b><span>Three taps on what happened, then a bank SMS, a screenshot, or “type it myself”.</span><span class="tag">input</span></li>
-        <li class="node ai"><span class="n">3</span><b>Extractor</b><span>Pulls out amount, time, bank, UTR and payee, each with a confidence score.</span><span class="tag">code + free on-laptop OCR for screenshots</span></li>
-        <li class="node human"><span class="n">4</span><b>Person confirms</b><span>Unsure fields glow yellow, missing ones red. Continue stays locked until each is confirmed or fixed.</span><span class="tag">person approves</span></li>
-        <li class="node ai"><span class="n">5</span><b>Triage + Drafter</b><span>Scam type, urgency and which rules apply; then the call script, complaint fields and bank letter.</span><span class="tag">rules + free local AI (Qwen3) for the story parts</span></li>
-        <li class="node ai check"><span class="n">6</span><b>Checker</b><span>Compares every number with what the person confirmed, and blocks OTP, PIN, fee or “you'll get it back” wording.</span><span class="tag">code checks + a separate local AI call</span></li>
+        <li class="node human"><span class="n">1</span><b>Talk to the assistant</b><span>The person says or types what happened, in English, Hindi or Hinglish. One question at a time; urgent advice comes first.</span><span class="tag">voice or text</span></li>
+        <li class="node ai"><span class="n">2</span><b>Intake agent</b><span>Notes only what the person said: amount, time, bank, UTR, where the money went. Answers their questions from fixed text, and hides any OTP.</span><span class="tag">code rules + free local AI (Qwen3) for unclear answers</span></li>
+        <li class="node ai"><span class="n">3</span><b>Triage + Guidance</b><span>Scam type, urgency and which rules apply; then what to do right now, checked sentence by sentence.</span><span class="tag">rules from the dated rulebook</span></li>
+        <li class="node human"><span class="n">4</span><b>Person confirms the summary</b><span>A review agent flags anything missing or unlikely. Nothing counts until the person presses “Confirm details”.</span><span class="tag">person approves</span></li>
+        <li class="node ai"><span class="n">5</span><b>Proof reader</b><span>Reads a bank SMS or a screenshot. Unsure fields glow yellow, missing ones red, and each one must be confirmed.</span><span class="tag">code + free on-laptop OCR for screenshots</span></li>
+        <li class="node ai check"><span class="n">6</span><b>Drafter + Checker</b><span>Call script, complaint fields and bank letter. A separate check compares every number and blocks OTP, PIN, fee or “you'll get it back” wording.</span><span class="tag">rules + local AI, checked by code and a separate AI call</span></li>
         <li class="node human"><span class="n">7</span><b>Person reports and reads</b><span>Reports through 1930 or cybercrime.gov.in when ready (the acknowledgement number is optional), and opens both documents before saving.</span><span class="tag">person approves</span></li>
         <li class="node"><span class="n">8</span><b>Case Tracker</b><span>Deadlines, reminders, restoration and escalation letters. Dates are plain code, never AI.</span><span class="tag">plain code</span></li>
       </ol>
@@ -120,10 +121,10 @@
       <h2 class="h3 mt-xl">What the person sees</h2>
       <p class="muted">Six of the seven real screens, from one synthetic case. The Continue button on each one stays grey until that step is done.</p>
       <div class="screens" id="screens">
-        <figure class="shot tilt"><img src="assets/app-1.webp" alt="Step 1: a short chat notes the details, with the Call 1930 bar on screen" loading="lazy" width="390" height="844"><figcaption>1 · Tell us</figcaption></figure>
+        <figure class="shot tilt"><img src="assets/app-1.webp" alt="Step 1: the assistant notes the details, one question at a time" loading="lazy" width="390" height="844"><figcaption>1 · Talk to the assistant</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-2.webp" alt="Step 2: the three questions, already answered from the chat" loading="lazy" width="390" height="844"><figcaption>2 · What happened</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-4.webp" alt="Step 4: payment details, each confirmed before Continue unlocks" loading="lazy" width="390" height="844"><figcaption>4 · Is this right?</figcaption></figure>
-        <figure class="shot tilt"><img src="assets/app-5.webp" alt="Step 5: the official ways to report, and what to say on a 1930 call" loading="lazy" width="390" height="844"><figcaption>5 · Call script</figcaption></figure>
+        <figure class="shot tilt"><img src="assets/app-5.webp" alt="Step 5: the official ways to report, and what to say on a 1930 call" loading="lazy" width="390" height="844"><figcaption>5 · Report it</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-6.webp" alt="Step 6: both documents read and confirmed" loading="lazy" width="390" height="844"><figcaption>6 · Documents</figcaption></figure>
         <figure class="shot tilt"><img src="assets/app-7.webp" alt="Step 7: the case with its deadlines" loading="lazy" width="390" height="844"><figcaption>7 · Your case</figcaption></figure>
       </div>
@@ -135,13 +136,13 @@
             <li>A small Python web server (standard library only) and a plain HTML/JavaScript app</li>
             <li>Pydantic data contracts, so every agent's output has a fixed shape</li>
             <li>Plain Python for every date and deadline</li>
-            <li>Free and on the laptop: tesseract.js reads screenshots in the browser; a Qwen3 model (mlx-lm) drafts the story parts and a separate call checks them. No paid API.</li>
+            <li>Free and on the laptop: the browser's own speech for talking; tesseract.js reads screenshots; a Qwen3 model (mlx-lm) helps read unclear answers, drafts the story parts, and a separate call checks them. No paid API.</li>
           </ul>
         </div>
         <div class="card">
           <h3 class="h4">Data it uses</h3>
           <ul class="list">
-            <li>The person's SMS or screenshot, and their three answers</li>
+            <li>What the person tells the assistant, and their SMS or screenshot</li>
             <li><code>rulebook.json</code>: every rule with its source and date, such as the MHA SOP of 2 Jan 2026 and the RBI directions from 1 Jan 2027</li>
             <li>Nine synthetic sample cases. No real victim data, ever.</li>
           </ul>
@@ -149,10 +150,11 @@
         <div class="card card-amber">
           <h3 class="h4">Where a person approves</h3>
           <ul class="list">
-            <li>That they have called 1930, before anything else</li>
+            <li>The incident summary, checked and confirmed, before anything else opens</li>
             <li>Every unsure or missing payment field, before any drafting</li>
             <li>Both documents, opened and confirmed, before the case is saved</li>
             <li>Every restoration or escalation letter (“Approve” downloads it; they send it)</li>
+            <li>Calling 1930 is always their choice: recommended, never required</li>
           </ul>
         </div>
       </div>
@@ -244,7 +246,7 @@
     <section class="view page" id="view-evidence" data-view="evidence" hidden>
       <header class="page-head">
         <p class="eyebrow">Evidence</p>
-        <h1 class="display-sm">What we measured, and how we tested it.</h1>
+        <h1 class="display-sm">What we measured, and how.</h1>
       </header>
 
       <h2 class="h3">How we tested it</h2>

@@ -23,7 +23,7 @@ window.SITE_CONFIG = {
 
   // The public address of this site, for the QR code on the Team tab. A QR code that points to
   // localhost will not open on a visitor's phone. Leave "" to use the address the page is opened at.
-  publicUrl: "",
+  publicUrl: "https://nisutanmay1234.github.io/ISP-project/",
   slidesUrl: "", // link to slides or poster PDF; leave "" to hide the button
   posterUrl: "",
   demoVideoUrl: "", // "" plays the screen recording in assets/demo.mp4; or a YouTube/Loom embed URL

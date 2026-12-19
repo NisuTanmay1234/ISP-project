@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 import server  # noqa: E402
 import reader_eval  # noqa: E402  (scripts/reader_eval.py)
-from agents import demo, prechecks, study, tracker  # noqa: E402
+from agents import coordinator, demo, intake, prechecks, study, tracker  # noqa: E402
 
 # What each synthetic sample was written to contain (the "expected.json" for this demo build).
 EXPECTED = {
@@ -113,8 +113,28 @@ def speed() -> float:
     return statistics.median(times)
 
 
+STORY = "A caller said my KYC was expiring and I paid 48,500 rupees from HDFC by UPI"
+ANSWERS = [STORY, "yesterday at 11:05 am", "633820147755", "kyc.update.help@okaxis", "no",
+           "It was a 98 number, I have it in my call log", "Asha Verma"]
+
+
+def conversation() -> tuple[int, list[str], float]:
+    """The real Step 1 conversation for the example case: (questions asked, what was noted, ms)."""
+    msgs, t0 = [], time.perf_counter()
+    r = coordinator.intake_turn([], "en", server.DEMO_NOW)
+    for a in ANSWERS:
+        msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": a}]
+        r = coordinator.intake_turn(msgs, "en", server.DEMO_NOW)
+    took = (time.perf_counter() - t0) * 1000
+    asked = sum(1 for m in msgs if m["role"] == "agent") - 1  # not counting the greeting
+    noted = [intake.show(k, r["fields"][k]["value"]) for k in ("amount", "datetime", "scam_type", "bank", "utr", "payee")
+             if r["fields"].get(k, {}).get("value")]
+    return asked, noted, took
+
+
 def example_run() -> dict:
     name = "Fake KYC call"
+    asked, noted, t_talk = conversation()
     sms = demo.SAMPLE_CASES[name]["sms"]
     read, t_read = ms(server.api_read, {"kind": "sample", "sample_id": name})
     d = details_from(read)
@@ -140,9 +160,14 @@ def example_run() -> dict:
         "isRecorded": True,
         "recordedOn": f"{date.today():%d %b %Y}, demo clock {server.DEMO_NOW:%d %b %Y %H:%M}",
         "input": {"kind": "Bank SMS (pasted)", "text": sms,
-                  "chat": "Step 2 answers: Fake KYC call · money left today · not forced to pay."},
+                  "chat": f"“{STORY}.”"},
         "steps": [
-            {"agent": "Step 1 · Call 1930 first", "human": True, "note": "The victim ticks “I have called 1930” before anything else opens."},
+            {"agent": "Step 1 · Talk to the assistant", "human": True,
+             "note": "The person says what happened, in their own words. Calling 1930 is recommended, never required."},
+            {"agent": "Intake agent (code rules)", "ms": round(t_talk, 1),
+             "note": f"Asked {asked} questions, one at a time, and noted: {'; '.join(noted)}. Nothing it wasn't told."},
+            {"agent": "Step 1 · Person confirms the summary", "human": True,
+             "note": "Checked the incident summary and pressed “Confirm details”. Nothing else opens before that."},
             {"agent": "Extractor (code stand-in)", "ms": round(t_read, 1),
              "note": f"Read 5 of 5 fields. {', '.join(unsure) or 'None'} marked “please check”.", "out": fields},
             {"agent": "Step 4 · Victim confirms", "human": True,
@@ -152,7 +177,7 @@ def example_run() -> dict:
             {"agent": "Drafter (templates) + check", "ms": round(t_draft, 1),
              "note": "Wrote the call script (English and Hindi), 9 NCRP fields and a bank letter, then checked them: "
                      + ("passed" if drafts["passed"] else "FAILED") + "."},
-            {"agent": "Step 5 · Acknowledgement", "human": True, "note": "The victim typed the 14-digit number from the 1930 SMS (3120 1260 0123 45, made up)."},
+            {"agent": "Step 5 · Report it", "human": True, "note": "Reported through 1930 when ready and added the 14-digit acknowledgement number (optional; 3120 1260 0123 45, made up)."},
             {"agent": "Step 6 · Victim reads both documents", "human": True, "note": "Both documents opened and confirmed before the case could be saved."},
             {"agent": "Case Tracker (plain code)", "ms": 0, "note": "Saved the case and worked out the deadlines. No AI used for dates."},
         ],
@@ -179,11 +204,11 @@ def people_metric() -> dict:
             by[r["session"]] = r
     ready = [float(r["ready_to_call_s"]) for r in by.values() if r.get("ready_to_call_s")]
     if not ready:
-        return {"label": "Ready to call 1930: real people", "measured": "not yet", "target": "< 3 min",
+        return {"label": "Time to finish: real people", "measured": "not yet", "target": "< 3 min",
                 "note": "The booth timed test (?study=1) is ready; results appear here after the booth"}
     m = round(statistics.median(ready))
     under = sum(1 for x in ready if x <= 180)
-    return {"label": "Ready to call 1930: real people", "measured": f"{m // 60}:{m % 60:02d} median",
+    return {"label": "Time to finish: real people", "measured": f"{m // 60}:{m % 60:02d} median",
             "target": "< 3 min",
             "note": f"{len(ready)} booth volunteers on made-up cases, {under} under 3 minutes. Calm volunteers, so real times are likely longer"}
 

@@ -499,3 +499,25 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
 .lang-offer .btn { width: auto; flex: 0 0 auto; padding: 6px 14px; min-height: 0; }
 .voice-pick { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--text-2, #5b6b86); }
 .voice-pick select { width: auto; max-width: 220px; min-height: 0; padding: 4px 8px; font-size: .8rem; margin: 0; }
+
+/* ── Laptops and desktops: a wider app, the review screen in two columns ── */
+@media (min-width: 1024px) {
+  .phone { max-width: 980px; }
+  .screen { padding: 26px 44px 34px; }
+  .assistant .chat { max-height: 58vh; min-height: 320px; }
+  .msg { max-width: 78%; }
+  .msg.user { max-width: 64%; }
+  .review-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 18px; align-items: start; }
+  .review-grid > .isec:nth-child(1), .review-grid > .isec:nth-child(2) { grid-column: 1; }
+  .review-grid > .isec:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+  .review-grid > .guide { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .feats .feat { margin: 0; flex-direction: column; align-items: flex-start; height: 100%; }
+  .home-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+  .home-pair > .card { margin: 0; }
+}
+.feats .feat:nth-child(2) .feat-i { background: linear-gradient(135deg, #0b8f7d, #19b3a0); }
+.feats .feat:nth-child(3) .feat-i { background: linear-gradient(135deg, #c47512, #f0a830); }
+@media (min-width: 1024px) { .home-pair { margin-top: 22px; } }
