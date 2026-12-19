@@ -1,5 +1,5 @@
 """Hindi text for the booth website (site/). Edit here, then run:  python3 scripts/i18n/build.py
-Drafted by the team's AI assistant; a fluent Hindi speaker must review it (docs/hindi-review-site.md).
+Drafted by the team's AI assistant; a fluent Hindi speaker must review it (docs/review/hindi-review-site.md).
 Text is matched one piece at a time: a sentence broken by bold words or links is several pieces.
 """
 

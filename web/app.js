@@ -1281,7 +1281,7 @@ function render(focusTitle = false) {
 
 /* ---------------- booth timed test (opt-in with ?study=1) ----------------
  * Records only how long each step takes, back and help taps, and a 1–7 ease score. No names, case details or
- * typed text are sent. Saved by the server in study/results.csv (git-ignored); see docs/usability-test.md. */
+ * typed text are sent. Saved by the server in study/results.csv (git-ignored); see docs/testing/usability-test.md. */
 const STUDY_KEY = "gha-study";
 let STUDY = (() => { try { return JSON.parse(sessionStorage.getItem(STUDY_KEY)); } catch (e) { return null; } })();
 function studySave() { if (STUDY) sessionStorage.setItem(STUDY_KEY, JSON.stringify(STUDY)); else sessionStorage.removeItem(STUDY_KEY); }

@@ -1,6 +1,6 @@
 """Hindi text for the web app. Edit here, then run:  python3 scripts/i18n/build.py
 English → Hindi. Machine-drafted by the team's assistant; a fluent Hindi speaker must review it
-(docs/hindi-review.md lists every line with a tick box). Keep numbers, ₹, 1930, UTR, UPI, OTP, PIN,
+(docs/review/hindi-review.md lists every line with a tick box). Keep numbers, ₹, 1930, UTR, UPI, OTP, PIN,
 NCRP, bank names and web addresses exactly as they are.
 """
 

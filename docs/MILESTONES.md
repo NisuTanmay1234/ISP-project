@@ -13,7 +13,7 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 | #4 | Repo access, API key | 👥 | No paid key is needed any more (ADR 014); confirm everyone has access |
 | #5 | Repo skeleton, README, CLAUDE.md, DESIGN.md | ✅ | repo root, `docs/DESIGN.md` |
 | #6 | Data contracts | ✅ | `agents/models.py` · `tests/test_models.py` |
-| #7 | Rulebook with sources and dates | 👥 | `rules/rulebook.json`, checked 19 Dec 2026 in `docs/rules-check-2026-12-19.md`; a second member still reads it |
+| #7 | Rulebook with sources and dates | 👥 | `rules/rulebook.json`, checked 19 Dec 2026 in `docs/review/rules-check-2026-12-19.md`; a second member still reads it |
 | #8 | One owner per component | 👥 | assign names on the open issues |
 
 ## M1 Extractor · closed
@@ -53,7 +53,7 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 ## M5 Results, demo, handover · open
 | Issue | What | Status | Where |
 |---|---|---|---|
-| #26 | Results report | ⏳ | Evidence tab (`scripts/booth_data.py`); real people's times from the booth test (`docs/usability-test.md`) |
+| #26 | Results report | ⏳ | Evidence tab (`scripts/booth_data.py`); real people's times from the booth test (`docs/testing/usability-test.md`) |
 | #27 | README, 3-minute video, public link | ⏳ | README done; 31 s recording in `site/assets/demo.mp4`; turn on GitHub Pages |
 | #28 | Retrospective and future work | ⏳ | not started |
 | #29 | Remove API keys, close issues | ⏳ | at the end |
@@ -61,4 +61,4 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 ## Decisions along the way
 - No paid APIs: the agents run on a free local model, screenshots are read in the browser, voice runs locally (ADR 013, ADR 014). Pull requests #40, #41, #43, #44, #45, #46 (Claude and Sarvam versions) were closed for this reason.
 - Rules were checked against the RBI and MHA documents on 19 Dec 2026; every deadline comes from `rules/rulebook.json`.
-- Everything in the app is available in Hindi; a fluent speaker still needs to review it (`docs/hindi-review.md`).
+- Everything in the app is available in Hindi; a fluent speaker still needs to review it (`docs/review/hindi-review.md`).

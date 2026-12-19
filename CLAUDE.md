@@ -10,31 +10,49 @@ Python 3.11, Streamlit, anthropic, pydantic, pytest. Storage is JSON files in `c
 
 ```
 ISP-project/
-├── CLAUDE.md              # this file
-├── README.md              # what it is, how to run it
-├── requirements.txt
-├── .env.example           # ANTHROPIC_API_KEY= (real .env is git-ignored)
-├── server.py              # local web server + JSON API for the seven-step flow (stdlib + pydantic)
-├── web/                   # the web app: index.html, styles.css, app.js (follows docs/wireframes)
-├── app.py                 # earlier Streamlit prototype of the case flow
-├── agents/
-│   ├── models.py          # Pydantic contracts shared by all agents
-│   ├── extractor.py
-│   ├── triage.py
-│   ├── drafter.py
-│   ├── checker.py
-│   ├── tracker.py         # no AI for dates
-│   ├── validation.py      # step gates, checked in the browser and again on the server
-│   ├── demo.py            # code stand-ins for the AI agents until they are built
-│   └── voice.py           # voice assistant: local HF speech-to-speech (ADR 013), AnveVoice (012) or OpenAI (011)
-├── prompts/               # one .md system prompt per AI agent
-├── rules/rulebook.json    # dated rules with sources
-├── scenarios/             # generate.py + synthetic cases: images, SMS, expected.json
-├── cases/                 # saved case files (git-ignored)
-├── tests/                 # pytest; saved AI replies in tests/recordings/
-└── docs/
-    ├── DESIGN.md          # the build plan
-    └── adr/               # new decisions: 011-short-title.md onward
+├── server.py              # runs everything: the website, the app and the JSON API (python3 server.py)
+├── app.py                 # earlier Streamlit prototype (kept for Streamlit Cloud)
+├── requirements.txt · pytest.ini · .env.example (copy to .env; never commit .env)
+├── README.md · CLAUDE.md · PRIVACY.md
+│
+├── site/                  # the website (home page with the live assistant, How it works, Try it, Evidence, Team)
+│   ├── index.html · login.html
+│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/scene.js builds js/scene.bundle.js)
+├── web/                   # the app itself (the seven steps), served at /app/
+│   ├── index.html · app.js · styles.css · voice.js · voice.css · i18n-hi.js
+│
+├── agents/                # the AI and code agents, coordinated by coordinator.py (ADR 015)
+│   ├── coordinator.py     # passes a case between the agents
+│   ├── intake.py          # Step 1 conversation: reads answers, asks one question at a time
+│   ├── triage.py · guidance.py · review.py · documents.py
+│   ├── drafter.py · checker.py · prechecks.py   # documents, and the separate check of them
+│   ├── tracker.py         # deadlines, plain code (no AI for dates)
+│   ├── validation.py      # step gates, enforced by the server too
+│   ├── models.py          # the contracts every agent uses
+│   ├── llm.py · voice.py · demo.py · study.py
+├── prompts/               # one system prompt per AI agent
+├── rules/rulebook.json    # dated rules with their sources
+├── scenarios/             # synthetic cases: SMS, screenshots, expected answers (generate.py)
+│
+├── scripts/
+│   ├── booth_data.py · capture_booth_media.js   # website numbers and screenshots
+│   ├── reader_eval.py · study_report.py          # accuracy and timed-test reports
+│   ├── anvevoice_knowledge.py                    # knowledge file for the AnveVoice widget
+│   ├── i18n/              # Hindi text for the app and website (build.py makes the files)
+│   └── local_voice/       # free local voice engine and AI on a Mac (setup_mac.sh, run.sh)
+├── tests/                 # pytest (python3 -m pytest)
+│   └── e2e/               # browser tests (python3 server.py, then node tests/e2e/<name>.js)
+│
+├── docs/
+│   ├── DESIGN.md · MILESTONES.md
+│   ├── adr/               # decisions, 011 onward
+│   ├── research/          # product report, product ideas, research notes
+│   ├── review/            # Hindi review sheets, rulebook source check
+│   ├── testing/           # booth timed test: how to run it, results
+│   ├── anvevoice/ · wireframes/
+│
+├── cases/                 # saved cases and uploads (git-ignored)
+└── study/                 # timed-test results (git-ignored)
 ```
 
 ## Rules

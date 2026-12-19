@@ -2,7 +2,7 @@
 
 18 Dec 2026 · For the ISP project group and reviewers
 
-**Sources.** This report draws only on `docs/DESIGN.md` (the build plan), `reports/UPI fraud victim product ideas.md` (the deep-research report) and its notes in `research_notes/UPI fraud victim product ideas/`. Source tags: **[primary]** = government, regulator or company text; **[news]** = media report; **[blog]** = blog, NGO analysis or self-claim. Scores marked **estimate** are judgements, not measurements.
+**Sources.** This report draws only on `docs/DESIGN.md` (the build plan), `docs/research/product-ideas.md` (the deep-research report) and its notes in `docs/research/notes/`. Source tags: **[primary]** = government, regulator or company text; **[news]** = media report; **[blog]** = blog, NGO analysis or self-claim. Scores marked **estimate** are judgements, not measurements.
 
 ---
 
@@ -443,8 +443,8 @@ Do not let items 5–6 push out the M4 safety tests. The design already says to 
 **Project files**
 
 - `docs/DESIGN.md`
-- `reports/UPI fraud victim product ideas.md`
-- `research_notes/UPI fraud victim product ideas/` (india_existing_products.md, international_products.md, india_regulation.md, adjacent_ideas.md)
+- `docs/research/product-ideas.md`
+- `docs/research/notes/` (india-existing-products.md, international-products.md, india-regulation.md, adjacent-ideas.md)
 
 **Primary texts**
 

@@ -74,13 +74,13 @@ Tests without accounts: `node tests/e2e/anvevoice_e2e.js` (server started with a
 Tap **A/अ** in the top bar: every screen, sheet and message switches to Hindi. The text lives in
 `scripts/i18n/hi_source.py` (build with `python3 scripts/i18n/build.py`). It was drafted by the team's AI
 assistant and still needs a fluent Hindi speaker to check it, line by line, in
-[docs/hindi-review.md](docs/hindi-review.md). The booth website has the same switch (**हिंदी** in its top bar; text in `scripts/i18n/site_hi_source.py`, review sheet [docs/hindi-review-site.md](docs/hindi-review-site.md)); in Hindi, its “Open the app” links open the app in Hindi too. `node scripts/i18n/walk.js hi` and `node scripts/i18n/walk_site.js hi` list anything still in English.
+[docs/review/hindi-review.md](docs/review/hindi-review.md). The booth website has the same switch (**हिंदी** in its top bar; text in `scripts/i18n/site_hi_source.py`, review sheet [docs/review/hindi-review-site.md](docs/review/hindi-review-site.md)); in Hindi, its “Open the app” links open the app in Hindi too. `node scripts/i18n/walk.js hi` and `node scripts/i18n/walk_site.js hi` list anything still in English.
 
 ### Booth timed test
 
 Open **http://localhost:8000/app/?study=1** to time a volunteer on a made-up case (consent first; only step
 times, Back/Help taps and a 1–7 ease score are kept, in the git-ignored `study/results.csv`).
-`python3 scripts/study_report.py` writes the summary. How to run it: [docs/usability-test.md](docs/usability-test.md).
+`python3 scripts/study_report.py` writes the summary. How to run it: [docs/testing/usability-test.md](docs/testing/usability-test.md).
 
 ### The seven steps
 
@@ -146,6 +146,55 @@ for the confirmed amount and UTR and for unsafe wording. Deadlines come from
 5. Click **Deploy**. Every push to that branch updates the link.
 
 Saved cases live on the app's disk and can be wiped when the app restarts.
+
+## Repository map
+
+```
+ISP-project/
+├── server.py              # runs everything: the website, the app and the JSON API (python3 server.py)
+├── app.py                 # earlier Streamlit prototype (kept for Streamlit Cloud)
+├── requirements.txt · pytest.ini · .env.example (copy to .env; never commit .env)
+├── README.md · CLAUDE.md · PRIVACY.md
+│
+├── site/                  # the website (home page with the live assistant, How it works, Try it, Evidence, Team)
+│   ├── index.html · login.html
+│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/scene.js builds js/scene.bundle.js)
+├── web/                   # the app itself (the seven steps), served at /app/
+│   ├── index.html · app.js · styles.css · voice.js · voice.css · i18n-hi.js
+│
+├── agents/                # the AI and code agents, coordinated by coordinator.py (ADR 015)
+│   ├── coordinator.py     # passes a case between the agents
+│   ├── intake.py          # Step 1 conversation: reads answers, asks one question at a time
+│   ├── triage.py · guidance.py · review.py · documents.py
+│   ├── drafter.py · checker.py · prechecks.py   # documents, and the separate check of them
+│   ├── tracker.py         # deadlines, plain code (no AI for dates)
+│   ├── validation.py      # step gates, enforced by the server too
+│   ├── models.py          # the contracts every agent uses
+│   ├── llm.py · voice.py · demo.py · study.py
+├── prompts/               # one system prompt per AI agent
+├── rules/rulebook.json    # dated rules with their sources
+├── scenarios/             # synthetic cases: SMS, screenshots, expected answers (generate.py)
+│
+├── scripts/
+│   ├── booth_data.py · capture_booth_media.js   # website numbers and screenshots
+│   ├── reader_eval.py · study_report.py          # accuracy and timed-test reports
+│   ├── anvevoice_knowledge.py                    # knowledge file for the AnveVoice widget
+│   ├── i18n/              # Hindi text for the app and website (build.py makes the files)
+│   └── local_voice/       # free local voice engine and AI on a Mac (setup_mac.sh, run.sh)
+├── tests/                 # pytest (python3 -m pytest)
+│   └── e2e/               # browser tests (python3 server.py, then node tests/e2e/<name>.js)
+│
+├── docs/
+│   ├── DESIGN.md · MILESTONES.md
+│   ├── adr/               # decisions, 011 onward
+│   ├── research/          # product report, product ideas, research notes
+│   ├── review/            # Hindi review sheets, rulebook source check
+│   ├── testing/           # booth timed test: how to run it, results
+│   ├── anvevoice/ · wireframes/
+│
+├── cases/                 # saved cases and uploads (git-ignored)
+└── study/                 # timed-test results (git-ignored)
+```
 
 ## Contributing
 

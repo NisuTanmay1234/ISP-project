@@ -1,6 +1,6 @@
 """Build the Hindi files from the sources in this folder:
-    hi_source.py       → web/i18n-hi.js       and docs/hindi-review.md       (the app)
-    site_hi_source.py  → site/js/i18n-hi.js   and docs/hindi-review-site.md  (the booth website)
+    hi_source.py       → web/i18n-hi.js       and docs/review/hindi-review.md       (the app)
+    site_hi_source.py  → site/js/i18n-hi.js   and docs/review/hindi-review-site.md  (the booth website)
 Run:  python3 scripts/i18n/build.py
 """
 import importlib
@@ -13,8 +13,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "i18n"))
 
 TARGETS = [
-    ("hi_source", "web/i18n-hi.js", "docs/hindi-review.md", "the web app"),
-    ("site_hi_source", "site/js/i18n-hi.js", "docs/hindi-review-site.md", "the booth website"),
+    ("hi_source", "web/i18n-hi.js", "docs/review/hindi-review.md", "the web app"),
+    ("site_hi_source", "site/js/i18n-hi.js", "docs/review/hindi-review-site.md", "the booth website"),
 ]
 
 

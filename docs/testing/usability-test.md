@@ -23,7 +23,7 @@ number of Back and Help taps, and the 1–7 ease answer. No names, typed values 
 The server accepts only these fields (`agents/study.py`).
 
 ## After
-`python3 scripts/study_report.py` writes `docs/usability-results.md` (medians, ranges, how many were under 3 minutes).
+`python3 scripts/study_report.py` writes `docs/testing/usability-results.md` (medians, ranges, how many were under 3 minutes).
 Aim for at least 8 people, including some who use the app in Hindi and some on a phone.
 
 ## Limits

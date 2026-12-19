@@ -18,7 +18,7 @@ Golden Hour Assistant helps a UPI fraud victim act correctly in the first hour a
 | Secondary | A family member helping the victim | A clear checklist they can follow alongside them |
 | Future buyer | A bank or UPI app's fraud-risk team | Complete, time-stamped victim reports that speed up disputes |
 
-**What a 1930 call does.** *Steps 1–4 are from news and explainer sites; steps 5–7 are from the MHA SOP text (Paras 6.1, 6.2, 11) and RBI directions RBI/2026-27/167, read in the deep-research notes (`reports/UPI fraud victim product ideas.md`). Check each against the source before it goes into the rulebook (issue #7).*
+**What a 1930 call does.** *Steps 1–4 are from news and explainer sites; steps 5–7 are from the MHA SOP text (Paras 6.1, 6.2, 11) and RBI directions RBI/2026-27/167, read in the deep-research notes (`docs/research/product-ideas.md`). Check each against the source before it goes into the rulebook (issue #7).*
 
 1. **Victim dials 1930.** National cyber-fraud helpline, started by MHA in April 2022, answered by **state police**.
 2. **Officer records the fraud:** amount, UTR / transaction ID, date and time, victim's bank, the account or UPI handle the money went to, and the victim's basic details. These match the fields in `ExtractedRecord`.

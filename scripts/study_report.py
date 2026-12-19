@@ -1,4 +1,4 @@
-"""Summarise the booth timed test (study/results.csv) into docs/usability-results.md.
+"""Summarise the booth timed test (study/results.csv) into docs/testing/usability-results.md.
     python3 scripts/study_report.py
 """
 from __future__ import annotations
@@ -47,7 +47,7 @@ def summarise(rows: list[dict]) -> str:
            "Made by `scripts/study_report.py` from `study/results.csv`. Real people, made-up cases; "
            "only times, Back/Help taps and an ease score (1–7) were recorded.", ""]
     if not runs:
-        return "\n".join(out + ["**No runs yet.** Run the test at the booth (see docs/usability-test.md), "
+        return "\n".join(out + ["**No runs yet.** Run the test at the booth (see docs/testing/usability-test.md), "
                                 "then run this script again.", ""])
     under = sum(1 for x in ready if x <= TARGET_S)
     out += [f"- People who started: **{len(runs)}**; finished all seven steps: **{len(done)}**",
@@ -74,7 +74,7 @@ def summarise(rows: list[dict]) -> str:
 
 def main() -> None:
     text = summarise(study.load())
-    (ROOT / "docs" / "usability-results.md").write_text(text, encoding="utf-8")
+    (ROOT / "docs" / "testing" / "usability-results.md").write_text(text, encoding="utf-8")
     print(text)
 
 
