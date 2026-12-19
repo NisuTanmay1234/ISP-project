@@ -58,6 +58,14 @@ def fmt_inr(amount: int) -> str:
     return ",".join(groups + [tail])
 
 
+def _rule_amounts() -> set[str]:
+    """Rupee amounts the letters quote from rules/rulebook.json (e.g. the ₹50,000 FIR limit). Not a mismatch."""
+    import json
+    from pathlib import Path
+    rules = json.loads((Path(__file__).resolve().parents[1] / "rules" / "rulebook.json").read_text(encoding="utf-8"))["rules"]
+    return {str(v) for r in rules for k, v in (r.get("value") or {}).items() if k.endswith("_inr")}
+
+
 def check_draft_text(text: str, amount_inr: int, utr: str, allowed: str = "") -> list[str]:
     """Fail a draft that lost the facts, states different ones, or says something unsafe.
 
@@ -66,7 +74,7 @@ def check_draft_text(text: str, amount_inr: int, utr: str, allowed: str = "") ->
     is a problem.
     """
     problems = []
-    allowed_digits = set(re.findall(r"\d+", (allowed or "").replace(",", "")))
+    allowed_digits = set(re.findall(r"\d+", (allowed or "").replace(",", ""))) | _rule_amounts()
     for m in re.finditer(r"(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)", text, re.I):
         try:
             value = round(float(m.group(1).replace(",", "")))

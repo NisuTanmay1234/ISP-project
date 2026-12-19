@@ -396,8 +396,30 @@ def call_script_lines(amount: int, utr: str, txn_dt: datetime, bank: str, payee:
     return {"en": en, "hi": hi}
 
 
+def rule_paragraphs(regime: str, amount: int, rules: dict | None = None) -> list[str]:
+    """The rulebook sentences for the bank letter, by the regime of the loss date (from PR #37).
+    Every number comes from rules/rulebook.json, so changing a rule there changes the letters."""
+    from agents.tracker import load_rules
+    r = rules if rules is not None else load_rules()
+    if regime == "from_2027":
+        report, resolve, c = r["bank_report_from_2027"], r["bank_resolution_from_2027"], r["compensation_from_2027"]
+        out = [f"I am reporting this under {report['source']}, which asks customers to report a fraud to both "
+               f"NCRP/1930 and their bank within {report['value']['days']} {report['value']['kind']} days, and asks "
+               f"the bank to resolve the complaint within {resolve['value']['days']} days."]
+        v = c["value"]
+        if amount <= v["max_gross_loss_inr"]:
+            out.append(f"As my loss is not more than ₹{fmt_inr(v['max_gross_loss_inr'])}, please also consider me for "
+                       f"compensation under the same directions ({round(v['share'] * 100)}% of the net loss, "
+                       f"up to ₹{fmt_inr(v['cap_inr'])}).")
+        return out
+    report = r["bank_report_pre_2027"]
+    return [f"I am reporting this under {report['source']}, which asks customers to report an unauthorised "
+            f"transaction to their bank within {report['value']['days']} {report['value']['kind']} days."]
+
+
 def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: str, payee: str,
-          tri: TriageResult, story: str, ack: str | None = None, account_last4: str = "") -> DraftPack:
+          tri: TriageResult, story: str, ack: str | None = None, account_last4: str = "",
+          rules: dict | None = None) -> DraftPack:
     when = txn_dt.strftime("%d %B %Y at %I:%M %p")
     payee_m = mask(payee)
     amt = fmt_inr(amount)
@@ -436,6 +458,7 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
         "2. block further debits and help put a hold on the money in the receiving account;",
         "3. tell me the reference number for this complaint and how long it will take to resolve.",
         "",
+        *[x for para in rule_paragraphs(tri.regime, amount, rules) for x in (para, "")],
         "Yours faithfully,",
         f"{name or '[your name]'}",
         f"Phone: {phone or '[your phone number]'}",
@@ -444,7 +467,13 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
     return DraftPack(call_script=script, ncrp_fields=ncrp, bank_letter=letter)
 
 
-def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, today: date) -> str:
+def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, today: date,
+                      rules: dict | None = None) -> str:
+    from agents.tracker import load_rules
+    rule = (rules if rules is not None else load_rules())["restoration_fir_threshold"]
+    limit = rule["value"]["no_fir_below_inr"]
+    fir = (f"My loss is below ₹{fmt_inr(limit)}, so this restoration needs no FIR." if amount < limit else
+           f"My loss is ₹{fmt_inr(limit)} or more, so this restoration is linked to an FIR.")
     return "\n".join([
         "To",
         "The Station House Officer, Cyber Crime Police Station",
@@ -457,7 +486,7 @@ def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, tod
         f"on the national helpline 1930 (acknowledgement {ack}).",
         "",
         "If any part of this money is on hold in a receiving account, I request you to order its "
-        "restoration to my account, following the MHA SOP of 2 January 2026 (Paras 6.1, 6.2 and 11).",
+        f"restoration to my account, following the {rule['source']}. {fir}",
         "",
         "I can share my bank statement and identity proof when asked.",
         "",
@@ -467,7 +496,11 @@ def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, tod
     ])
 
 
-def escalation_letter(name: str, amount: int, utr: str, bank: str, ack: str, reported_on: date) -> str:
+def escalation_letter(name: str, amount: int, utr: str, bank: str, ack: str, reported_on: date,
+                      txn_date: date | None = None, rules: dict | None = None) -> str:
+    from agents.tracker import load_rules, regime_for
+    rule = (rules if rules is not None else load_rules())["ombudsman_wait"]
+    days = rule["value"]["fraud_from_2027_days" if regime_for(txn_date or reported_on) == "from_2027" else "days"]
     return "\n".join([
         "To",
         f"The Principal Nodal Officer, {bank}",
@@ -479,8 +512,9 @@ def escalation_letter(name: str, amount: int, utr: str, bank: str, ack: str, rep
         f"On {reported_on:%d %B %Y} I reported a fraudulent UPI debit of ₹{fmt_inr(amount)} from my account "
         f"(1930 acknowledgement {ack}). I have not received a resolution.",
         "",
-        "Please resolve my complaint and tell me its status in writing. If I do not hear from you, "
-        "I will complain to the RBI Ombudsman at cms.rbi.org.in.",
+        f"Please resolve my complaint and tell me its status in writing. The {rule['source']} lets me complain "
+        f"to the RBI Ombudsman at cms.rbi.org.in if the bank does not reply within {days} days or the reply is "
+        "not satisfactory. If I do not hear from you, I will do so.",
         "",
         "Yours faithfully,",
         f"{name or '[your name]'}",
