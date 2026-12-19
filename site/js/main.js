@@ -23,11 +23,16 @@
     if (name === "try") startRecorded();
     if (name === "overview") loadApp();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
-    if (toApp) setTimeout(() => $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    if (toApp) setTimeout(() => {
+      $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
+      try { const box = $("#app-frame").contentDocument.querySelector("#chat-input"); if (box) box.focus({ preventScroll: true }); } catch (e) { /* not loaded yet */ }
+    }, 50);
     else window.scrollTo({ top: 0 });
     viewListeners.forEach((cb) => { try { cb(); } catch (e) { /* never break the page */ } });
   }
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  // Same-hash clicks fire no hashchange, so “Talk to the assistant” would do nothing the second time.
+  $$('a[data-nav="help"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#help"); show("help"); }));
 
   // ── Get help: the working app, loaded inside the site the first time the tab opens ──
   function loadApp() {

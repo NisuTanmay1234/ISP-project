@@ -199,7 +199,7 @@ function toast(msg) {
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(ui.toastTimer);
-  ui.toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  ui.toastTimer = setTimeout(() => { el.hidden = true; }, msg.length > 60 ? 5000 : 2200);
 }
 async function copyText(text, what = "Copied") {
   try { await navigator.clipboard.writeText(text); } catch (e) {
@@ -456,6 +456,14 @@ const INTAKE_OPTIONAL = ["name", "phone", "app", "payee"];
 const PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "Wallet", "Other"];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
+const IS_SAFARI = /^((?!chrome|chromium|android|crios|edg).)*safari/i.test(navigator.userAgent);
+const MIC_ERRORS = {
+  "not-allowed": "Allow the microphone to talk, or type instead.",
+  "service-not-allowed": "Voice is switched off in this browser. On a Mac, turn on Dictation in System Settings, or type instead.",
+  "no-speech": "I didn't hear anything. Tap the microphone and try again.",
+  "audio-capture": "No microphone was found. Connect one, or type instead.",
+  "network": "Voice needs an internet connection in this browser. You can type instead.",
+};
 
 function iv(k) {
   const I = S.intake;
@@ -652,12 +660,12 @@ function listen() {
     said = Array.from(e.results, (r) => r[0].transcript).join(" ");
     const box = $("#chat-input"); if (box) box.value = said;
   };
-  rec.onerror = (e) => toast(e.error === "not-allowed" || e.error === "service-not-allowed" ? "Allow the microphone to talk, or type instead." : e.error === "no-speech" ? "I didn't hear anything. Tap the microphone and try again." : "I couldn't hear that. Try again, or type.");
+  rec.onerror = (e) => toast(MIC_ERRORS[e.error] || "I couldn't hear that. Try again, or type.");
   rec.onend = () => { rec = null; stopMeter(); setV("idle"); render(); if (said.trim()) intakeTurn(said.trim(), true); };
-  rec.start();
+  try { rec.start(); } catch (e) { rec = null; toast("I couldn't hear that. Try again, or type."); return; }
   setV("listening");
   render();
-  startMeter();
+  if (!IS_SAFARI) startMeter(); // in Safari a second microphone user stops the speech recognition
 }
 /** The confirmed answers fill in steps 2 and 4, so nobody types them twice. */
 function applyIntake() {

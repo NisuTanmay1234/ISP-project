@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-521 lines and 83 patterns.
+524 lines and 83 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -378,6 +378,9 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Thinking | सोच रहा है | |
 | ☐ | Voice isn't available in this browser. Type instead, or use Chrome, Edge or Safari. | इस ब्राउज़र में आवाज़ की सुविधा नहीं है। लिखकर बताएँ, या Chrome, Edge या Safari इस्तेमाल करें। | |
 | ☐ | Allow the microphone to talk, or type instead. | बोलने के लिए माइक्रोफ़ोन की अनुमति दें, या लिखकर बताएँ। | |
+| ☐ | Voice is switched off in this browser. On a Mac, turn on Dictation in System Settings, or type instead. | इस ब्राउज़र में आवाज़ बंद है। Mac पर System Settings में Dictation चालू करें, या लिखकर बताएँ। | |
+| ☐ | No microphone was found. Connect one, or type instead. | कोई माइक्रोफ़ोन नहीं मिला। माइक्रोफ़ोन लगाएँ, या लिखकर बताएँ। | |
+| ☐ | Voice needs an internet connection in this browser. You can type instead. | इस ब्राउज़र में आवाज़ के लिए इंटरनेट चाहिए। आप लिखकर भी बता सकते हैं। | |
 | ☐ | I couldn't hear that. Try again, or type. | मैं सुन नहीं पाया। फिर से बोलें, या लिखें। | |
 | ☐ | Finish the conversation, or tap “Review my details”. | बातचीत पूरी करें, या “मेरी जानकारी देखें” दबाएँ। | |
 | ☐ | About you | आपके बारे में | |
