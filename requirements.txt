@@ -3,3 +3,4 @@ anthropic
 pydantic>=2
 pytest
 python-dotenv
+pillow                 # only for scenarios/generate.py (synthetic test images); server.py does not need it
