@@ -36,7 +36,7 @@ Dates before 1 Jan 2027 fall under the `pre_2027` rules, later ones under `from_
 
 The victim's answers to the voice intake bot's fixed questions (#35), as text in the case's language,
 so the question flow can be tested with typed answers. One key per question id:
-`amount`, `when`, `how_sent`, `coerced`, `story`, `utr`, `bank`, `payee`. Answers are written the way
+`amount`, `when`, `method`, `coerced`, `what_happened`, `utr`, `bank`, `payee`. Answers are written the way
 people talk ("Forty-five thousand rupees", "बारह हज़ार रुपये", "6338 2014 7751"), so the bot's
 number and date parsing is tested too. No answer contains an OTP, PIN or password.
 

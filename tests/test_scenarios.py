@@ -12,7 +12,7 @@ from agents.tracker import regime_for
 from scenarios import generate
 
 CASES = generate.case_dirs()
-QUESTION_IDS = {"amount", "when", "how_sent", "coerced", "story", "utr", "bank", "payee"}
+QUESTION_IDS = {"amount", "when", "method", "coerced", "what_happened", "utr", "bank", "payee"}  # prompts/intake_questions.json (#35)
 HARD_FLAGS = {"blurry", "cropped", "two_transfers", "missing_utr"}
 
 
@@ -55,7 +55,7 @@ def test_answers_cover_every_question(case):
     else:
         assert not re.search(r"\d{12}", re.sub(r"\s", "", ans["utr"]))
     if exp["language"] == "hi":
-        assert re.search(r"[\u0900-\u097F]", ans["story"]), "Hindi case needs Hindi answers"
+        assert re.search(r"[\u0900-\u097F]", ans["what_happened"]), "Hindi case needs Hindi answers"
     for text in ans.values():  # victims are never asked for these, so no answer contains them
         assert not re.search(r"\b(OTP|PIN|CVV|password)\b", text, re.I)
 

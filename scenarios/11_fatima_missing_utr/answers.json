@@ -1,9 +1,9 @@
 {
   "amount": "8000 rupees",
   "when": "5 January, 4:20 in the evening",
-  "how_sent": "UPI on RupeeRail",
+  "method": "UPI on RupeeRail",
   "coerced": "No",
-  "story": "A caller said my account would be blocked unless I updated KYC. I used his link and 8,000 was debited.",
+  "what_happened": "A caller said my account would be blocked unless I updated KYC. I used his link and 8,000 was debited.",
   "utr": "I don't know, there is no number in the SMS.",
   "bank": "Bank of Baroda",
   "payee": "kyc.verify@rrail"

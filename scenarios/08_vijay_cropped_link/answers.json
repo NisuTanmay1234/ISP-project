@@ -1,9 +1,9 @@
 {
   "amount": "7,500",
   "when": "2 January, quarter past one in the afternoon",
-  "how_sent": "UPI link",
+  "method": "UPI link",
   "coerced": "No, but the message said the power would be cut tonight.",
-  "story": "An SMS said my electricity bill was due and power would be cut tonight. I paid 7,500 through the link.",
+  "what_happened": "An SMS said my electricity bill was due and power would be cut tonight. I paid 7,500 through the link.",
   "utr": "2273 0591 4460",
   "bank": "State Bank of India",
   "payee": "power.bill@rrail"

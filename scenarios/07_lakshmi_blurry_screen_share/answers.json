@@ -1,9 +1,9 @@
 {
   "amount": "Eighteen thousand five hundred",
   "when": "11 December, 7:30 at night",
-  "how_sent": "UPI from PayQuick, but the caller did it through the screen-sharing app",
+  "method": "UPI from PayQuick, but the caller did it through the screen-sharing app",
   "coerced": "No",
-  "story": "A customer care number asked me to install an app to get my refund. While the screen was shared, 18,500 went from my account.",
+  "what_happened": "A customer care number asked me to install an app to get my refund. While the screen was shared, 18,500 went from my account.",
   "utr": "318840027193",
   "bank": "Kotak",
   "payee": "care.support@pq"
