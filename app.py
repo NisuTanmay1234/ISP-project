@@ -77,6 +77,10 @@ T = {
         "s7_ack": "Acknowledgement number",
         "s7_notes": "What the officer told you",
         "s7_none": "Not added yet",
+        "signin_why": "Sign in to prepare your call script and keep your case. You can call 1930 without signing in.",
+        "signin": "Sign in with Google",
+        "signed_in": "Signed in as {name}",
+        "signout": "Sign out",
     },
     "hi": {
         "title": "गोल्डन आवर असिस्टेंट",
@@ -143,8 +147,35 @@ T = {
         "s7_ack": "एक्नॉलेजमेंट नंबर",
         "s7_notes": "अधिकारी ने क्या कहा",
         "s7_none": "अभी नहीं जोड़ा गया",
+        "signin_why": "कॉल स्क्रिप्ट तैयार करने और अपना केस रखने के लिए साइन इन करें। 1930 पर कॉल करने के लिए साइन इन ज़रूरी नहीं है।",
+        "signin": "Google से साइन इन करें",
+        "signed_in": "{name} के रूप में साइन इन",
+        "signout": "साइन आउट",
     },
 }
+
+
+HI_MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
+
+
+def when_text(lang, d, tm):
+    if lang == "hi":
+        return f"{d.day} {HI_MONTHS[d.month - 1]} {d.year}, {tm.strftime('%H:%M')} बजे"
+    return datetime.combine(d, tm).strftime("%d %b %Y, %I:%M %p")
+
+
+def inr(amount):
+    """Indian digit grouping for reading aloud: 125000 -> 1,25,000. Anything that is not a plain number is left as typed."""
+    whole, _, paise = amount.replace(",", "").replace("₹", "").strip().partition(".")
+    if not whole.isdigit() or (paise and not paise.isdigit()):
+        return amount
+    head, tail = whole[:-3], whole[-3:]
+    groups = []
+    while head:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    out = ",".join(groups + [tail])
+    return f"{out}.{paise}" if paise.strip("0") else out
 
 
 def call_script(lang, amount, when, utr, bank="", payee=""):
@@ -160,7 +191,7 @@ def call_script(lang, amount, when, utr, bank="", payee=""):
         route = ""
     # Digits in groups of 4 are easier to read out over the phone.
     spaced = " ".join(utr[i:i + 4] for i in range(0, len(utr), 4)) if utr.isdigit() else utr
-    return t["s5_script"].format(amount=amount, when=when, utr=spaced, route=route)
+    return t["s5_script"].format(amount=inr(amount), when=when, utr=spaced, route=route)
 
 
 def check_ack(ack):
@@ -198,6 +229,21 @@ ss("step", 1)
 lang = st.radio("Language / भाषा", ["en", "hi"], key="lang", horizontal=True,
                 format_func=lambda x: {"en": "English", "hi": "हिन्दी"}[x])
 t = T[lang]
+
+# Google sign-in is on only when .streamlit/secrets.toml has an [auth] section; without it the app runs open (local dev, tests).
+try:
+    auth_on = "auth" in st.secrets
+except Exception:  # no secrets file at all
+    auth_on = False
+signed_in = auth_on and bool(st.user.get("is_logged_in"))
+if signed_in:
+    who, out = st.columns([3, 1])
+    who.caption(t["signed_in"].format(name=st.user.get("name") or st.user.get("email", "")))
+    if out.button(t["signout"], key="signout"):
+        st.logout()
+if auth_on and not signed_in:
+    st.session_state.step = 1  # the 1930 call never waits for sign-in; only the later screens do
+
 step = st.session_state.step
 st.progress(step / STEPS, text=t["step"].format(n=step))
 
@@ -207,7 +253,11 @@ if step == 1:
     # tel: opens the phone dialler on a phone; the number is shown too for desktops.
     st.link_button(t["s1_call"], "tel:1930", type="primary", width="stretch")
     st.info(t["s1_blame"])
-    if st.button(t["s1_start"], key="start", width="stretch"):
+    if auth_on and not signed_in:
+        st.write(t["signin_why"])
+        if st.button(t["signin"], key="signin", width="stretch"):
+            st.login()
+    elif st.button(t["s1_start"], key="start", width="stretch"):
         st.session_state.step = 2
         st.rerun()
 
@@ -235,8 +285,7 @@ elif step == 4:
     if not st.session_state.f_amount and st.session_state.loss_amount:
         st.session_state.f_amount = str(st.session_state.loss_amount)
     if not st.session_state.f_when:
-        when = datetime.combine(st.session_state.loss_date, st.session_state.loss_time)
-        st.session_state.f_when = when.strftime("%d %b %Y, %I:%M %p")
+        st.session_state.f_when = when_text(lang, st.session_state.loss_date, st.session_state.loss_time)
     st.write(t["s4_help"])
     ev, form = st.columns([1, 1])
     with ev:
@@ -272,7 +321,7 @@ elif step == 5:
     st.subheader(t["s5_ticks"])
     for k, field in [("amount", "f_amount"), ("when", "f_when"), ("utr", "f_utr"), ("bank", "f_bank"), ("payee", "f_payee")]:
         if g(field):
-            st.checkbox(f"{t['tick_' + k]}: {g(field)}", key=f"tick_{k}")
+            st.checkbox(f"{t['tick_' + k]}: {'₹' + inr(g(field)) if k == 'amount' else g(field)}", key=f"tick_{k}")
     st.subheader(t["s5_after"])
     ack = st.text_input(t["s5_ack"], key="ack").strip().replace(" ", "")
     if ack:

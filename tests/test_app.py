@@ -35,7 +35,7 @@ def test_first_screen_says_call_1930_and_never_asks_secrets():
 def test_call_script_uses_confirmed_details():
     at = to_script(start())
     text = page_text(at)
-    assert "₹45000" in text and "4123 4567 8901" in text and "SBI" in text and "kyc.update@ybl" in text
+    assert "₹45,000" in text and "4123 4567 8901" in text and "SBI" in text and "kyc.update@ybl" in text
     assert "recover" not in text.lower()
 
 
@@ -43,7 +43,9 @@ def test_call_script_in_hindi():
     at = start()
     at.radio(key="lang").set_value("hi").run()
     at = to_script(at)
-    assert "शिकायत" in page_text(at) and "4123 4567 8901" in page_text(at)
+    text = page_text(at)
+    assert "शिकायत" in text and "4123 4567 8901" in text
+    assert "बजे" in text and not any(m in text for m in ("Jan", "Dec", " PM", " AM"))
 
 
 def test_script_needs_amount_utr_and_time():
@@ -74,3 +76,26 @@ def test_no_field_asks_for_otp_pin_or_password():
     at = to_script(start())
     labels = [w.label.lower() for w in list(at.text_input) + list(at.text_area)]
     assert labels and not any(word in label for label in labels for word in ("otp", "pin", "password", "fee"))
+
+
+def test_large_amount_uses_indian_grouping():
+    at = start()
+    at.number_input(key="loss_amount").set_value(125000).run()
+    at.button(key="next2").click().run()
+    at.button(key="next3").click().run()
+    at.text_input(key="f_utr").set_value("412345678901").run()
+    at.button(key="next4").click().run()
+    assert "₹1,25,000" in page_text(at)
+
+
+AUTH = {"redirect_uri": "http://localhost:8501/oauth2callback", "cookie_secret": "x" * 32, "client_id": "id",
+        "client_secret": "secret", "server_metadata_url": "https://accounts.google.com/.well-known/openid-configuration"}
+
+
+def test_sign_in_never_blocks_the_1930_call():
+    at = AppTest.from_file(APP)
+    at.secrets["auth"] = AUTH
+    at.run()
+    assert "Call 1930 now" in at.title[0].value
+    assert at.button(key="signin")
+    assert not any(b.key == "start" for b in at.button)  # later screens wait for sign-in
