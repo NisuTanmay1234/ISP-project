@@ -1,0 +1,18 @@
+{
+  "case_id": "08_vijay_cropped_link",
+  "persona": "Vijay, 48, auto-rickshaw driver",
+  "story": "I got an SMS that my electricity would be cut tonight and paid ₹7,500 through the link in it. My screenshot is cut off at the bottom.",
+  "scam_type": "UPI / payment link",
+  "coerced": false,
+  "language": "en",
+  "utr": "227305914460",
+  "amount_inr": 7500,
+  "txn_datetime": "2027-01-02T13:15",
+  "bank": "State Bank of India",
+  "payee_handle": "power.bill@rrail",
+  "account_last4": "8826",
+  "app_name": "RupeeRail",
+  "flags": [
+    "cropped"
+  ]
+}

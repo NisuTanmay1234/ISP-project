@@ -6,10 +6,27 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
+# Where a value came from: read off the evidence, said to the voice intake bot (#35), or typed by the victim.
+Source = Literal["screenshot", "sms", "voice", "typed"]
+
+
 class ExtractedField(BaseModel):
     value: str  # as printed on the evidence, e.g. "₹12,500"; the Checker compares text
     confidence: float = Field(ge=0, le=1)
-    source: Literal["screenshot", "sms"]
+    source: Source
+
+
+class IntakeAnswer(BaseModel):
+    """One answer to one fixed question from the voice intake bot (#35).
+
+    The bot only proposes a value; it counts once the victim confirms it on step 4 (ADR 014).
+    """
+
+    question_id: str  # id of the question in the bot's fixed list, e.g. "amount"
+    transcript: str  # what the victim said (speech-to-text) or typed, as received
+    value: Optional[str] = None  # parsed value for the form field; None if it could not be parsed
+    source: Literal["voice", "typed"]
+    confirmed: bool = False
 
 
 class ExtractedRecord(BaseModel):

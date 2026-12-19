@@ -122,7 +122,8 @@ Each component is one Python file with one job, a typed input and a typed output
 
 **Data contracts** (in `agents/models.py`). Write these first, on day 1, because every other file depends on them.
 
-- `ExtractedField`: value, confidence (0–1), source ("screenshot" or "sms")
+- `ExtractedField`: value, confidence (0–1), source ("screenshot", "sms", "voice" or "typed")
+- `IntakeAnswer`: question\_id, transcript, value (parsed, or empty), source ("voice" or "typed"), confirmed (false until the victim confirms it on step 4)
 - `ExtractedRecord`: utr, amount\_inr, txn\_datetime, bank, payee\_handle (each an `ExtractedField` or empty), missing\_fields
 - `TriageResult`: scam\_type, coerced, hours\_since\_loss, urgency, regime
 - `DraftPack`: call\_script, ncrp\_fields (dict), bank\_letter

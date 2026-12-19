@@ -1,0 +1,16 @@
+{
+  "case_id": "09_kamla_hindi_sms",
+  "persona": "Kamla Devi, 58, vegetable seller",
+  "story": "एक आदमी ने फ़ोन करके कहा कि मेरे खाते में ग़लती से पैसे आ गए हैं और लिंक से वापस करने को कहा। लिंक खोलते ही ₹12,000 कट गए।",
+  "scam_type": "UPI / payment link",
+  "coerced": false,
+  "language": "hi",
+  "utr": "415502938817",
+  "amount_inr": 12000,
+  "txn_datetime": "2026-12-16T10:40",
+  "bank": "State Bank of India",
+  "payee_handle": "return.money@pq",
+  "account_last4": "5172",
+  "app_name": "PayQuick",
+  "flags": []
+}
