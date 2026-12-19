@@ -48,7 +48,7 @@ if [[ "${LOCAL_AI:-on}" != "off" && -x .voice-venv/bin/mlx_lm.server ]]; then
   AI_PID=$!
   trap 'kill $AI_PID 2>/dev/null' EXIT INT TERM
 elif [[ "${LOCAL_AI:-on}" != "off" ]]; then
-  echo "  (Local AI for the agents not installed. To add it, run once:  VIRTUAL_ENV=.voice-venv uv pip install mlx-lm)"
+  echo "  (Local AI for the agents not installed. To add it, run once:  scripts/local_voice/add_local_ai.sh)"
 fi
 
 .voice-venv/bin/speech-to-speech serve \
