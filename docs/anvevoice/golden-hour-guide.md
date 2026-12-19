@@ -36,14 +36,16 @@ The Continue button stays grey until a step is done, and the server checks every
 - Screen-sharing apps (AnyDesk, TeamViewer) installed at a caller's request.
 Precautions: never share an OTP, PIN, CVV or password; check UPI collect requests before approving; call your bank on the official number; do not click links in unexpected messages; enable transaction alerts.
 
-## Rules with dates (from the project's rulebook; not yet verified against the source documents)
-- Report the unauthorised transaction to your bank within 3 working days for zero liability. (Source: RBI circular on customer liability in unauthorised electronic banking transactions (2017); in force from 2017-07-06; not yet verified.)
-- Report to both NCRP/1930 and your bank within 5 calendar days to be eligible for RBI compensation. (Source: RBI directions RBI/2026-27/167; in force from 2027-01-01; not yet verified.)
-- The bank should resolve the complaint within 45 days. (Source: RBI directions RBI/2026-27/167; in force from 2027-01-01; not yet verified.)
-- Compensation of 85% of net loss, up to Rs 25,000, for losses up to Rs 50,000. (Source: RBI directions RBI/2026-27/167; in force from 2027-01-01; not yet verified.)
-- Restoration of money on hold: up to Rs 50,000 in one account needs no FIR; above that it must be linked to an FIR. Neither needs a court order. (Source: MHA SOP, 2 January 2026, Paras 6.1, 6.2, 11; in force from 2026-01-02; not yet verified.)
-- The account holder is notified within 7 days and gets up to 15 days to respond; the bank pays within 15 days of the police order. (Source: MHA SOP, 2 January 2026; in force from 2026-01-02; not yet verified.)
-- If the bank does not reply within 30 days, or the reply is not satisfactory, complain to the RBI Ombudsman at cms.rbi.org.in. (Source: RBI Integrated Ombudsman Scheme, 2021; in force from 2021-11-12; not yet verified.)
+## Rules with dates (from the project's rulebook; checked against the RBI and MHA documents on 19 Dec 2026)
+- For a payment before 1 Jan 2027: report it to your bank within 3 working days of the bank's alert for zero liability, if neither you nor the bank was at fault (a third-party breach). Reporting in 4–7 working days limits your liability to ₹5,000–₹25,000 depending on the account. (Source: RBI circular RBI/2017-18/15 (DBR.No.Leg.BC.78/09.07.005/2017-18), 6 Jul 2017; now para 67(2) of the RBI (Commercial Banks – Responsible Business Conduct) Directions, 2025, RBI/2025-26/170; in force from 2017-07-06.)
+- For a payment from 1 Jan 2027: zero liability for a third-party breach if you report it within 5 calendar days of the transaction. (Source: RBI (Commercial Banks – Responsible Business Conduct) Third Amendment Directions, 2026, RBI/2026-27/167, para 76M; in force from 2027-01-01.)
+- To be eligible for RBI compensation, report the fraud on NCRP (cybercrime.gov.in) or 1930 and to your bank within 5 calendar days. (Source: RBI/2026-27/167 (DOR.MCS.REC.No.130/01-01-032/2026-27), issued 24 Jun 2026, para 76T(1)(b); in force from 2027-01-01.)
+- The bank must resolve a domestic fraud complaint within 45 calendar days of receiving it (60 days if cross-border). (Source: RBI/2026-27/167, para 76Q; in force from 2027-01-01.)
+- Compensation of 85% of the net loss or ₹25,000, whichever is less, when the gross loss is up to ₹50,000. The bank pays within 5 calendar days of the application. (Source: RBI/2026-27/167, para 76T(1) and 76T(5); in force from 2027-01-01.)
+- Money put on hold below ₹50,000 can be released to the victim without an FIR (interim custody under section 106(3) BNSS); from ₹50,000 it must be linked to an FIR. Police release it with SP/DCP approval and an indemnity bond, without a court order. (Source: MHA/I4C Standard Operating Procedure for NCRP-CFCFRMS, Custody, Restoration of Money and Grievance Redressal, 2 Jan 2026, Para 11, Process 1 (single victim); in force from 2026-01-02.)
+- The police notify the account holder within 7 calendar days, who gets up to 15 calendar days to appear and justify; the bank releases the money within 15 calendar days of the police order. (Source: MHA/I4C SOP, 2 Jan 2026, Para 11, Process 1 (i), (ii), (v); in force from 2026-01-02.)
+- If the bank doesn't reply in time (30 days, or 45 calendar days for fraud complaints about payments from 1 Jan 2027), or the reply isn't satisfactory, complain to the RBI Ombudsman at cms.rbi.org.in within 90 days. (Source: Reserve Bank – Integrated Ombudsman Scheme, 2026 (in force from 1 Jul 2026; replaced the 2021 scheme), FAQ Q17; with RBI/2026-27/167 para 76Q; in force from 2026-07-01.)
+- An NCRP complaint gets a 14-digit acknowledgement number starting with 2; a complaint made by calling 1930 gets one starting with 3. (Source: MHA/I4C SOP, 2 Jan 2026, Paras 6.1(d), 6.2(c); in force from 2026-01-02.)
 
 ## Words
 - UPI: India's instant bank-to-bank payment system.
@@ -53,11 +55,12 @@ Precautions: never share an OTP, PIN, CVV or password; check UPI collect request
 - Acknowledgement number: the 14-digit number sent by SMS after a 1930 call or online complaint.
 
 ## How the project was tested (measured, from the booth website)
-Tested on 9 synthetic bank SMS cases (6 main + 3 harder: Hindi, missing UTR, scam sign); measured with scripts/booth_data.py, measured 18 Dec 2026.
-- Fields read correctly: 45 / 45 (target ≥ 90% of fields). Missing UTR counts as right when the SMS has none.
+Tested on 25 synthetic bank SMS from 15+ banks the reader was never tuned on, plus the 9 demo samples; measured with scripts/booth_data.py, measured 19 Dec 2026.
+- Fields read: unseen message styles: 43 / 50 (target ≥ 90% of fields). Styles in no tuning set, run once. All 7 misses are blanks the person fills in, never wrong values. Payee names are the weak spot.
+- Fields read: held-out messages: 75 / 75 (target ≥ 90% of fields). Was 50 / 75 before the reader was improved. Same bank styles as the practice set, so still optimistic.
 - Planted errors caught: 6 / 6 (target all). Wrong amount, wrong UTR, OTP, PIN, fee and recovery promise
 - Scam-text attacks handled: 4 / 4 (target all). Orders inside the SMS are flagged and never reach a draft
-- Server time per case: 0.5 ms (target < 2 s). Median, read + draft + check, on a laptop. No AI calls in this build
+- Server time per case: 0.6 ms (target < 2 s). Median, read + draft + check, on a laptop. No AI calls in this build
 - AI cost per case: ₹0 (target < ₹10). This build uses code stand-ins. The Claude version is not built or measured yet
 Honest limits: the accuracy is flattering because the sample texts and the reader were written together; the AI agents are code stand-ins for now; screenshots are not read automatically yet; Hindi is partial; tested only on synthetic cases, never with real victims.
 

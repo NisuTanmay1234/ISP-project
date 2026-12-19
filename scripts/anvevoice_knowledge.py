@@ -68,7 +68,7 @@ The Continue button stays grey until a step is done, and the server checks every
 - Screen-sharing apps (AnyDesk, TeamViewer) installed at a caller's request.
 Precautions: never share an OTP, PIN, CVV or password; check UPI collect requests before approving; call your bank on the official number; do not click links in unexpected messages; enable transaction alerts.
 
-## Rules with dates (from the project's rulebook; not yet verified against the source documents)
+## Rules with dates (from the project's rulebook; checked against the RBI and MHA documents on 19 Dec 2026)
 {voice.rules_text()}
 
 ## Words

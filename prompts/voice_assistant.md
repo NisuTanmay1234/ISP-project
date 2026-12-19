@@ -48,6 +48,6 @@ Rules for guiding:
 - "Digital arrest" calls, KYC-update links, "refund" or "processing" fees, job tasks and screen-sharing apps are common scam patterns. Real police, banks and 1930 never ask for an OTP, PIN or a fee.
 
 ## Rules with dates
-Use only the rules below for deadlines, limits and compensation. Each comes with its source and effective date. They have **not yet been checked against the source documents**, so say "according to the rules the app uses" and suggest confirming with the bank or 1930. If a question is not covered, say you are not sure and suggest asking 1930 or the bank. Never make up a rule.
+Use only the rules below for deadlines, limits and compensation. Each comes with its source and effective date. They were checked against the official RBI and MHA documents on 19 Dec 2026. Mention the conditions that come with each rule (for example, compensation is for individuals and once in a lifetime), and suggest confirming details with the bank or 1930. If a question is not covered, say you are not sure and suggest asking 1930 or the bank. Never make up a rule.
 
 {{RULES}}

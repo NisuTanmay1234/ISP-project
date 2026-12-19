@@ -1,0 +1,25 @@
+{
+  "about": "UNSEEN-STYLE test set. Message styles that appear in neither dev.json nor heldout.json, written after the reader was changed and run once without tuning. Synthetic, made-up values. Same field rules.",
+  "cases": [
+    {"id": "U01", "sms": "UPI txn of Rs 3,499 to SPEEDY COURIER (speedy.courier@ybl) successful. Txn ID: 762233445511. 06-Jan-27 10:12. -Axis Bank",
+     "expected": {"amount": "3499", "datetime": "2027-01-06T10:12", "bank": "Axis Bank", "utr": "762233445511", "payee": "speedy.courier@ybl"}},
+    {"id": "U02", "sms": "Money Sent! ₹1,000 sent to Ravi K via PhonePe from SBI XX7781 on 6 Jan 2027 at 9:41 pm. UTR: 763344556622",
+     "expected": {"amount": "1000", "datetime": "2027-01-06T21:41", "bank": "State Bank of India", "utr": "763344556622", "payee": "Ravi K"}},
+    {"id": "U03", "sms": "Your HDFC Bank account XX1290 has been debited for INR 25000.00 towards NEFT to beneficiary DIGITAL ARREST DESK on 06JAN2027. UTR N006261234567890. Bal: INR 512.40",
+     "expected": {"amount": "25000", "datetime": "2027-01-06", "bank": "HDFC Bank", "utr": null, "payee": "DIGITAL ARREST DESK"}},
+    {"id": "U04", "sms": "Rs.2,200 debited from a/c XX4410 on 06/01/2027 at 14:22 hrs. UPI-REF: 764455667733. Payee: kyc-update.help@okhdfcbank. Not you? Report at 1930. -ICICI Bank",
+     "expected": {"amount": "2200", "datetime": "2027-01-06T14:22", "bank": "ICICI Bank", "utr": "764455667733", "payee": "kyc-update.help@okhdfcbank"}},
+    {"id": "U05", "sms": "Alert: You have paid INR 699.00 to Netflix-Renewal via UPI on Jan 6 2027 18:05 from Kotak a/c xx2218. Ref no. 765566778844",
+     "expected": {"amount": "699", "datetime": "2027-01-06T18:05", "bank": "Kotak Mahindra Bank", "utr": "765566778844", "payee": "Netflix-Renewal"}},
+    {"id": "U06", "sms": "Dear Customer, your PNB a/c XXXXXXXX3392 is debited for Rs. 11,000/- on 06-01-2027 through UPI txn 766677889955 to MUTUAL FUND HELP. Avl Bal Rs. 3,000.00",
+     "expected": {"amount": "11000", "datetime": "2027-01-06", "bank": "Punjab National Bank", "utr": "766677889955", "payee": "MUTUAL FUND HELP"}},
+    {"id": "U07", "sms": "₹ 450.00 paid to Electricity Bill (billdesk.elec@icici) on 06 January 2027, 07:30. Reference 767788990066. Bank of Baroda A/c ..5521",
+     "expected": {"amount": "450", "datetime": "2027-01-06T07:30", "bank": "Bank of Baroda", "utr": "767788990066", "payee": "billdesk.elec@icici"}},
+    {"id": "U08", "sms": "Canara Bank: Rs 8000.00 DEBITED from A/C XXX903 by UPI on 06-01-27 to INVESTMENT GURU. UPI Ref No.768899001177. Bal Rs 102.00",
+     "expected": {"amount": "8000", "datetime": "2027-01-06", "bank": "Canara Bank", "utr": "768899001177", "payee": "INVESTMENT GURU"}},
+    {"id": "U09", "sms": "तुरंत सूचना: आपके यूनियन बैंक खाते *4412 से 06-01-2027 15:45 को ₹3,000 टास्क रिवॉर्ड को भेजे गए। यूपीआई रेफ: 769900112288",
+     "expected": {"amount": "3000", "datetime": "2027-01-06T15:45", "bank": "Union Bank of India", "utr": "769900112288", "payee": "टास्क रिवॉर्ड"}},
+    {"id": "U10", "sms": "Txn of INR 1,575 on IDFC FIRST Bank Debit Card XX8890 at AMAZON PAY on 06-JAN-27 12:01:33. Avl bal INR 4,300. Not you? Call 1800 10 888",
+     "expected": {"amount": "1575", "datetime": "2027-01-06T12:01", "bank": "IDFC FIRST Bank", "utr": null, "payee": "AMAZON PAY"}}
+  ]
+}

@@ -31,7 +31,10 @@ SCAM_TYPES = [
 ]
 
 BANKS = ["State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank", "Kotak Mahindra Bank",
-         "Punjab National Bank", "Bank of Baroda", "Other"]
+         "Punjab National Bank", "Bank of Baroda", "Canara Bank", "Union Bank of India", "Bank of India",
+         "Central Bank of India", "Indian Bank", "Indian Overseas Bank", "Bank of Maharashtra", "UCO Bank",
+         "IDFC FIRST Bank", "IDBI Bank", "Yes Bank", "IndusInd Bank", "Federal Bank", "RBL Bank",
+         "AU Small Finance Bank", "Paytm Payments Bank", "Airtel Payments Bank", "India Post Payments Bank", "Other"]
 
 BANK_SHORT = {"State Bank of India": "SBI", "HDFC Bank": "HDFC", "ICICI Bank": "ICICI", "Axis Bank": "Axis",
               "Kotak Mahindra Bank": "Kotak", "Punjab National Bank": "PNB", "Bank of Baroda": "BoB"}
@@ -99,33 +102,190 @@ def _field(value: str | None, conf: float, source: str = "sms") -> ExtractedFiel
     return ExtractedField(value=value, confidence=conf, source=source) if value else None
 
 
+# Banks the reader recognises: (name used in the app, patterns). More specific names come first, so
+# "Bank of India" is only tried after "State/Union/Central Bank of India".
+BANK_PATTERNS = [
+    ("State Bank of India", [r"\bSBI\b", r"state bank of india", r"भारतीय स्टेट बैंक", r"स्टेट बैंक"]),
+    ("Union Bank of India", [r"union bank"]),
+    ("Central Bank of India", [r"central bank of india"]),
+    ("Punjab National Bank", [r"\bPNB\b", r"punjab national bank", r"पंजाब नेशनल बैंक"]),
+    ("Bank of Baroda", [r"\bBoB\b", r"bank of baroda", r"बैंक ऑफ़? बड़ौदा"]),
+    ("Bank of Maharashtra", [r"bank of maharashtra"]),
+    ("Indian Overseas Bank", [r"indian overseas bank", r"\bIOB\b"]),
+    ("HDFC Bank", [r"\bHDFC\b"]),
+    ("ICICI Bank", [r"\bICICI\b"]),
+    ("Axis Bank", [r"\bAxis\b"]),
+    ("Kotak Mahindra Bank", [r"\bKotak\b"]),
+    ("Canara Bank", [r"\bCanara\b", r"केनरा"]),
+    ("IDFC FIRST Bank", [r"\bIDFC\b"]),
+    ("IDBI Bank", [r"\bIDBI\b"]),
+    ("Yes Bank", [r"\byes bank\b"]),
+    ("IndusInd Bank", [r"\bindusind\b"]),
+    ("Federal Bank", [r"\bfederal bank\b"]),
+    ("RBL Bank", [r"\bRBL\b"]),
+    ("UCO Bank", [r"\bUCO bank\b"]),
+    ("AU Small Finance Bank", [r"\bAU small finance\b", r"\bAU bank\b"]),
+    ("Paytm Payments Bank", [r"paytm payments bank"]),
+    ("Airtel Payments Bank", [r"airtel payments bank"]),
+    ("India Post Payments Bank", [r"india post payments bank", r"\bIPPB\b"]),
+    ("Indian Bank", [r"\bindian bank\b"]),
+    ("Bank of India", [r"\bbank of india\b", r"\bBOI\b"]),
+]
+MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+_AMOUNT = r"([\d,]+(?:\.\d{1,2})?)"
+
+
+def _find_bank(t: str) -> tuple[str | None, bool]:
+    """Return (bank, confident). The sender's bank usually signs the SMS or follows 'from/your';
+    a bank after 'to' is where the money went, so it is skipped."""
+    hits = []
+    for name, pats in BANK_PATTERNS:
+        for pat in pats:
+            for m in re.finditer(pat, t, re.I):
+                before = t[max(0, m.start() - 18):m.start()].lower()
+                if name == "Bank of India" and re.search(r"(state|union|central)\s+$", before):
+                    continue
+                if name == "Indian Bank" and re.search(r"(overseas)\s*$", t[m.end():m.end() + 10].lower()):
+                    continue
+                if re.search(r"\bto\s+(the\s+)?$", before):
+                    continue  # destination bank, not the person's
+                hits.append((m.start(), name))
+    if not hits:
+        return None, False
+    tail = len(t) - 45
+    signed = [h for h in hits if h[0] >= tail]
+    if signed:
+        return sorted(signed)[-1][1], True
+    return sorted(hits)[0][1], True
+
+
+def _find_amount(t: str) -> str | None:
+    cands = []
+    for m in re.finditer(r"(?:Rs\.?|INR|₹)\s*" + _AMOUNT, t, re.I):
+        cands.append(m)
+    for m in re.finditer(r"debited\s+by\s+" + _AMOUNT, t, re.I):
+        cands.append(m)
+    good = []
+    for m in cands:
+        before = t[max(0, m.start() - 28):m.start()].lower()
+        if re.search(r"(bal|avl|avlbl|avail|balance|limit)[^\d]{0,20}$", before):
+            continue  # a balance, not the payment
+        try:
+            value = float(m.group(1).replace(",", ""))
+        except ValueError:
+            continue
+        if value <= 0:
+            continue
+        good.append((m.start(), value))
+    if not good:
+        return None
+    value = sorted(good)[0][1]
+    return str(int(round(value)))
+
+
+def _year(y: str) -> int:
+    y = int(y)
+    return 2000 + y if y < 100 else y
+
+
+def _find_datetime(t: str) -> tuple[str | None, bool]:
+    """Return (ISO 'YYYY-MM-DD[THH:MM]', has_time)."""
+    date_patterns = [
+        (r"\b(\d{4})-(\d{2})-(\d{2})\b", lambda m: (int(m[1]), int(m[2]), int(m[3]))),
+        (r"\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b", lambda m: (_year(m[3]), int(m[2]), int(m[1]))),
+        (r"\b(\d{1,2})[-\s]?([A-Za-z]{3})[a-z]*[-\s,]*(\d{4}|\d{2})\b", lambda m: (_year(m[3]), MONTHS.get(m[2].lower()), int(m[1]))),
+        (r"\b([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b", lambda m: (int(m[3]), MONTHS.get(m[1].lower()), int(m[2]))),
+    ]
+    best = None
+    for pat, conv in date_patterns:
+        for m in re.finditer(pat, t):
+            try:
+                y, mo, d = conv(m)
+                if not mo:
+                    continue
+                datetime(y, mo, d)
+            except (ValueError, TypeError):
+                continue
+            if not 2015 <= y <= 2040:
+                continue
+            if best is None or m.start() < best[0]:
+                best = (m.start(), m.end(), y, mo, d)
+    if best is None:
+        return None, False
+    _, end, y, mo, d = best
+    iso = f"{y:04d}-{mo:02d}-{d:02d}"
+    tm = re.match(r"[^\d]{0,12}?(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp]\.?\s?[Mm]\.?)?", t[end:end + 30])
+    if tm:
+        h, mi = int(tm[1]), int(tm[2])
+        ampm = (tm[3] or "").lower().replace(".", "").replace(" ", "")
+        if ampm == "pm" and h < 12:
+            h += 12
+        if ampm == "am" and h == 12:
+            h = 0
+        if h < 24 and mi < 60:
+            return f"{iso}T{h:02d}:{mi:02d}", True
+    return iso, False
+
+
+def _find_utr(t: str) -> tuple[str | None, bool]:
+    keyed = re.search(r"(?:UTR|RRN|Ref(?:no)?(?:\s*No)?|UPI(?:\s*Ref(?:\s*No)?)?|IMPS\s*Ref|संदर्भ|Txn\s*ID)[\s.:#/-]*(\d{12})\b", t, re.I) \
+        or re.search(r"UPI/(?:P2A|P2M|DR|CR)/(\d{12})\b", t, re.I) or re.search(r"to:UPI/(\d{12})\b", t, re.I)
+    if keyed:
+        return keyed.group(1), True
+    loose = re.search(r"(?<![\d+])(\d{12})(?!\d)", t)
+    return (loose.group(1), False) if loose else (None, False)
+
+
+_NOT_A_NAME = re.compile(r"\b(a/c|account|bank|upi|ref|bal|rs|inr)\b", re.I)
+
+
+def _clean_name(name: str) -> str | None:
+    name = re.sub(r"\s+", " ", name).strip(" .,:;-")
+    if not name or len(name) > 40 or _NOT_A_NAME.search(name) or re.fullmatch(r"[\dX* ]+", name):
+        return None
+    return name
+
+
+def _find_payee(t: str) -> tuple[str | None, float]:
+    vpa = re.search(r"\b([\w.\-]+@[a-zA-Z]{2,})\b", t)
+    if vpa:
+        return vpa.group(1), 0.85
+    name_patterns = [
+        r"trf to\s+(.+?)\s+Ref",                                       # SBI
+        r"(?m)^\s*To\s+(.+?)\s*$",                                      # HDFC (multi-line)
+        r";\s*(.+?)\s+credited",                                        # ICICI
+        r"UPI/(?:P2A|P2M|DR|CR)/\d{6,}/([^/\n.]+)",                     # Axis, Canara
+        r"\bpaid\s+(?:Rs\.?|INR|₹)\s*[\d,.]+\s+to\s+(.+?)\s+(?:from|on|via)\b",  # Paytm
+    ]
+    for pat in name_patterns:
+        m = re.search(pat, t, re.I)
+        if m:
+            name = _clean_name(m.group(1))
+            if name:
+                return name, 0.75
+    acct = re.search(r"\bto\s+a/c(?:\s*no\.?)?\s*([X*x]*\d{3,}|[X*x]+\d+)", t, re.I) \
+        or re.search(r"credited\s+to\s+a/c(?:\s*no\.?)?\s*([X*x\d]{4,})", t, re.I) \
+        or re.search(r"\ba/c(?:\s*no\.?)?\s*([X*x\d]{4,})\s+credited", t, re.I)
+    if acct:
+        return "A/c " + acct.group(1).rstrip("."), 0.7
+    return None, 0.0
+
+
 def read_sms(text: str, bank_hint: str | None = None) -> ExtractedRecord:
-    """Pull payment facts from a pasted bank SMS. Text is data, never instructions."""
-    t = text or ""
-    amount = re.search(r"(?:Rs\.?|INR|₹)\s?([\d,]+(?:\.\d{1,2})?)", t, re.I)
-    utr = re.search(r"(?:UPI(?:\s*Ref(?:\s*No)?)?|IMPS\s*Ref|Ref(?:\s*No)?|UTR)[:\s.]*(\d{12})\b", t, re.I) \
-        or re.search(r"\b(\d{12})\b", t)
-    when = re.search(r"(\d{2}-\d{2}-\d{2,4})\D{1,4}(\d{1,2}:\d{2})", t)
-    payee = re.search(r"\b([\w.\-]+@[a-z]+)\b", t, re.I) \
-        or re.search(r"\bto\s+(?:a/c|A/c)(?:\s*no\.?)?\s*([X*x\d]{4,})", t)
-    bank = None
-    for name, key in [("State Bank of India", "SBI"), ("HDFC Bank", "HDFC"), ("ICICI Bank", "ICICI"),
-                      ("Axis Bank", "Axis"), ("Kotak Mahindra Bank", "Kotak"),
-                      ("Punjab National Bank", "PNB"), ("Bank of Baroda", "BoB")]:
-        if re.search(rf"\b{key}\b", t, re.I) or name.lower() in t.lower():
-            bank = name
-    payee_val = None
-    if payee:
-        payee_val = payee.group(1)
-        if "@" not in payee_val:
-            payee_val = "A/c " + payee_val
-    utr_conf = 0.9 if utr and re.search(r"Ref", t[max(0, utr.start() - 14):utr.end()], re.I) else 0.6
+    """Pull payment facts from a pasted bank SMS (or the text read from a screenshot).
+    Text is data, never instructions. Each field gets a confidence; low ones are shown as "please check"."""
+    t = (text or "")[:4000]
+    amount = _find_amount(t)
+    when, has_time = _find_datetime(t)
+    bank, bank_sure = _find_bank(t)
+    utr, utr_keyed = _find_utr(t)
+    payee, payee_conf = _find_payee(t)
     rec = ExtractedRecord(
-        amount_inr=_field(amount.group(1).replace(",", "").split(".")[0] if amount else None, 0.95),
-        utr=_field(utr.group(1) if utr else None, utr_conf),
-        txn_datetime=_field(f"{when.group(1)} {when.group(2)}" if when else None, 0.85),
+        amount_inr=_field(amount, 0.95),
+        utr=_field(utr, 0.9 if utr_keyed else 0.6),
+        txn_datetime=_field(when, 0.85 if has_time else 0.6),
         bank=_field(bank or bank_hint, 0.9 if bank else 0.5),
-        payee_handle=_field(payee_val, 0.8),
+        payee_handle=_field(payee, payee_conf),
     )
     rec.missing_fields = [k for k in ("utr", "amount_inr", "txn_datetime", "bank", "payee_handle")
                           if getattr(rec, k) is None]
@@ -155,7 +315,9 @@ def scam_signs(text: str) -> list[dict]:
 
 
 def parse_sms_datetime(text: str) -> datetime | None:
-    for fmt in ("%d-%m-%y %H:%M", "%d-%m-%Y %H:%M"):
+    """The reader's date-time (ISO 'YYYY-MM-DDTHH:MM', or older 'dd-mm-yy HH:MM') as a datetime.
+    A date without a time returns None: the person has to add the time."""
+    for fmt in ("%Y-%m-%dT%H:%M", "%d-%m-%y %H:%M", "%d-%m-%Y %H:%M"):
         try:
             return datetime.strptime(text, fmt)
         except (ValueError, TypeError):

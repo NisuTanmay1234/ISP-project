@@ -75,10 +75,11 @@ def check_ack_number(text: str) -> tuple[bool, str]:
 
 
 def restoration_note(amount_inr: int) -> str:
-    limit = load_rules()["restoration_fir_threshold"]["value"]["no_fir_up_to_inr"]
-    if amount_inr <= limit:
-        return f"Your loss is up to ₹{limit:,}: restoration of money on hold needs no FIR."
-    return f"Your loss is above ₹{limit:,}: restoration must be linked to an FIR."
+    """MHA SOP, 2 Jan 2026, Para 11 Process 1: below ₹50,000 no FIR; from ₹50,000 linked to an FIR."""
+    limit = load_rules()["restoration_fir_threshold"]["value"]["no_fir_below_inr"]
+    if amount_inr < limit:
+        return f"Your loss is below ₹{limit:,}: the police can release money on hold to you without an FIR."
+    return f"Your loss is ₹{limit:,} or more: getting money on hold back must be linked to an FIR."
 
 
 def save_case(case: CaseFile) -> Path:
@@ -114,10 +115,12 @@ def next_check(today: date) -> date:
     return today + timedelta(days=2)
 
 
-def escalation_from(bank_reported: date) -> date:
-    """No reply from the bank after 30 days: the victim may go to the RBI Ombudsman."""
-    days = load_rules()["ombudsman_after_30_days"]["value"]["days"]
-    return bank_reported + timedelta(days=days)
+def escalation_from(bank_reported: date, txn_date: date | None = None) -> date:
+    """When the victim may go to the RBI Ombudsman if the bank hasn't replied: 30 days, or 45 calendar
+    days for fraud complaints about payments from 1 Jan 2027 (RB-IOS 2026 FAQ Q17 with RBI/2026-27/167 76Q)."""
+    rule = load_rules()["ombudsman_wait"]["value"]
+    fraud_2027 = regime_for(txn_date or bank_reported) == "from_2027"
+    return bank_reported + timedelta(days=rule["fraud_from_2027_days"] if fraud_2027 else rule["days"])
 
 
 def tone_for(days: int) -> str:

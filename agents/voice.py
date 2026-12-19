@@ -385,7 +385,7 @@ LOCAL_CONTEXT = {
 
 def local_rules_text() -> str:
     rules = json.loads(RULEBOOK.read_text(encoding="utf-8"))["rules"]
-    return "\n".join(f"- {r['text']} ({r['source']}, from {r['effective_date']})" for r in rules)
+    return "\n".join(f"- {r.get('short') or r['text']}" for r in rules)
 
 
 def local_instructions(context: str = "app") -> str:

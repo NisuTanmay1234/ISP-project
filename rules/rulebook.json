@@ -1,68 +1,160 @@
 {
-  "status": "UNVERIFIED DRAFT: copied from docs/DESIGN.md, not yet checked against the source documents (issue #7)",
+  "status": "Checked against the primary sources on 19 Dec 2026 (see 'checked' and 'note' on each rule). Re-check before relying on it after that date.",
   "rules": [
     {
       "id": "bank_report_pre_2027",
-      "applies_to_txn_dates": {"before": "2027-01-01"},
-      "text": "Report the unauthorised transaction to your bank within 3 working days for zero liability.",
-      "value": {"days": 3, "kind": "working"},
-      "source": "RBI circular on customer liability in unauthorised electronic banking transactions (2017)",
+      "applies_to_txn_dates": {
+        "before": "2027-01-01"
+      },
+      "text": "For a payment before 1 Jan 2027: report it to your bank within 3 working days of the bank's alert for zero liability, if neither you nor the bank was at fault (a third-party breach). Reporting in 4–7 working days limits your liability to ₹5,000–₹25,000 depending on the account.",
+      "value": {
+        "days": 3,
+        "kind": "working"
+      },
+      "source": "RBI circular RBI/2017-18/15 (DBR.No.Leg.BC.78/09.07.005/2017-18), 6 Jul 2017; now para 67(2) of the RBI (Commercial Banks – Responsible Business Conduct) Directions, 2025, RBI/2025-26/170",
+      "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11040&Mode=0",
       "effective_date": "2017-07-06",
-      "verified": false
+      "verified": true,
+      "checked": "2026-12-19",
+      "note": "Covers unauthorised transactions. A payment the victim made themselves after being tricked is generally not covered, and sharing an OTP or PIN counts as the customer's negligence.",
+      "short": "Payment before 2027: tell the bank within 3 working days of its alert for zero liability if nobody was at fault (RBI 2017)."
+    },
+    {
+      "id": "zero_liability_from_2027",
+      "applies_to_txn_dates": {
+        "from": "2027-01-01"
+      },
+      "text": "For a payment from 1 Jan 2027: zero liability for a third-party breach if you report it within 5 calendar days of the transaction.",
+      "value": {
+        "days": 5,
+        "kind": "calendar"
+      },
+      "source": "RBI (Commercial Banks – Responsible Business Conduct) Third Amendment Directions, 2026, RBI/2026-27/167, para 76M",
+      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0",
+      "effective_date": "2027-01-01",
+      "verified": true,
+      "checked": "2026-12-19",
+      "note": "Also covers payments made with credentials obtained from you by fraud, or approved under coercion or duress.",
+      "short": "Payment from 2027: zero liability for a third-party breach if reported within 5 calendar days (RBI/2026-27/167)."
     },
     {
       "id": "bank_report_from_2027",
-      "applies_to_txn_dates": {"from": "2027-01-01"},
-      "text": "Report to both NCRP/1930 and your bank within 5 calendar days to be eligible for RBI compensation.",
-      "value": {"days": 5, "kind": "calendar"},
-      "source": "RBI directions RBI/2026-27/167",
+      "applies_to_txn_dates": {
+        "from": "2027-01-01"
+      },
+      "text": "To be eligible for RBI compensation, report the fraud on NCRP (cybercrime.gov.in) or 1930 and to your bank within 5 calendar days.",
+      "value": {
+        "days": 5,
+        "kind": "calendar"
+      },
+      "source": "RBI/2026-27/167 (DOR.MCS.REC.No.130/01-01-032/2026-27), issued 24 Jun 2026, para 76T(1)(b)",
+      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0",
       "effective_date": "2027-01-01",
-      "verified": false
+      "verified": true,
+      "checked": "2026-12-19",
+      "note": "For individuals (including sole proprietors), a bona fide loss, once in a lifetime; one holder of a joint account. Applies to frauds within one year from 1 Jan 2027 (para 76U). Commercial banks; RBI/2026-27/168–173 apply the same to other bank types.",
+      "short": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167)."
     },
     {
       "id": "bank_resolution_from_2027",
-      "applies_to_txn_dates": {"from": "2027-01-01"},
-      "text": "The bank should resolve the complaint within 45 days.",
-      "value": {"days": 45, "kind": "calendar"},
-      "source": "RBI directions RBI/2026-27/167",
+      "applies_to_txn_dates": {
+        "from": "2027-01-01"
+      },
+      "text": "The bank must resolve a domestic fraud complaint within 45 calendar days of receiving it (60 days if cross-border).",
+      "value": {
+        "days": 45,
+        "kind": "calendar"
+      },
+      "source": "RBI/2026-27/167, para 76Q",
+      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0",
       "effective_date": "2027-01-01",
-      "verified": false
+      "verified": true,
+      "checked": "2026-12-19",
+      "short": "Bank must resolve a domestic fraud complaint within 45 calendar days (RBI/2026-27/167)."
     },
     {
       "id": "compensation_from_2027",
-      "applies_to_txn_dates": {"from": "2027-01-01"},
-      "text": "Compensation of 85% of net loss, up to Rs 25,000, for losses up to Rs 50,000.",
-      "value": {"share": 0.85, "cap_inr": 25000, "max_loss_inr": 50000},
-      "source": "RBI directions RBI/2026-27/167",
+      "applies_to_txn_dates": {
+        "from": "2027-01-01"
+      },
+      "text": "Compensation of 85% of the net loss or ₹25,000, whichever is less, when the gross loss is up to ₹50,000. The bank pays within 5 calendar days of the application.",
+      "value": {
+        "share": 0.85,
+        "cap_inr": 25000,
+        "max_gross_loss_inr": 50000,
+        "pay_within_days": 5
+      },
+      "source": "RBI/2026-27/167, para 76T(1) and 76T(5)",
+      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0",
       "effective_date": "2027-01-01",
-      "verified": false
+      "verified": true,
+      "checked": "2026-12-19",
+      "note": "Same eligibility as bank_report_from_2027: individual, bona fide, once in a lifetime, reported within 5 calendar days.",
+      "short": "Compensation: 85% of net loss or ₹25,000, whichever is less, for gross loss up to ₹50,000 (RBI/2026-27/167)."
     },
     {
       "id": "restoration_fir_threshold",
       "applies_to_txn_dates": {},
-      "text": "Restoration of money on hold: up to Rs 50,000 in one account needs no FIR; above that it must be linked to an FIR. Neither needs a court order.",
-      "value": {"no_fir_up_to_inr": 50000},
-      "source": "MHA SOP, 2 January 2026, Paras 6.1, 6.2, 11",
+      "text": "Money put on hold below ₹50,000 can be released to the victim without an FIR (interim custody under section 106(3) BNSS); from ₹50,000 it must be linked to an FIR. Police release it with SP/DCP approval and an indemnity bond, without a court order.",
+      "value": {
+        "no_fir_below_inr": 50000
+      },
+      "source": "MHA/I4C Standard Operating Procedure for NCRP-CFCFRMS, Custody, Restoration of Money and Grievance Redressal, 2 Jan 2026, Para 11, Process 1 (single victim)",
+      "url": "https://www.ncdex.com/public/uploads/circulars/Standard%20Operating%20Procedure%20(SOP)%20on%20National%20Cybercrime%20Reporting%20Portal%20(NCRP)%20and%20Citizen%20Financial%20Cyber%20Fraud%20Reporting%20and%20Management%20System%20(CFCFRMS)%20%E2%80%93%20Custody,%20Restoration%20of%20Money%20and%20Grievance%20Redressal_1774351361.pdf",
       "effective_date": "2026-01-02",
-      "verified": false
+      "verified": true,
+      "checked": "2026-12-19",
+      "note": "Text read from the copy NCDEX circulated (24 Mar 2026); the MHA and PIB pages could not be opened. Several victims on one account follow Process 2; other cases go through a court.",
+      "short": "Money on hold below ₹50,000 can be released without an FIR; ₹50,000 or more needs an FIR (MHA I4C SOP, 2 Jan 2026)."
     },
     {
       "id": "restoration_timeline",
       "applies_to_txn_dates": {},
-      "text": "The account holder is notified within 7 days and gets up to 15 days to respond; the bank pays within 15 days of the police order.",
-      "value": {"notify_days": 7, "respond_days": 15, "pay_days": 15},
-      "source": "MHA SOP, 2 January 2026",
+      "text": "The police notify the account holder within 7 calendar days, who gets up to 15 calendar days to appear and justify; the bank releases the money within 15 calendar days of the police order.",
+      "value": {
+        "notify_days": 7,
+        "respond_days": 15,
+        "pay_days": 15
+      },
+      "source": "MHA/I4C SOP, 2 Jan 2026, Para 11, Process 1 (i), (ii), (v)",
+      "url": "https://www.ncdex.com/public/uploads/circulars/Standard%20Operating%20Procedure%20(SOP)%20on%20National%20Cybercrime%20Reporting%20Portal%20(NCRP)%20and%20Citizen%20Financial%20Cyber%20Fraud%20Reporting%20and%20Management%20System%20(CFCFRMS)%20%E2%80%93%20Custody,%20Restoration%20of%20Money%20and%20Grievance%20Redressal_1774351361.pdf",
       "effective_date": "2026-01-02",
-      "verified": false
+      "verified": true,
+      "checked": "2026-12-19",
+      "note": "Holds lapse after 90 days without directions, extendable by 90 (Para 10).",
+      "short": "Police notify the account holder in 7 days, they get 15 days to respond, the bank pays within 15 days of the police order (I4C SOP)."
     },
     {
-      "id": "ombudsman_after_30_days",
+      "id": "ombudsman_wait",
       "applies_to_txn_dates": {},
-      "text": "If the bank does not reply within 30 days, or the reply is not satisfactory, complain to the RBI Ombudsman at cms.rbi.org.in.",
-      "value": {"days": 30},
-      "source": "RBI Integrated Ombudsman Scheme, 2021",
-      "effective_date": "2021-11-12",
-      "verified": false
+      "text": "If the bank doesn't reply in time (30 days, or 45 calendar days for fraud complaints about payments from 1 Jan 2027), or the reply isn't satisfactory, complain to the RBI Ombudsman at cms.rbi.org.in within 90 days.",
+      "value": {
+        "days": 30,
+        "fraud_from_2027_days": 45,
+        "file_within_days": 90
+      },
+      "source": "Reserve Bank – Integrated Ombudsman Scheme, 2026 (in force from 1 Jul 2026; replaced the 2021 scheme), FAQ Q17; with RBI/2026-27/167 para 76Q",
+      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62052",
+      "effective_date": "2026-07-01",
+      "verified": true,
+      "checked": "2026-12-19",
+      "short": "No bank reply in 30 days (45 for 2027 frauds)? Complain at cms.rbi.org.in within 90 days (RBI Ombudsman Scheme 2026)."
+    },
+    {
+      "id": "acknowledgement_number",
+      "applies_to_txn_dates": {},
+      "text": "An NCRP complaint gets a 14-digit acknowledgement number starting with 2; a complaint made by calling 1930 gets one starting with 3.",
+      "value": {
+        "digits": 14,
+        "ncrp_starts": "2",
+        "helpline_starts": "3"
+      },
+      "source": "MHA/I4C SOP, 2 Jan 2026, Paras 6.1(d), 6.2(c)",
+      "url": "https://www.ncdex.com/public/uploads/circulars/Standard%20Operating%20Procedure%20(SOP)%20on%20National%20Cybercrime%20Reporting%20Portal%20(NCRP)%20and%20Citizen%20Financial%20Cyber%20Fraud%20Reporting%20and%20Management%20System%20(CFCFRMS)%20%E2%80%93%20Custody,%20Restoration%20of%20Money%20and%20Grievance%20Redressal_1774351361.pdf",
+      "effective_date": "2026-01-02",
+      "verified": true,
+      "checked": "2026-12-19",
+      "short": "Acknowledgement numbers are 14 digits: NCRP starts with 2, a 1930 call with 3."
     }
   ]
 }

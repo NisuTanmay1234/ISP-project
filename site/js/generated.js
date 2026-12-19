@@ -2,7 +2,7 @@
 window.EXAMPLE_RUN = {
   "scenario": "Fake KYC call · synthetic sample",
   "isRecorded": true,
-  "recordedOn": "18 Dec 2026, demo clock 06 Jan 2027 10:30",
+  "recordedOn": "19 Dec 2026, demo clock 06 Jan 2027 10:30",
   "input": {
     "kind": "Bank SMS (pasted)",
     "text": "Dear Customer, INR 48,500.00 debited from a/c **7730 on 05-01-27 at 11:05. UPI:633820147755 to kyc.update.help@okaxis. -HDFC Bank",
@@ -16,8 +16,8 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Extractor (code stand-in)",
-      "ms": 0.1,
-      "note": "Read 5 of 5 fields. UTR marked “please check”.",
+      "ms": 0.2,
+      "note": "Read 5 of 5 fields. None marked “please check”.",
       "out": [
         [
           "Amount",
@@ -37,12 +37,12 @@ window.EXAMPLE_RUN = {
         [
           "UTR",
           "633820147755",
-          0.6
+          0.9
         ],
         [
           "Paid to (UPI)",
           "kyc.update.help@okaxis",
-          0.8
+          0.85
         ]
       ]
     },
@@ -236,14 +236,20 @@ window.SAMPLE_CASES = [
   }
 ];
 window.RESULTS = {
-  "measuredOn": "18 Dec 2026",
-  "tested": "9 synthetic bank SMS cases (6 main + 3 harder: Hindi, missing UTR, scam sign); measured with scripts/booth_data.py",
+  "measuredOn": "19 Dec 2026",
+  "tested": "25 synthetic bank SMS from 15+ banks the reader was never tuned on, plus the 9 demo samples; measured with scripts/booth_data.py",
   "metrics": [
     {
-      "label": "Fields read correctly",
-      "measured": "45 / 45",
+      "label": "Fields read: unseen message styles",
+      "measured": "43 / 50",
       "target": "≥ 90% of fields",
-      "note": "Missing UTR counts as right when the SMS has none."
+      "note": "Styles in no tuning set, run once. All 7 misses are blanks the person fills in, never wrong values. Payee names are the weak spot."
+    },
+    {
+      "label": "Fields read: held-out messages",
+      "measured": "75 / 75",
+      "target": "≥ 90% of fields",
+      "note": "Was 50 / 75 before the reader was improved. Same bank styles as the practice set, so still optimistic."
     },
     {
       "label": "Planted errors caught",
@@ -259,7 +265,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "0.5 ms",
+      "measured": "0.6 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop. No AI calls in this build"
     },

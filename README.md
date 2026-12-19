@@ -115,7 +115,7 @@ The app runs with no API key: try the sample cases, paste a bank SMS, or type th
 Until the AI agents are built, `agents/demo.py` stands in for them (a regex SMS reader,
 simple triage rules and fixed draft templates), and `agents/prechecks.py` checks every draft
 for the confirmed amount and UTR and for unsafe wording. Deadlines come from
-`rules/rulebook.json`, which is still an unverified draft (issue #7).
+`rules/rulebook.json`, checked against the RBI and MHA documents on 19 Dec 2026.
 
 ## Public link on Streamlit Community Cloud
 

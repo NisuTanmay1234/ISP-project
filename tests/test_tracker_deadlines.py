@@ -33,5 +33,18 @@ def test_ack_number():
 
 
 def test_restoration_note_threshold():
-    assert "no FIR" in tracker.restoration_note(50000)
-    assert "linked to an FIR" in tracker.restoration_note(50001)
+    # MHA SOP 2 Jan 2026, Para 11: "below Rs. 50,000" needs no FIR; 50,000 and above is linked to an FIR.
+    assert "without an FIR" in tracker.restoration_note(49999)
+    assert "linked to an FIR" in tracker.restoration_note(50000)
+
+
+def test_ombudsman_wait_is_45_days_for_2027_frauds():
+    assert tracker.escalation_from(date(2027, 1, 6), date(2027, 1, 5)) == date(2027, 2, 20)
+    assert tracker.escalation_from(date(2026, 12, 29), date(2026, 12, 28)) == date(2027, 1, 28)
+
+
+def test_every_rule_is_checked_and_sourced():
+    import json
+    rules = json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]
+    for r in rules:
+        assert r["verified"] is True and r["checked"] and r["url"].startswith("https://"), r["id"]

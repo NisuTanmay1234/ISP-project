@@ -71,7 +71,12 @@ def record_view(rec: ExtractedRecord) -> dict:
         "payee": field_view(rec.payee_handle),
     }
     if rec.txn_datetime and dt is None:
-        view["datetime"] = {"value": "", "status": "missing", "confidence": 0}
+        raw = rec.txn_datetime.value
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):  # the SMS has the date but not the time
+            view["datetime"] = {"value": f"{raw}T00:00", "status": "missing", "confidence": 0.5,
+                                "note": "The SMS has the date but not the time. Please set the time."}
+        else:
+            view["datetime"] = {"value": "", "status": "missing", "confidence": 0}
     return view
 
 
@@ -215,13 +220,13 @@ def case_view(case: CaseFile) -> dict:
     rows.append({"title": "Track complaint", "sub": "on cybercrime.gov.in",
                  "right": f"Ack {case.ack_number[:4]}…", "tone": "done"})
 
-    esc_from = tracker.escalation_from(reported or txn_dt.date())
+    esc_from = tracker.escalation_from(reported or txn_dt.date(), txn_dt.date())
     regime = case.triage.regime
     if regime == "from_2027":
-        rules_line = "Rules: RBI directions, from 1 Jan 2027 · MHA SOP, 2 Jan 2026 (restoration)"
+        rules_line = "Rules: RBI/2026-27/167, from 1 Jan 2027 · MHA SOP, 2 Jan 2026 (restoration) · checked 19 Dec 2026"
         regime_note = ""
     else:
-        rules_line = "Rules: RBI circular 2017 (payments before 1 Jan 2027) · MHA SOP, 2 Jan 2026 (restoration)"
+        rules_line = "Rules: RBI circular 2017 (payments before 1 Jan 2027) · MHA SOP, 2 Jan 2026 (restoration) · checked 19 Dec 2026"
         regime_note = ("This payment was before 1 Jan 2027, so the RBI 5-day and 45-day rules don't apply. "
                        "Report to your bank as soon as possible.")
     urgent = any(r["tone"] == "urgent" for r in rows)
@@ -263,12 +268,13 @@ def case_view(case: CaseFile) -> dict:
         "letters": {
             "restoration": {
                 "text": demo.restoration_claim(name, amount, utr, bank, case.ack_number, today),
-                "rule": "Rule: MHA SOP, 2 Jan 2026 · up to ₹50,000 without an FIR, no court order",
+                "rule": "Rule: MHA SOP, 2 Jan 2026, Para 11 · below ₹50,000 without an FIR, no court order",
                 "ready": True,
             },
             "escalation": {
                 "text": demo.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date()),
-                "rule": "Rule: RBI Integrated Ombudsman Scheme · 30 days without a reply",
+                "rule": ("Rule: RBI Ombudsman Scheme 2026 · 45 days without a reply for fraud from 1 Jan 2027"
+                         if regime == "from_2027" else "Rule: RBI Ombudsman Scheme 2026 · 30 days without a reply"),
                 "ready": escalation_ready,
             },
         },

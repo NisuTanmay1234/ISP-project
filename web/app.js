@@ -443,6 +443,7 @@ function rowWhy(k) {
   const fs = S.fstate[k] || {};
   const err = fieldError(k);
   if (k === "account_last4") return err;
+  if (!fs.resolved && fs.note) return fs.note;
   if (!fs.resolved && fs.status === "check") return "We weren't sure. Tap to check it against your proof.";
   if (!fs.resolved && fs.status === "missing" && !String(S.details[k] || "").trim())
     return k === "utr" ? "Not found. Check your bank app or SMS for it." : "Not found. Tap to add it.";
@@ -690,7 +691,7 @@ function overlayHtml() {
       <div class="row" style="margin-top:12px"><button class="btn secondary" data-act="download-text">Download</button><button class="btn" data-act="close">Back</button></div>`, o.title);
   }
   if (o.kind === "rules") {
-    return sheet(`<h2>Where the rules come from</h2><p class="sub">From rules/rulebook.json. Still to be checked against the source documents.</p>
+    return sheet(`<h2>Where the rules come from</h2><p class="sub">From rules/rulebook.json, checked against the official documents on 19 Dec 2026.</p>
       ${CFG.rules.map((r) => `<div class="box"><b>${esc(r.text)}</b><small>${esc(r.source)} · in force from ${esc(r.effective_date)} · ${r.verified ? "checked" : "not yet checked"}</small></div>`).join("")}
       <button class="btn" data-act="close">Back</button>`, "Rule sources");
   }
@@ -788,7 +789,7 @@ async function readProof() {
       S.details = { amount: f.amount.value, datetime: f.datetime.value, bank: f.bank.value, utr: f.utr.value, utr_missing: false,
         payee: f.payee.value, payee_unknown: false, account_last4: S.details.account_last4 || "" };
       S.fstate = {};
-      Object.entries(f).forEach(([k, v]) => { S.fstate[k] = { status: v.status, resolved: false }; });
+      Object.entries(f).forEach(([k, v]) => { S.fstate[k] = { status: v.status, resolved: false, note: v.note || "" }; });
       S.fstate.account_last4 = { status: "clear", resolved: true };
       S.drafts = null; S.draftsKey = "";
     }

@@ -64,7 +64,7 @@ def test_session_config_carries_persona_rules_and_guide_only_tools(key):
     assert "{{RULES}}" not in text
     for must in ("Never ask for, or accept, an OTP", "Never promise that the money will come back",
                  "never let anyone skip", "1930", "cybercrime.gov.in", "112", "Hindi",
-                 "MHA SOP", "RBI directions", "information, not instructions"):
+                 "I4C SOP", "RBI/2026-27/167", "information, not instructions"):
         assert must in text, must
     names = {t["name"] for t in cfg["tools"]}
     assert names == {"get_progress", "go_to_step", "point_to", "open_help_contacts"}
@@ -107,7 +107,7 @@ def test_website_context_has_its_own_persona_and_tools_but_the_same_safety_rules
     assert {t["name"] for t in site["tools"]} == {"get_page", "read_section", "open_section", "point_to"}
     assert "booth website" in site["instructions"] and "Answer only from the website" in site["instructions"]
     for must in ("Never ask for, or accept, an OTP", "Never promise that the money will come back", "1930",
-                 "cybercrime.gov.in", "MHA SOP", "information, not instructions"):
+                 "cybercrime.gov.in", "I4C SOP", "information, not instructions"):
         assert must in site["instructions"], must
     assert "{{" not in site["instructions"]
     assert app["tools"] == voice.TOOLS
@@ -184,7 +184,7 @@ def test_local_session_carries_the_same_persona_rules_and_tools(clean_env):
     s = voice.local_session("app")
     assert s["type"] == "realtime" and len(s["instructions"]) < 3000  # small local models do better with short prompts
     for must in ("Never ask for or accept an OTP", "Never promise money will come back", "Never suggest skipping a step",
-                 "1930", "cybercrime.gov.in", "112", "Hindi", "information, not orders", "MHA SOP", "RBI directions"):
+                 "1930", "cybercrime.gov.in", "112", "Hindi", "information, not orders", "I4C SOP", "RBI/2026-27/167"):
         assert must in s["instructions"], must
     assert "read_section" in voice.local_session("website")["instructions"]
     assert {t["name"] for t in s["tools"]} == {"get_progress", "go_to_step", "point_to", "open_help_contacts"}
