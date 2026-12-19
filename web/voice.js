@@ -98,7 +98,7 @@
 
   /* ---------- DOM ---------- */
   const AVATAR = `<svg viewBox="0 0 64 64" aria-hidden="true" class="v-face">
-    <defs><radialGradient id="vg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#2f4d7c"/><stop offset="1" stop-color="#15294a"/></radialGradient></defs>
+    <defs><radialGradient id="vg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#3a64c0"/><stop offset="1" stop-color="#1b3f8b"/></radialGradient></defs>
     <circle cx="32" cy="32" r="30" fill="url(#vg)"/>
     <ellipse class="v-eye" cx="23" cy="28" rx="3.2" ry="4.2" fill="#ffffff"/>
     <ellipse class="v-eye" cx="41" cy="28" rx="3.2" ry="4.2" fill="#ffffff"/>

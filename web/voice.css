@@ -3,13 +3,13 @@
 /* Colours (same values as web/styles.css), set here too so the dock also works on the booth website. */
 .vdock {
   /* the app's design system, under the names this file uses */
-  --paper: #1b2430; --paper-2: #4a5462; --muted: #6b7380;
-  --line: #e4e2db; --line-2: #d2d0c8; --line-3: #d2d0c8; --ink-2: #f8f8f5; --ink-3: #eceae4;
-  --amber: #15294a; --amber-hover: #213c68; --amber-ink: #fff; --amber-wash: #edf1f7;
-  --green: #2c7a72; --red: #b0412f;
-  --urgent-bg: #fbeeeb; --urgent-line: #e6b5ab; --urgent-ink: #b0412f;
-  --check-bg: #fbf4e6; --check-line: #e7cc98; --check-ink: #8a5513;
-  --done-bg: #e8f2f0; --done-line: #a9cfc9; --done-ink: #2c7a72;
+  --paper: #14213b; --paper-2: #435069; --muted: #66728a;
+  --line: #e1e6ef; --line-2: #ccd4e2; --line-3: #ccd4e2; --ink-2: #f7f9fd; --ink-3: #e9edf4;
+  --amber: #1b3f8b; --amber-hover: #2550ad; --amber-ink: #fff; --amber-wash: #e8effc;
+  --green: #0b8f7d; --red: #c63f2a;
+  --urgent-bg: #fdebe8; --urgent-line: #f0ada2; --urgent-ink: #c63f2a;
+  --check-bg: #fff4df; --check-line: #f1c675; --check-ink: #9a5a08;
+  --done-bg: #e1f5f1; --done-line: #98d8cc; --done-ink: #0b8f7d;
   color: var(--paper); font-family: var(--sans, "Inter", system-ui, sans-serif); line-height: 1.5;
 }
 .vdock {
@@ -17,7 +17,7 @@
   margin: 0 12px 12px; padding: 10px 12px;
   background: #fff;
   border: 1px solid var(--line); border-radius: 12px;
-  box-shadow: 0 -2px 16px -6px rgba(21, 41, 74, 0.18);
+  box-shadow: 0 -2px 16px -6px rgba(27, 63, 139, 0.18);
 }
 .vdock[data-state="error"] { border-color: var(--urgent-line); }
 .v-audio { display: none; }
@@ -94,7 +94,7 @@
 .v-empty { margin: 4px 0; color: var(--muted); font-size: .86rem; }
 .v-msg { margin: 0; padding: 9px 12px; border-radius: 16px; font-size: .92rem; line-height: 1.45; max-width: 88%; overflow-wrap: anywhere; }
 .v-user { align-self: flex-end; background: var(--ink-2); border: 1px solid var(--line-2); border-bottom-right-radius: 4px; }
-.v-assistant { align-self: flex-start; background: var(--amber-wash); border: 1px solid #d9e1ed; border-bottom-left-radius: 4px; }
+.v-assistant { align-self: flex-start; background: var(--amber-wash); border: 1px solid #cddbf5; border-bottom-left-radius: 4px; }
 .v-partial { opacity: .75; }
 .v-partial::after { content: "▍"; color: var(--amber); animation: v-blink-caret 1s steps(1) infinite; margin-left: 1px; }
 @keyframes v-blink-caret { 50% { opacity: 0; } }
@@ -107,8 +107,8 @@
 .v-send { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
 
 /* point_to: a pulsing amber outline on the control the person needs (they press it themselves) */
-.v-point { outline: 3px solid #2c7a72 !important; outline-offset: 4px; animation: v-point 1s ease-in-out 3; border-radius: 12px; }
-@keyframes v-point { 50% { outline-color: rgba(44, 122, 114, .25); } }
+.v-point { outline: 3px solid #0b8f7d !important; outline-offset: 4px; animation: v-point 1s ease-in-out 3; border-radius: 12px; }
+@keyframes v-point { 50% { outline-color: rgba(11, 143, 125, .25); } }
 
 /* Booth website: a floating card in the bottom-right corner */
 .vdock.vdock-float {

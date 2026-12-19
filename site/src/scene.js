@@ -265,12 +265,12 @@ function drawDoc({ title, lines, stamp, fields }) {
   g.save();
   g.translate(W - 170, H - 120);
   g.rotate(-0.14);
-  g.strokeStyle = "#2c7a72";
+  g.strokeStyle = "#0b8f7d";
   g.lineWidth = 5;
   g.beginPath();
   g.roundRect(-110, -38, 220, 76, 10);
   g.stroke();
-  g.fillStyle = "#2c7a72";
+  g.fillStyle = "#0b8f7d";
   g.font = "700 34px 'JetBrains Mono', ui-monospace, monospace";
   g.textAlign = "center";
   g.textBaseline = "middle";
