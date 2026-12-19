@@ -19,11 +19,14 @@ function freshState() {
   return {
     screen: "flow", step: 1, max: 1, lang: "en",
     start: { called_1930: false },
-    about: { scam_type: "", when: "", when_date: "", coerced: "", name: "", phone: "", story: "" },
+    about: { scam_type: "", when: "", when_date: "", coerced: "", name: "", phone: "", story: "", method: "" },
     proof: { kind: "", text: "", sample_id: "", has_image: false, image_name: "" },
     read: null, readKey: "", signsAck: false,
     details: { amount: "", datetime: "", bank: "", utr: "", utr_missing: false, payee: "", payee_unknown: false, account_last4: "" },
     fstate: {},
+    // Voice intake bot (web/intake.js, ADR 014). `proposed` lists the step-4 rows it filled in; each one
+    // counts only after the victim confirms it there with a real click (fstate[k].resolved).
+    intake: { active: false, queue: [], i: 0, answers: {}, proposed: [], whenFromBot: false, draft: "" },
     serverErrors: {},
     ack: "",
     drafts: null, draftsKey: "", checkedKey: "",
@@ -68,7 +71,7 @@ const T = {
     t6: "Your documents", s6: "Ready to copy. You file them yourself.",
     t7: "Your case", s7: "Saved. Come back any time with your case ID.",
     c1: "I have called, continue", c2: "Next", c3: "Read it", c3b: "Type instead", c4: "Yes, this is right",
-    c5: "Next: documents", c6: "Open my case",
+    c5: "Next: documents", c6: "Open my case", talk: "Talk instead",
     say: "Say", ask: "Ask", never: "Never", call: "Call 1930", copyScript: "Copy script",
     ackLabel: "Acknowledgement number from 1930", partial: "",
   },
@@ -82,7 +85,7 @@ const T = {
     t6: "आपके दस्तावेज़", s6: "कॉपी करने के लिए तैयार। इन्हें आप ख़ुद दर्ज करें।",
     t7: "आपका केस", s7: "सेव हो गया। केस ID से कभी भी वापस आएँ।",
     c1: "मैंने कॉल कर लिया, आगे बढ़ें", c2: "आगे", c3: "पढ़ें", c3b: "ख़ुद लिखें", c4: "हाँ, यह सही है",
-    c5: "आगे: दस्तावेज़", c6: "मेरा केस खोलें",
+    c5: "आगे: दस्तावेज़", c6: "मेरा केस खोलें", talk: "बोलकर बताएँ",
     say: "बोलें", ask: "पूछें", never: "कभी नहीं", call: "कॉल 1930", copyScript: "कॉपी करें",
     ackLabel: "पावती नंबर (1930 से)", partial: "कुछ हिस्से अभी अंग्रेज़ी में हैं। हिंदी अनुवाद की जाँच बाकी है।",
   },
@@ -177,7 +180,40 @@ const FIELDS = [
   { k: "account_last4", label: "Your account", optional: true },
 ];
 
+/* Rows from step 2 that appear on step 4 only when the intake bot filled them in. */
+const METHOD = [["upi_app", "UPI app"], ["qr", "QR code"], ["bank_transfer", "Bank transfer"], ["other", "Other"]];
+const ABOUT_FIELDS = [
+  { k: "scam_type", label: "Scam type" },
+  { k: "method", label: "How it was sent" },
+  { k: "coerced", label: "Forced to pay" },
+  { k: "story", label: "What happened" },
+];
+const ABOUT_KEYS = ABOUT_FIELDS.map((f) => f.k);
+const fieldLabel = (k) => (FIELDS.find((f) => f.k === k) || ABOUT_FIELDS.find((f) => f.k === k)).label;
+const proposed = (k) => (S.intake?.proposed || []).includes(k);
+/** Rows the intake bot filled in that the victim has not confirmed yet. */
+function intakePending() {
+  return (S.intake?.proposed || []).filter((k) => !S.fstate[k]?.resolved);
+}
+/** Step 2's "when" answer from a date-time (the same rule as agents/intake.py when_choice). */
+function deriveWhen(dt) {
+  const today = CFG.today.slice(0, 10), day = (dt || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}/.test(day) || day > today) return null;
+  if (day < today) return { when: "earlier", when_date: day };
+  const hours = (new Date(CFG.today) - new Date(dt)) / 36e5;
+  if (dt.length >= 16 && hours >= 0 && hours < 1) return { when: "just_now", when_date: "" };
+  if (dt.length >= 16 && hours >= 0 && hours <= 2) return { when: "1_2_hours", when_date: "" };
+  return { when: "today", when_date: "" };
+}
+
 function fieldError(k) {
+  if (ABOUT_KEYS.includes(k)) {
+    const a = S.about, v = String(a[k] ?? "").trim();
+    if (k === "scam_type") return CFG.scam_types.includes(v) ? "" : "Choose what kind of scam it was.";
+    if (k === "method") return !v || METHOD.some(([m]) => m === v) ? "" : "Choose how the money was sent.";
+    if (k === "coerced") return COERCED.some(([c]) => c === v) ? "" : "Tell us if you were threatened or forced to pay.";
+    if (k === "story") return v.length > 1000 ? "Keep it under 1,000 characters." : "";
+  }
   const d = S.details;
   const v = String(d[k] ?? "").trim();
   switch (k) {
@@ -212,7 +248,7 @@ function fieldError(k) {
   return "";
 }
 function unresolved() {
-  return FIELDS.filter((f) => !f.optional && ["check", "missing"].includes(S.fstate[f.k]?.status) && !S.fstate[f.k]?.resolved).map((f) => f.k);
+  return FIELDS.filter((f) => !f.optional && ["check", "missing", "proposed"].includes(S.fstate[f.k]?.status) && !S.fstate[f.k]?.resolved).map((f) => f.k);
 }
 function errors4() {
   const e = {};
@@ -229,7 +265,8 @@ function ackCheck(text) {
 }
 function proofReady() {
   const p = S.proof;
-  return (p.kind === "sms" && p.text.trim()) || (p.kind === "sample" && p.text.trim()) || (p.kind === "image" && p.has_image);
+  return (p.kind === "sms" && p.text.trim()) || (p.kind === "sample" && p.text.trim()) || (p.kind === "image" && p.has_image)
+    || (p.kind === "intake" && S.intake.proposed.length > 0);
 }
 
 /** Gate for each step: {ok, why} where why says what is still needed. */
@@ -243,9 +280,12 @@ function gate(step) {
     case 3: return proofReady() ? { ok: true } : { ok: false, why: "Upload a screenshot, paste the SMS, try a sample, or tap “Type instead”." };
     case 4: {
       if (!S.read) return { ok: false, why: "Add your proof first." };
+      const pend = intakePending();
+      if (pend.length) return { ok: false, why: "Tap each yellow row to confirm what the intake bot heard, or fix it.", label: `Confirm ${pend.length} answer${pend.length > 1 ? "s" : ""}` };
       const u = unresolved(), e = errors4();
       if (u.length) return { ok: false, why: `Tap each highlighted row to confirm or fix it.`, label: `Confirm ${u.length} highlighted field${u.length > 1 ? "s" : ""}` };
-      if (Object.keys(e).length) return { ok: false, why: `Fix: ${Object.keys(e).map((k) => FIELDS.find((f) => f.k === k).label).join(", ")}.`, label: "Fix the details" };
+      const ea = ABOUT_KEYS.filter((k) => proposed(k) && fieldError(k));
+      if (Object.keys(e).length || ea.length) return { ok: false, why: `Fix: ${[...Object.keys(e), ...ea].map(fieldLabel).join(", ")}.`, label: "Fix the details" };
       return { ok: true };
     }
     case 5: {
@@ -360,9 +400,16 @@ function chips(group, options, value, label) {
   return `<div class="chips" role="radiogroup" aria-label="${esc(label)}">${options.map(([v, l]) =>
     `<button class="chip" role="radio" aria-checked="${v === value}" data-act="chip" data-group="${group}" data-value="${esc(v)}">${esc(l)}</button>`).join("")}</div>`;
 }
+function talkCard(text) {
+  return `<div class="card talk"><div><b>Prefer to talk?</b><br><small>${esc(text)}</small></div>
+    <button class="btn secondary small" data-act="intake-start">${esc(t("talk"))}</button></div>`;
+}
 function view2() {
   const a = S.about;
+  const unclear = S.intake.proposed.length && Object.keys(errors2()).length
+    ? `<div class="box check">Some answers weren't clear to the intake bot. Choose them below, then continue.</div>` : "";
   return `${topbar()}${progress()}${heading(2)}
+    ${unclear || talkCard("Answer a few short questions out loud, or type them. You check every answer before it is used.")}
     <div class="card">
       <div class="q" id="q-scam">What kind of scam was it?</div>
       ${chips("scam_type", CFG.scam_types.map((s) => [s, s]), a.scam_type, "What kind of scam was it?")}
@@ -404,7 +451,10 @@ function view3() {
       <div class="spacer"></div><div class="row"><button class="btn secondary" data-act="manual">Type instead</button><button class="btn" data-act="retry-read">Try again</button></div>`;
   }
   const img = p.kind === "image" && p.has_image;
+  const talked = p.kind === "intake" && S.intake.proposed.length;
   return `${topbar()}${progress()}${heading(3)}
+    ${talked ? `<div class="box done">✓ You answered by talking. Next, you check every answer.<br><small>Have a screenshot or the bank SMS? Add it below instead.</small></div>`
+      : talkCard("No proof at hand? Answer the payment questions out loud, or type them.")}
     <div class="card">
       <label class="drop ${img ? "has" : ""}" for="file">
         ${img && IMG ? `<img class="preview" src="${IMG}" alt="Your payment screenshot">` : ICON.upload}
@@ -425,6 +475,12 @@ function view3() {
 }
 
 function rowValue(k) {
+  if (ABOUT_KEYS.includes(k)) {
+    const v = S.about[k] || "";
+    if (k === "method") return (METHOD.find(([m]) => m === v) || [, ""])[1];
+    if (k === "coerced") return (COERCED.find(([c]) => c === v) || [, ""])[1];
+    return v;
+  }
   const d = S.details;
   if (k === "amount") return d.amount ? `₹${fmtInr(amountNum(d.amount))}` : "";
   if (k === "datetime") return fmtDt(d.datetime);
@@ -436,6 +492,7 @@ function rowValue(k) {
 }
 function rowClass(k) {
   const fs = S.fstate[k] || {};
+  if (fs.status === "proposed" && !fs.resolved) return rowValue(k) || k === "story" ? "check" : "missing";
   if (k !== "account_last4" && !fs.resolved && ["check", "missing"].includes(fs.status)) return fs.status;
   return fieldError(k) ? "bad" : "";
 }
@@ -443,6 +500,10 @@ function rowWhy(k) {
   const fs = S.fstate[k] || {};
   const err = fieldError(k);
   if (k === "account_last4") return err;
+  if (!fs.resolved && fs.status === "proposed") {
+    const said = fs.heard ? `You said: “${fs.heard}”. ` : "";
+    return said + (rowValue(k) || k === "story" ? "Tap to confirm or fix it." : "We couldn't read it. Tap to fill it in.");
+  }
   if (!fs.resolved && fs.status === "check") return "We weren't sure. Tap to check it against your proof.";
   if (!fs.resolved && fs.status === "missing" && !String(S.details[k] || "").trim())
     return k === "utr" ? "Not found. Check your bank app or SMS for it." : "Not found. Tap to add it.";
@@ -454,13 +515,19 @@ function rowTag(k) {
   if (k === "account_last4") return S.details.account_last4 ? "hidden" : "optional";
   if (fieldError(k) && (fs.resolved || fs.status === "clear")) return "fix";
   if (fs.resolved) return "✓ confirmed";
-  return { clear: "›", check: "check", missing: "missing" }[fs.status] || "›";
+  return { clear: "›", check: "check", missing: "missing", proposed: "check" }[fs.status] || "›";
 }
 function editor(k) {
   const d = S.details;
   const fs = S.fstate[k] || {};
   const err = fieldError(k);
   let input = "";
+  const a = S.about;
+  const opts = (list, v, first) => `<option value="">${esc(first)}</option>${list.map(([x, l]) => `<option value="${esc(x)}" ${x === v ? "selected" : ""}>${esc(l)}</option>`).join("")}`;
+  if (k === "scam_type") input = `<select class="input" id="f-scam_type" data-in="field" data-k="scam_type">${opts(CFG.scam_types.map((x) => [x, x]), a.scam_type, "Choose the scam type")}</select>`;
+  if (k === "method") input = `<select class="input" id="f-method" data-in="field" data-k="method">${opts(METHOD, a.method, "Not sure / skip")}</select>`;
+  if (k === "coerced") input = `<select class="input" id="f-coerced" data-in="field" data-k="coerced">${opts(COERCED, a.coerced, "Choose")}</select>`;
+  if (k === "story") input = `<textarea class="input" id="f-story" data-in="field" data-k="story" maxlength="1000">${esc(a.story)}</textarea>`;
   if (k === "amount") input = `<input class="input" id="f-amount" data-in="field" data-k="amount" inputmode="decimal" placeholder="e.g. 25000" value="${esc(d.amount)}">`;
   if (k === "datetime") input = `<input class="input" id="f-datetime" type="datetime-local" data-in="field" data-k="datetime" max="${CFG.today}" value="${esc(d.datetime)}">`;
   if (k === "bank") input = `<select class="input" id="f-bank" data-in="field" data-k="bank"><option value="">Choose your bank</option>${CFG.banks.map((b) => `<option ${b === d.bank ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
@@ -469,11 +536,11 @@ function editor(k) {
   if (k === "payee") input = d.payee_unknown ? `<p class="field-msg">Marked as not known.</p>`
     : `<input class="input" id="f-payee" data-in="field" data-k="payee" placeholder="e.g. name@ybl" autocomplete="off" value="${esc(d.payee)}">`;
   if (k === "account_last4") input = `<input class="input" id="f-account_last4" data-in="field" data-k="account_last4" inputmode="numeric" maxlength="4" placeholder="last 4 digits only" value="${esc(d.account_last4)}">`;
-  const okLabel = fs.resolved || !["check", "missing"].includes(fs.status) ? "Done" : fs.status === "check" ? "Looks right" : "Save";
+  const okLabel = fs.resolved || !["check", "missing", "proposed"].includes(fs.status) ? "Done" : fs.status === "missing" ? "Save" : "Looks right";
   const extra = k === "utr" ? `<button class="btn small secondary" data-act="toggle-flag" data-flag="utr_missing">${d.utr_missing ? "I have the UTR" : "I don't have it yet"}</button>`
     : k === "payee" ? `<button class="btn small secondary" data-act="toggle-flag" data-flag="payee_unknown">${d.payee_unknown ? "I know it" : "I don't know"}</button>` : "";
   return `<div class="editor">
-    <label class="sr-only" for="f-${k}">${esc(FIELDS.find((f) => f.k === k).label)}</label>
+    <label class="sr-only" for="f-${k}">${esc(fieldLabel(k))}</label>
     ${input}
     <p class="field-msg ${err ? "bad" : ""}" id="msg-${k}">${esc(err)}</p>
     <div class="row">${extra}<button class="btn small" data-act="field-ok" data-k="${k}" ${err ? "disabled" : ""}>${okLabel}</button></div>
@@ -492,8 +559,8 @@ function view4() {
   }
   const p = S.proof;
   const ev = p.kind === "image" ? (IMG ? `<img class="preview" src="${IMG}" alt="Your payment screenshot">` : `<div class="box center">your screenshot</div>`)
-    : p.kind === "manual" ? "" : `<div class="box evidence" aria-label="Your SMS (account numbers hidden)">${esc(r?.evidence_text || "")}</div>`;
-  const rows = FIELDS.map((f) => {
+    : p.kind === "manual" || p.kind === "intake" ? "" : `<div class="box evidence" aria-label="Your SMS (account numbers hidden)">${esc(r?.evidence_text || "")}</div>`;
+  const row = (f) => {
     const open = ui.open === f.k;
     const cls = rowClass(f.k);
     const val = rowValue(f.k);
@@ -504,18 +571,24 @@ function view4() {
         <span class="tag">${esc(open ? "close" : rowTag(f.k))}</span></button>
       ${why ? `<p class="why" style="padding:0 14px 10px;margin:0">${esc(why)}</p>` : ""}
       ${open ? editor(f.k) : ""}</div>`;
-  }).join("");
+  };
+  const rows = FIELDS.map(row).join("");
+  const aboutRows = ABOUT_FIELDS.filter((f) => proposed(f.k)).map(row).join("");
+  const talked = S.intake.proposed.length > 0;
   const se = S.serverErrors || {};
   const seList = Object.entries(se).filter(([k]) => k !== "unresolved");
   return `${topbar()}${progress()}
-    ${p.kind === "manual" ? `<h1 id="title" tabindex="-1">Type the details</h1><p class="sub">Copy them from your bank app or SMS. Tap a row to fill it in.</p>` : heading(4)}
+    ${p.kind === "manual" ? `<h1 id="title" tabindex="-1">Type the details</h1><p class="sub">Copy them from your bank app or SMS. Tap a row to fill it in.</p>`
+      : p.kind === "intake" ? `<h1 id="title" tabindex="-1">${esc(t("t4"))}</h1><p class="sub">Check what the intake bot heard. Nothing counts until you confirm it.</p>` : heading(4)}
     ${r?.note ? `<div class="box check">${esc(r.note)}</div>` : ""}
+    ${aboutRows ? `<div class="card"><h3 style="margin:0 0 4px">What happened</h3>${aboutRows}</div>` : ""}
     <div class="card">${ev}${rows}
       <div class="legend">${pill("done", "Clear")}${pill("check", "Check")}${pill("urgent", "Missing")}</div>
-      ${p.kind === "manual" || p.kind === "image" ? `<div class="box urgent" style="margin-top:12px">Never type your OTP, PIN or full card number here.</div>` : ""}
+      ${p.kind === "manual" || p.kind === "image" || p.kind === "intake" ? `<div class="box urgent" style="margin-top:12px">Never type your OTP, PIN or full card number here.</div>` : ""}
     </div>
     ${seList.length ? `<div class="box urgent" role="alert">${seList.map(([, m]) => esc(m)).join("<br>")}</div>` : ""}
-    ${hint("Highlighted fields were hard to read. Confirm them before we draft. Leave “Your account” empty if you like.")}
+    ${hint(talked ? "Yellow rows came from what you told the intake bot. Tap each one to confirm or fix it. Leave “Your account” empty if you like."
+      : "Highlighted fields were hard to read. Confirm them before we draft. Leave “Your account” empty if you like.")}
     ${footer(4, t("c4"))}`;
 }
 
@@ -743,7 +816,8 @@ function render(focusTitle = false) {
   $("#banner").textContent = t("banner") + (S.step === 7 || S.screen === "welcome" ? ` · today ${CFG.today_label}` : "");
   document.documentElement.lang = S.lang;
   const app = $("#app");
-  app.innerHTML = S.screen === "welcome" ? viewWelcome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
+  app.innerHTML = S.screen === "welcome" ? viewWelcome() : S.screen === "intake" ? viewIntake()
+    : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
   if (focusTitle) { const h = $("#title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   save();
   bridgeListeners.forEach((cb) => { try { cb(); } catch (e) { /* a listener must never break the app */ } });
@@ -769,29 +843,44 @@ function next(from) {
 function payload() {
   const d = { ...S.details, utr: S.details.utr.replace(/\s/g, ""), unresolved: unresolved() };
   const p = S.proof;
-  return { start: S.start, about: S.about, proof: { kind: p.kind, text: p.text, has_image: p.has_image }, details: d };
+  const bot = S.intake.proposed;
+  return { start: S.start, about: S.about, proof: { kind: p.kind, text: p.text, has_image: p.has_image }, details: d,
+    intake: { proposed: bot, confirmed: bot.filter((k) => S.fstate[k]?.resolved) } };
+}
+
+const proofKey = () => { const p = S.proof; return JSON.stringify([p.kind, p.text, p.sample_id, p.image_name, p.has_image]); };
+
+/** Read the proof and fill step 4 with what was found (also used by the intake bot to skip questions). */
+async function readProofData(delay = 0) {
+  const p = S.proof;
+  const key = proofKey();
+  const body = p.kind === "sample" ? { kind: "sample", sample_id: p.sample_id } : { kind: p.kind, text: p.text, has_image: p.has_image };
+  const [res] = await Promise.all([api("POST", "/api/read", body), new Promise((r) => setTimeout(r, delay))]);
+  if (key !== S.readKey) {
+    S.read = res;
+    S.readKey = key;
+    S.signsAck = false;
+    const f = res.fields;
+    S.details = { amount: f.amount.value, datetime: f.datetime.value, bank: f.bank.value, utr: f.utr.value, utr_missing: false,
+      payee: f.payee.value, payee_unknown: false, account_last4: S.details.account_last4 || "" };
+    // New proof replaces the payment details, so the intake bot's payment proposals no longer apply.
+    S.intake.proposed = S.intake.proposed.filter((k) => ABOUT_KEYS.includes(k));
+    const keep = {};
+    ABOUT_KEYS.forEach((k) => { if (S.fstate[k]) keep[k] = S.fstate[k]; });
+    S.fstate = keep;
+    Object.entries(f).forEach(([k, v]) => { S.fstate[k] = { status: v.status, resolved: false }; });
+    S.fstate.account_last4 = { status: "clear", resolved: true };
+    S.drafts = null; S.draftsKey = "";
+  }
+  return res;
 }
 
 async function readProof() {
   const p = S.proof;
-  const key = JSON.stringify([p.kind, p.text, p.sample_id, p.image_name, p.has_image]);
   ui.phase = "reading";
   render(true);
   try {
-    const body = p.kind === "sample" ? { kind: "sample", sample_id: p.sample_id } : { kind: p.kind, text: p.text, has_image: p.has_image };
-    const [res] = await Promise.all([api("POST", "/api/read", body), new Promise((r) => setTimeout(r, 700))]);
-    if (key !== S.readKey) {
-      S.read = res;
-      S.readKey = key;
-      S.signsAck = false;
-      const f = res.fields;
-      S.details = { amount: f.amount.value, datetime: f.datetime.value, bank: f.bank.value, utr: f.utr.value, utr_missing: false,
-        payee: f.payee.value, payee_unknown: false, account_last4: S.details.account_last4 || "" };
-      S.fstate = {};
-      Object.entries(f).forEach(([k, v]) => { S.fstate[k] = { status: v.status, resolved: false }; });
-      S.fstate.account_last4 = { status: "clear", resolved: true };
-      S.drafts = null; S.draftsKey = "";
-    }
+    const res = await readProofData(700);
     if (!res.readable && (p.kind === "sms")) { ui.phase = "unreadable"; render(true); return; }
     ui.phase = null;
     next(3);
@@ -828,7 +917,7 @@ async function onContinue() {
   if (btn) { btn.disabled = true; }
   try {
     if (step === 1 || step === 2) return next(step);
-    if (step === 3) return readProof();
+    if (step === 3) return S.proof.kind === "intake" ? next(3) : readProof();
     if (step === 4) {
       await fetchDrafts(false);
       return next(4);
@@ -911,7 +1000,10 @@ function icsFor(dateIso, title, desc) {
 /* ---------------- events ---------------- */
 
 const ACTIONS = {
-  back() { if (S.step > 1) goStep(S.caseId && S.step === 7 ? 7 : S.step - 1); },
+  back() {
+    if (S.screen === "intake") return ACTIONS["intake-exit"]();
+    if (S.step > 1) goStep(S.caseId && S.step === 7 ? 7 : S.step - 1);
+  },
   steps() { openOverlay({ kind: "steps" }); },
   help() { openOverlay({ kind: "help" }); },
   lang() { S.lang = S.lang === "en" ? "hi" : "en"; render(); },
@@ -942,6 +1034,8 @@ const ACTIONS = {
     const g = el.dataset.group, v = el.dataset.value;
     S.about[g] = v;
     if (g === "when" && v !== "earlier") S.about.when_date = "";
+    if (g === "when") S.intake.whenFromBot = false;
+    if (proposed(g)) S.fstate[g] = { ...(S.fstate[g] || {}), resolved: true }; // the victim chose it with a real tap
     touched(2);
     render();
     const again = document.querySelector(`[data-group="${g}"][data-value="${CSS.escape(v)}"]`);
@@ -976,6 +1070,10 @@ const ACTIONS = {
     const k = el.dataset.k;
     if (fieldError(k)) return;
     S.fstate[k] = { ...(S.fstate[k] || {}), resolved: true };
+    if (k === "datetime" && S.intake.whenFromBot) {
+      const w = deriveWhen(S.details.datetime); // step 2's "when" follows the date-time the victim confirmed
+      if (w) Object.assign(S.about, w);
+    }
     ui.open = null;
     touched(4);
     render();
@@ -1090,10 +1188,12 @@ function onInput(ev) {
     touched(1);
   } else if (key.startsWith("about.")) {
     S.about[key.slice(6)] = el.value;
+    if (key === "about.when_date") S.intake.whenFromBot = false;
+    if (proposed(key.slice(6))) S.fstate[key.slice(6)] = { ...(S.fstate[key.slice(6)] || {}), resolved: true };
     touched(2);
   } else if (key === "sms") {
     if (S.proof.kind === "sample" && el.value === S.proof.text) return;
-    S.proof = { kind: el.value.trim() ? "sms" : "", text: el.value, sample_id: "", has_image: false, image_name: "" };
+    S.proof = { kind: el.value.trim() ? "sms" : S.intake.proposed.length ? "intake" : "", text: el.value, sample_id: "", has_image: false, image_name: "" };
     IMG = null;
     touched(3);
   } else if (key === "file") {
@@ -1110,9 +1210,12 @@ function onInput(ev) {
     };
     reader.readAsDataURL(file);
     return;
+  } else if (key === "intake-text") {
+    S.intake.draft = el.value;
+    return;
   } else if (key === "field") {
     const k = el.dataset.k;
-    S.details[k] = el.value;
+    (ABOUT_KEYS.includes(k) ? S.about : S.details)[k] = el.value;
     const err = fieldError(k);
     S.fstate[k] = { ...(S.fstate[k] || { status: "missing" }), resolved: !err && S.fstate[k]?.resolved };
     const msg = $(`#msg-${k}`);
@@ -1162,7 +1265,8 @@ window.GHA = {
     const g = S.screen === "flow" && S.step < 7 ? gate(S.step) : { ok: true };
     return {
       ready: true,
-      screen: S.screen === "welcome" ? "welcome back (open a saved case or start a new one)" : "steps",
+      screen: S.screen === "welcome" ? "welcome back (open a saved case or start a new one)"
+        : S.screen === "intake" ? "answering the intake bot's questions (step 2 or 3)" : "steps",
       step: S.step,
       step_name: STEP_NAMES[S.step - 1],
       steps_reached: S.max,

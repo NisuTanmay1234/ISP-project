@@ -132,3 +132,43 @@ def test_drafts_pass_the_check_for_every_sample(base):
         status, res = call(base, "POST", "/api/drafts", {**CASE, "details": {**details, "unresolved": []}})
         assert status == 200, (sample, res)
         assert res["passed"], (sample, res["problems"])
+
+
+# ---------- the voice intake bot (ADR 014) ----------
+
+BOT_CASE = {**CASE, "proof": {"kind": "intake"},
+            "about": {**CASE["about"], "method": "upi_app", "story": "I clicked a refund link"},
+            "intake": {"proposed": ["amount", "datetime", "bank", "utr", "payee", "scam_type", "method",
+                                    "coerced", "story"], "confirmed": []}}
+ALL_CONFIRMED = {**BOT_CASE, "intake": {**BOT_CASE["intake"], "confirmed": BOT_CASE["intake"]["proposed"]}}
+
+
+@pytest.mark.parametrize("path", ["/api/drafts", "/api/case"])
+def test_bot_proposals_cannot_reach_step5_unconfirmed(base, path):
+    status, res = call(base, "POST", path, BOT_CASE)
+    assert status == 422 and "intake" in res["errors"] and "Step 4" in res["error"], res
+    half = {**BOT_CASE, "intake": {**BOT_CASE["intake"], "confirmed": ["amount", "datetime", "bank"]}}
+    status, res = call(base, "POST", path, half)
+    assert status == 422 and "Confirm 6 answers" in res["errors"]["intake"]
+
+
+def test_intake_proof_needs_the_bot_record(base):
+    body = {k: v for k, v in ALL_CONFIRMED.items() if k != "intake"}
+    status, res = call(base, "POST", "/api/drafts", body)
+    assert status == 422 and "proof" in res["errors"]  # can't claim "answered by talking" with nothing proposed
+
+
+@pytest.mark.parametrize("skip", ["start", "about", "details", "ack", "reviewed"])
+def test_bot_case_cannot_skip_a_step(base, skip):
+    body = {**ALL_CONFIRMED, skip: {} if skip != "ack" else ""}
+    status, res = call(base, "POST", "/api/case", body)
+    assert status == 422 and res["errors"], res
+
+
+def test_bot_case_saved_once_every_answer_is_confirmed(base):
+    status, res = call(base, "POST", "/api/drafts", ALL_CONFIRMED)
+    assert status == 200 and res["passed"], res
+    assert "Paid by UPI app" in res["ncrp_fields"]["Description"]
+    status, view = call(base, "POST", "/api/case", ALL_CONFIRMED)
+    assert status == 200 and view["summary"]["Amount"] == "₹25,000"
+    call(base, "DELETE", f"/api/case/{view['case_id']}")

@@ -1,0 +1,77 @@
+{
+  "_note": "The intake bot's fixed questions (ADR 014). Code asks them in this order and skips a question when any field in skip_if is already filled (for example by the SMS reader). No question may ask for an OTP, PIN, password, fee or full account number (tests/test_intake.py checks this file). Answers only ever become proposals that the victim confirms on step 4.",
+  "opening": {
+    "en": "I will ask you a few short questions to fill in your report. This app will never ask for your OTP, PIN, password or any fee. You can type instead of speaking.",
+    "hi": "मैं आपकी रिपोर्ट भरने के लिए कुछ छोटे सवाल पूछूँगी। यह ऐप कभी भी आपका OTP, PIN, पासवर्ड या कोई फ़ीस नहीं माँगेगा। आप बोलने के बजाय लिख भी सकते हैं।"
+  },
+  "closing": {
+    "en": "Thank you. That is all. Now please check each answer on the next screen and fix anything I got wrong.",
+    "hi": "धन्यवाद। बस इतना ही। अब अगली स्क्रीन पर हर जवाब जाँचें और जो ग़लत है उसे ठीक करें।"
+  },
+  "questions": [
+    {
+      "id": "amount",
+      "kind": "amount",
+      "skip_if": ["details.amount"],
+      "en": "How much money was taken? Say the amount in rupees.",
+      "hi": "कितने पैसे गए? रुपये में रक़म बताएँ।",
+      "example": {"en": "e.g. 25000", "hi": "जैसे 25000"}
+    },
+    {
+      "id": "when",
+      "kind": "datetime",
+      "skip_if": ["details.datetime"],
+      "en": "When did the money leave your account? Say the date and a rough time, like: today, 3:30 pm.",
+      "hi": "पैसे आपके खाते से कब गए? तारीख़ और लगभग समय बताएँ, जैसे: आज, दोपहर 3:30 बजे।",
+      "example": {"en": "e.g. today 3:30 pm, or 05/01/2027 14:05", "hi": "जैसे आज 3:30 pm, या 05/01/2027 14:05"}
+    },
+    {
+      "id": "method",
+      "kind": "method",
+      "skip_if": ["about.method", "about.scam_type"],
+      "en": "How was the money sent? With a UPI app, by scanning a QR code, by bank transfer, or some other way?",
+      "hi": "पैसे कैसे भेजे गए? UPI ऐप से, QR कोड स्कैन करके, बैंक ट्रांसफ़र से, या किसी और तरीक़े से?",
+      "example": {"en": "e.g. UPI app", "hi": "जैसे UPI ऐप"}
+    },
+    {
+      "id": "coerced",
+      "kind": "yes_no",
+      "skip_if": ["about.coerced"],
+      "en": "Were you threatened or forced to pay? Say yes or no.",
+      "hi": "क्या आपको धमकाकर या मजबूर करके पैसे दिलवाए गए? हाँ या नहीं बताएँ।",
+      "example": {"en": "yes / no / not sure", "hi": "हाँ / नहीं / पता नहीं"}
+    },
+    {
+      "id": "what_happened",
+      "kind": "scam_type",
+      "skip_if": ["about.scam_type"],
+      "en": "In a few words, what happened?",
+      "hi": "कुछ शब्दों में बताइए, क्या हुआ?",
+      "example": {"en": "e.g. someone called about my KYC and sent a link", "hi": "जैसे किसी ने KYC के लिए फ़ोन करके लिंक भेजा"}
+    },
+    {
+      "id": "utr",
+      "kind": "utr",
+      "skip_if": ["details.utr", "details.utr_missing"],
+      "en": "What is the UTR or transaction ID? It has 12 digits and is in your bank SMS or UPI app. If you can't find it, say: I don't have it.",
+      "hi": "UTR या ट्रांज़ैक्शन ID क्या है? इसमें 12 अंक होते हैं, यह बैंक के SMS या UPI ऐप में मिलता है। न मिले तो कहें: मेरे पास नहीं है।",
+      "example": {"en": "12 digits, e.g. 4128 0937 5521", "hi": "12 अंक, जैसे 4128 0937 5521"}
+    },
+    {
+      "id": "bank",
+      "kind": "bank",
+      "skip_if": ["details.bank"],
+      "en": "Which bank is your account with?",
+      "hi": "आपका खाता किस बैंक में है?",
+      "example": {"en": "e.g. SBI", "hi": "जैसे SBI"}
+    },
+    {
+      "id": "payee",
+      "kind": "payee",
+      "skip_if": ["details.payee", "details.payee_unknown"],
+      "en": "Where did the money go? Say the UPI ID, like name at ybl. If it went to a bank account, say only its last 4 digits. If you don't know, say: I don't know.",
+      "hi": "पैसा कहाँ गया? UPI ID बताएँ, जैसे name@ybl। अगर किसी बैंक खाते में गया, तो सिर्फ़ उसके आख़िरी 4 अंक बताएँ। पता न हो तो कहें: पता नहीं।",
+      "example": {"en": "e.g. refund.help@ybl", "hi": "जैसे refund.help@ybl"}
+    }
+  ]
+}

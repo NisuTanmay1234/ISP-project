@@ -63,6 +63,30 @@ see [ADR 011](docs/adr/011-voice-assistant-openai-realtime.md) and [ADR 012](doc
 Tests without accounts: `node tests/e2e/anvevoice_e2e.js` (server started with an example
 `ANVEVOICE_EMBED_ID`) and `node tests/e2e/voice_e2e.js` (server started with `VOICE_PROVIDER=openai`).
 
+### Voice intake bot (Sarvam)
+
+Instead of filling in steps 2 and 3, the victim can tap **Talk instead** and answer a few fixed
+questions out loud, in English or Hindi: how much, when, how it was sent, forced or not, what happened,
+the UTR, the bank and where the money went. The bot speaks each question (Sarvam text-to-speech),
+records the answer (at most 25 seconds), turns it into text (Sarvam speech-to-text) and reads the
+amount, date, UTR and so on with plain code. It skips questions the bank SMS already answered. Typing
+always works instead of speaking.
+
+The bot only **proposes**: on step 4 every value it filled is a yellow row that the victim confirms or
+fixes with a real tap, and the server refuses to go on until each one is confirmed. It never asks for an
+OTP, PIN, password, fee or full account number. Details: [ADR 014](docs/adr/014-voice-intake-bot-sarvam.md).
+
+Setup: sign up in the [Sarvam dashboard](https://indus.sarvam.ai) (₹100 of free credits for every verified user),
+create an API key and add one line to `.env`, then restart `python3 server.py`:
+
+```bash
+SARVAM_API_KEY=your-key
+```
+
+Without a key the bot runs **text-only** (you type the answers) and everything else works. The key stays
+on the server; recordings go to Sarvam's servers in India, so test only with made-up answers.
+Test without an account: `node tests/e2e/intake_e2e.js` (with `python3 server.py` running).
+
 ### The seven steps
 
 The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`:
@@ -70,9 +94,9 @@ The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/w
 | Step | Screen | You can't continue until… |
 |---|---|---|
 | 1 | Call 1930 now | you tick “I have called 1930” |
-| 2 | What happened? | you pick the scam type, when the money left and whether you were forced to pay |
-| 3 | Add your proof | you upload a screenshot, paste the bank SMS, try a sample, or tap “Type instead” |
-| 4 | Is this right? | every yellow or red field is confirmed or fixed and passes the checks (12-digit UTR, date not after today) |
+| 2 | What happened? | you pick the scam type, when the money left and whether you were forced to pay (or answer the intake bot) |
+| 3 | Add your proof | you upload a screenshot, paste the bank SMS, try a sample, tap “Type instead”, or answer the intake bot |
+| 4 | Is this right? | every yellow or red field, and every answer the intake bot filled in, is confirmed or fixed and passes the checks (12-digit UTR, date not after today) |
 | 5 | Read this on the call | you enter a valid 14-digit acknowledgement number (starts with 3 or 2) |
 | 6 | Your documents | you open both documents and tick “I have read both and they are correct” |
 | 7 | Your case | the case is saved with its ID, deadlines, next check and letters |

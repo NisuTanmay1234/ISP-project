@@ -19,10 +19,11 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from pydantic import ValidationError
 
-from agents import demo, prechecks, tracker, validation, voice
+from agents import demo, intake, prechecks, tracker, validation, voice
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
@@ -105,9 +106,10 @@ def api_read(body: dict) -> dict:
 
 def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
     about, details = body.get("about") or {}, body.get("details") or {}
+    bot = body.get("intake")  # the voice intake bot's proposals and the victim's confirmations (ADR 014)
     require(validation.step2(about, now().date()), 2)
-    require(validation.step3(body.get("proof") or {}), 3)
-    require(validation.step4(details, now()), 4)
+    require(validation.step3(body.get("proof") or {}, bot), 3)
+    require(validation.step4(details, now(), bot), 4)
     dt = validation.parse_txn_datetime(details["datetime"])
     return about, details, dt, prechecks.parse_amount(details["amount"])
 
@@ -118,7 +120,11 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
     coerced = about.get("coerced") == "yes"
     tri = demo.triage(about["scam_type"], coerced, dt, now())
     name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
-    pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, about.get("story") or "",
+    story = (about.get("story") or "").strip()
+    method = intake.METHODS.get(about.get("method") or "")
+    if method and method != "Other":
+        story = f"{story} (Paid by {method}.)".strip()
+    pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, story,
                       ack=ack, account_last4=(details.get("account_last4") or "").strip())
     lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
 
@@ -346,6 +352,21 @@ def api_update_case(case_id: str, body: dict) -> dict:
     return case_view(case)
 
 
+# ---------- the voice intake bot (steps 2–3 by talking; ADR 014) ----------
+
+def api_intake_parse(body: dict) -> dict:
+    """One answer -> proposed values. They only count once the victim confirms them on step 4."""
+    return intake.parse_answer(str(body.get("id") or ""), str(body.get("text") or ""), now())
+
+
+def api_intake_tts(body: dict) -> dict:
+    lang = body.get("lang") if body.get("lang") in intake.LANG_CODES else "en"
+    text = intake.speakable(str(body.get("id") or ""), lang)
+    if text is None:
+        raise ApiError(404, "Only the intake bot's own questions can be spoken.")
+    return {"audio": intake.speak(text, lang), "format": "wav"}
+
+
 def api_config() -> dict:
     samples = []
     for i, (name, s) in enumerate(demo.all_samples().items()):
@@ -461,6 +482,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json(200, voice.mint_client_secret(context=ctx if ctx in voice.CONTEXTS else "app"))
                     except voice.VoiceError as e:
                         raise ApiError(e.status, e.message)
+                if path.startswith("/api/intake/"):
+                    return self.route_intake(method, path)
                 if method == "POST" and path == "/api/ack":
                     return self.send_json(200, api_ack(self.body()))
                 if method == "POST" and path == "/api/case":
@@ -477,10 +500,38 @@ class Handler(BaseHTTPRequestHandler):
             if method != "GET":
                 raise ApiError(405, "Method not allowed.")
             self.serve_static(path)
+        except intake.IntakeError as e:
+            self.send_json(e.status, {"error": e.message, "errors": {}})
         except ApiError as e:
             self.send_json(e.status, {"error": e.message, "errors": e.errors})
         except (ValidationError, KeyError, ValueError, TypeError) as e:
             self.send_json(400, {"error": "Something in the request was not right.", "detail": str(e)[:200]})
+
+    def route_intake(self, method: str, path: str) -> None:
+        """The voice intake bot. Sarvam is called only from here; the browser never sees the key."""
+        query = parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+        lang = (query.get("lang") or ["en"])[0]
+        lang = lang if lang in intake.LANG_CODES else "en"
+        if method == "GET" and path == "/api/intake/status":
+            return self.send_json(200, intake.status())
+        if method == "GET" and path == "/api/intake/questions":
+            return self.send_json(200, intake.questions_for(lang))
+        if method == "POST" and path == "/api/intake/parse":
+            return self.send_json(200, api_intake_parse(self.body()))
+        if method == "POST" and path in ("/api/intake/stt", "/api/intake/tts"):
+            if not intake.LIMITER.allow(self.client_address[0]):
+                raise ApiError(429, "Too many voice requests. Please wait a minute, or type your answer.")
+            if path.endswith("tts"):
+                return self.send_json(200, api_intake_tts(self.body()))
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > intake.MAX_AUDIO:
+                raise ApiError(413, "That recording is too long. Keep answers under 25 seconds.")
+            audio = self.rfile.read(length) if length > 0 else b""
+            transcript = intake.transcribe(audio, self.headers.get("Content-Type") or "", lang)
+            if (query.get("id") or [""])[0] in ("payee", "what_happened"):
+                transcript = intake.mask_account(transcript)  # a spoken account number is never sent back whole
+            return self.send_json(200, {"transcript": transcript})
+        raise ApiError(404, "Not found.")
 
     def serve_static(self, path: str) -> None:
         if path == "/booth":
@@ -548,6 +599,7 @@ def main() -> None:
     print(f"\n  Golden Hour Assistant is running.\n  App          http://localhost:{args.port}\n"
           f"  Booth site   http://localhost:{args.port}/booth/\n"
           f"  Voice        {voice.provider_summary()}\n"
+          f"  Intake bot   {'voice on (Sarvam AI)' if intake.status()['voice'] else 'text only: add SARVAM_API_KEY to .env for voice'}\n"
           f"  Demo date: {now():%d %b %Y, %H:%M} · press Ctrl+C to stop.\n")
     try:
         httpd.serve_forever()
