@@ -84,10 +84,67 @@ const T = {
     c1: "मैंने कॉल कर लिया, आगे बढ़ें", c2: "आगे", c3: "पढ़ें", c3b: "ख़ुद लिखें", c4: "हाँ, यह सही है",
     c5: "आगे: दस्तावेज़", c6: "मेरा केस खोलें",
     say: "बोलें", ask: "पूछें", never: "कभी नहीं", call: "कॉल 1930", copyScript: "कॉपी करें",
-    ackLabel: "पावती नंबर (1930 से)", partial: "कुछ हिस्से अभी अंग्रेज़ी में हैं। हिंदी अनुवाद की जाँच बाकी है।",
+    ackLabel: "पावती नंबर (1930 से)", partial: "",
   },
 };
 const t = (k, ...a) => { const v = (T[S.lang] || T.en)[k] ?? T.en[k]; return typeof v === "function" ? v(...a) : v; };
+
+/* Hindi for everything else on screen. web/i18n-hi.js (built from scripts/i18n/hi_source.py) maps each
+ * English line, and patterns cover lines with numbers or names in them. While Hindi is on, a watcher swaps
+ * every English line the app shows (screens, sheets, messages, toasts) for its Hindi line. Kept in English:
+ * what people type, their proof, the NCRP field values and letters (the portal and banks take English). */
+const HI = window.GHA_HI || { exact: {}, patterns: [] };
+const HI_RX = HI.patterns.map(([rx, out]) => [new RegExp(rx), out]);
+const HI_SKIP = "textarea,script,style,.letter,.evidence,.kv .v,.line > span:not(.tagb),.case-id,.vdock,[data-no-tr]";
+const HI_SKIP_ATTR = ".letter,.kv .v,.vdock,[data-no-tr]";
+function hiLine(s) {
+  if (Object.prototype.hasOwnProperty.call(HI.exact, s)) return HI.exact[s];
+  for (const [rx, out] of HI_RX) {
+    const m = s.match(rx);
+    if (!m) continue;
+    return out.replace(/\$(\d)/g, (_, i) => m[+i] ?? "").replace(/\{(\d)(,|\|and)?\}/g, (_, i, sep) => {
+      const part = m[+i] ?? "";
+      if (sep === ",") return part.split(", ").map(hiWord).join(", ");
+      if (sep === "|and") return part.split(" and ").map(hiWord).join(" और ");
+      return hiWord(part);
+    });
+  }
+  return null;
+}
+const hiWord = (s) => hiLine(s) ?? s;
+function hiText(n) {
+  const v = n.nodeValue, core = v.trim();
+  if (!core || !/[A-Za-z]/.test(core) || !n.parentElement || n.parentElement.closest(HI_SKIP)) return;
+  const h = hiLine(core);
+  if (h != null && h !== core) n.nodeValue = v.replace(core, h);
+}
+function hiAttrs(el) {
+  if (el.closest(HI_SKIP_ATTR)) return;
+  for (const a of ["placeholder", "aria-label", "alt", "title"]) {
+    const v = el.getAttribute(a);
+    const h = v && hiLine(v.trim());
+    if (h != null && h !== v.trim()) el.setAttribute(a, h);
+  }
+}
+function hiTree(node) {
+  if (!S || S.lang !== "hi") return;
+  if (node.nodeType === 3) return hiText(node);
+  if (node.nodeType !== 1) return;
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) hiText(n);
+  hiAttrs(node);
+  node.querySelectorAll("[placeholder],[aria-label],[alt],[title]").forEach(hiAttrs);
+}
+new MutationObserver((list) => {
+  if (!S || S.lang !== "hi") return;
+  for (const m of list) {
+    if (m.type === "childList") m.addedNodes.forEach(hiTree);
+    else if (m.type === "characterData") hiText(m.target);
+    else if (m.target.nodeType === 1) hiAttrs(m.target);
+  }
+}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true,
+  attributeFilter: ["placeholder", "aria-label", "alt", "title"] });
 
 /* ---------------- helpers ---------------- */
 
@@ -534,7 +591,6 @@ function view5() {
     : `<div class="box check">Your payment was ${ago} ago. Call 1930 anyway: money can still be on hold further along the chain.</div>`;
   const c = ackCheck(S.ack);
   return `${topbar()}${progress()}${heading(5)}
-    ${S.lang === "hi" ? `<p class="hint">${esc(t("partial"))}</p>` : ""}
     ${banner}
     <div class="card">
       ${d.passed ? pill("done", "Checked against your details") : pill("urgent", "Check failed")}
@@ -747,7 +803,7 @@ function renderOverlay() {
 /* ---------------- render ---------------- */
 
 function render(focusTitle = false) {
-  $("#banner").textContent = t("banner") + (S.step === 7 || S.screen === "welcome" ? ` · today ${CFG.today_label}` : "");
+  $("#banner").textContent = t("banner") + (S.step === 7 || S.screen === "welcome" ? ` · ${S.lang === "hi" ? "आज" : "today"} ${CFG.today_label}` : "");
   document.documentElement.lang = S.lang;
   const app = $("#app");
   app.innerHTML = S.screen === "welcome" ? viewWelcome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();

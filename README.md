@@ -67,6 +67,13 @@ see [ADR 011](docs/adr/011-voice-assistant-openai-realtime.md) and [ADR 012](doc
 Tests without accounts: `node tests/e2e/anvevoice_e2e.js` (server started with an example
 `ANVEVOICE_EMBED_ID`) and `node tests/e2e/voice_e2e.js` (server started with `VOICE_PROVIDER=openai`).
 
+### Hindi
+
+Tap **A/अ** in the top bar: every screen, sheet and message switches to Hindi. The text lives in
+`scripts/i18n/hi_source.py` (build with `python3 scripts/i18n/build.py`). It was drafted by the team's AI
+assistant and still needs a fluent Hindi speaker to check it, line by line, in
+[docs/hindi-review.md](docs/hindi-review.md). `node scripts/i18n/walk.js hi` lists anything still in English.
+
 ### The seven steps
 
 The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`:

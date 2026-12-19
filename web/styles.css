@@ -329,3 +329,9 @@ code { font: 500 .88em var(--mono); background: var(--ink-3); padding: .1em .4em
   .frow > button.head { grid-template-columns: 5.6em 1fr auto; padding: 8px 10px; }
   .kv { grid-template-columns: 6.5em 1fr auto; }
 }
+
+/* Hindi: letter spacing and monospace fonts break Devanagari joined letters, so use the body font. */
+html[lang="hi"] .banner, html[lang="hi"] label.fl, html[lang="hi"] .pill, html[lang="hi"] .kv .k,
+html[lang="hi"] .tagb, html[lang="hi"] h1, html[lang="hi"] .big-title, html[lang="hi"] .sheet h2 {
+  font-family: var(--sans, system-ui), "Noto Sans Devanagari", sans-serif; letter-spacing: 0; text-transform: none;
+}
