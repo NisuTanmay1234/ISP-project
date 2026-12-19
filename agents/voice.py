@@ -78,7 +78,7 @@ UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 def provider() -> str:
     load_dotenv()
     p = os.environ.get("VOICE_PROVIDER", "anvevoice").strip().lower()
-    return p if p in ("anvevoice", "openai", "none") else "anvevoice"
+    return p if p in ("anvevoice", "openai", "local", "none") else "anvevoice"
 
 
 def anvevoice_embed_id() -> str:
@@ -98,6 +98,10 @@ def provider_summary() -> str:
     if p == "openai":
         st = status()
         return f"PaisaBodyguard on OpenAI ({st['model']})" if st["configured"] else "off: add OPENAI_API_KEY to .env"
+    if p == "local":
+        ok = local_status()["configured"]
+        return (f"PaisaBodyguard, local and free ({local_url()})" if ok
+                else f"local engine not running yet at {local_url()}: start it with scripts/local_voice/run.sh")
     return "off (VOICE_PROVIDER=none)"
 
 
@@ -122,13 +126,14 @@ def loader_js() -> str:
                 "  document.body.appendChild(s);\n"
                 "  document.documentElement.setAttribute('data-voice', 'anvevoice');\n"
                 "})();\n")
-    if p == "openai":
+    if p in ("openai", "local"):
         return ("(function () {\n"
                 "  if (document.querySelector('script[data-gha-voice]')) return;\n"
+                f"  window.GHA_VOICE_PROVIDER = {json.dumps(p)};\n"
                 "  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/voice.css'; document.head.appendChild(l);\n"
-                "  var s = document.createElement('script'); s.src = '/voice.js'; s.setAttribute('data-gha-voice', 'openai');\n"
+                f"  var s = document.createElement('script'); s.src = '/voice.js'; s.setAttribute('data-gha-voice', {json.dumps(p)});\n"
                 "  document.body.appendChild(s);\n"
-                "  document.documentElement.setAttribute('data-voice', 'openai');\n"
+                f"  document.documentElement.setAttribute('data-voice', {json.dumps(p)});\n"
                 "})();\n")
     return "/* Voice assistant switched off (VOICE_PROVIDER=none). */\n"
 
@@ -327,3 +332,147 @@ def mint_client_secret(opener=urllib.request.urlopen, context: str = "app") -> d
     if not value:
         raise VoiceError(502, "OpenAI answered without a session key.")
     return {"client_secret": value, "expires_at": data.get("expires_at"), "model": s["model"]}
+
+
+# ---------- Local, free voice engine: Hugging Face speech-to-speech (ADR 013) ----------
+# It runs on this computer (scripts/local_voice/run.sh) and speaks the OpenAI Realtime protocol, so the
+# PaisaBodyguard dock connects to it the same way it connected to OpenAI, but with no key and no cloud.
+# The browser reaches it through this server: the engine has no CORS support, and this keeps one origin.
+DEFAULT_LOCAL_URL = "http://127.0.0.1:8765"
+
+
+def local_url() -> str:
+    load_dotenv()
+    url = os.environ.get("LOCAL_VOICE_URL", DEFAULT_LOCAL_URL).strip().rstrip("/") or DEFAULT_LOCAL_URL
+    # Only a local engine: never forward the browser's audio offer to another machine by mistake.
+    if not re.match(r"^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", url):
+        return DEFAULT_LOCAL_URL
+    return url
+
+
+def local_status(opener=urllib.request.urlopen) -> dict:
+    """Is the local engine up? Asks its capabilities endpoint, which claims no session."""
+    try:
+        with opener(urllib.request.Request(local_url() + "/v1/realtime/capabilities"), timeout=2) as r:
+            caps = json.loads(r.read().decode("utf-8"))
+        return {"configured": True, "provider": "local", "capabilities": caps}
+    except Exception:  # noqa: BLE001 - not running, still loading, or wrong port
+        return {"configured": False, "provider": "local",
+                "error": "The local voice engine isn't running. Start it with scripts/local_voice/run.sh."}
+
+
+LOCAL_PROMPT = ROOT / "prompts" / "voice_local.md"
+LOCAL_CONTEXT = {
+    "app": ("The app has 7 steps in order: 1 call 1930 and tick the box, 2 what happened, 3 add proof, "
+            "4 check the payment details, 5 call script and the 14-digit acknowledgement number, 6 read both documents, "
+            "7 your case. Guide, never act: the person must tick, type, confirm and press Continue themselves. "
+            "Never suggest skipping a step or leaving a required field empty. Use get_progress to see their step, "
+            "point_to to highlight a control, go_to_step only to go back, open_help_contacts for a person or danger."),
+    "website": ("You are on the project's booth website. Explain what Golden Hour Assistant does, how it works, "
+                "how it was tested and its limits. Before stating any number, result or name, call read_section for "
+                "the tab that has it and use only what it says. Use open_section and point_to to show things. "
+                "If a visitor has really just lost money, tell them to call 1930 first."),
+}
+
+
+def local_rules_text() -> str:
+    rules = json.loads(RULEBOOK.read_text(encoding="utf-8"))["rules"]
+    return "\n".join(f"- {r['text']} ({r['source']}, from {r['effective_date']})" for r in rules)
+
+
+def local_instructions(context: str = "app") -> str:
+    """Short instructions for small local models: the same safety rules, about a quarter of the length."""
+    text = LOCAL_PROMPT.read_text(encoding="utf-8")
+    return text.replace("{{CONTEXT}}", LOCAL_CONTEXT.get(context, LOCAL_CONTEXT["app"])).replace("{{RULES}}", local_rules_text())
+
+
+def local_session(context: str = "app") -> dict:
+    """The session.update the dock sends once connected: persona, safety rules, rulebook and tools."""
+    cfg = session_config(settings(), context)
+    return {"type": "realtime", "instructions": local_instructions(context), "tools": cfg["tools"], "tool_choice": "auto"}
+
+
+# The engine has one conversation slot and frees it only when the WebRTC connection reports closed or
+# failed. A visitor whose laptop sleeps or loses Wi-Fi could hold it for a long time, so the dock sends a
+# heartbeat every 15 s and a hang-up when it ends; a call silent for STALE_AFTER_S can be taken over.
+STALE_AFTER_S = 45
+_CALLS: dict[str, float] = {}  # engine call id -> last heartbeat (time.time())
+_CALLS_LOCK = threading.Lock()
+
+
+def local_heartbeat(call_id: str) -> bool:
+    with _CALLS_LOCK:
+        if call_id in _CALLS:
+            _CALLS[call_id] = time.time()
+            return True
+    return False
+
+
+def local_hangup(call_id: str, opener=urllib.request.urlopen) -> None:
+    with _CALLS_LOCK:
+        known = _CALLS.pop(call_id, None) is not None
+    if not known or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", call_id):
+        return
+    try:
+        opener(urllib.request.Request(f"{local_url()}/v1/realtime/calls/{call_id}", method="DELETE"), timeout=5).close()
+    except Exception:  # noqa: BLE001 - already gone is fine
+        pass
+
+
+def release_stale_calls(opener=urllib.request.urlopen, now: float | None = None) -> int:
+    """Hang up engine calls whose browser has gone quiet (no heartbeat for STALE_AFTER_S). Returns how many."""
+    now = time.time() if now is None else now
+    try:
+        with opener(urllib.request.Request(local_url() + "/v1/pool"), timeout=3) as r:
+            pool = json.loads(r.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001
+        return 0
+    released = 0
+    for unit in pool.get("units", []):
+        sid = unit.get("session_id")
+        if not sid:
+            continue
+        with _CALLS_LOCK:
+            seen = _CALLS.get(sid)
+        if seen is None or now - seen > STALE_AFTER_S:  # unknown to us, or silent
+            with _CALLS_LOCK:
+                _CALLS[sid] = now  # make the hang-up below go through
+            local_hangup(sid, opener)
+            released += 1
+    return released
+
+
+def local_call(offer_sdp: str, opener=urllib.request.urlopen, _retry: bool = True) -> tuple[str, str]:
+    """Pass the browser's WebRTC offer to the local engine. Returns (answer SDP, engine call id)."""
+    if "v=0" not in offer_sdp[:200]:
+        raise VoiceError(400, "That isn't a WebRTC offer.")
+    req = urllib.request.Request(local_url() + "/v1/realtime/calls", data=offer_sdp.encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/sdp"})
+    try:
+        with opener(req, timeout=30) as resp:
+            answer = resp.read().decode("utf-8")
+            location = (getattr(resp, "headers", None) or {}).get("Location", "") or ""
+        call_id = location.rstrip("/").rsplit("/", 1)[-1] if location else ""
+        if call_id:
+            with _CALLS_LOCK:
+                _CALLS[call_id] = time.time()
+        return answer, call_id
+    except urllib.error.HTTPError as e:
+        if e.code == 503:
+            if _retry and release_stale_calls(opener):
+                for _ in range(10):  # give the engine a moment to free the slot
+                    time.sleep(0.5)
+                    try:
+                        return local_call(offer_sdp, opener, _retry=False)
+                    except VoiceError as again:
+                        if "Someone else" not in again.message:
+                            raise
+                raise VoiceError(503, "PaisaBodyguard is still finishing the last conversation. Try again in a few seconds.")
+            raise VoiceError(503, "Someone else is talking to PaisaBodyguard on this computer right now. "
+                                  "End that conversation, or wait a moment and try again.")
+        if e.code == 501:
+            raise VoiceError(503, "The local voice engine was installed without WebRTC. Re-run scripts/local_voice/setup_mac.sh.")
+        raise VoiceError(502, f"The local voice engine refused the connection ({e.code}).")
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise VoiceError(503, "The local voice engine isn't running. Start it with scripts/local_voice/run.sh "
+                              "(the first start downloads the free models and can take a few minutes).")

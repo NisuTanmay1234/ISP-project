@@ -12,7 +12,12 @@
 (() => {
   "use strict";
 
-  const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
+  // "openai": OpenAI Realtime with a short-lived key from the server (ADR 011).
+  // "local": the free Hugging Face speech-to-speech engine on this computer, reached through server.py (ADR 013).
+  const PROVIDER = window.GHA_VOICE_PROVIDER === "local" ? "local" : "openai";
+  const CALLS_URL = PROVIDER === "local" ? "/api/voice/local/calls" : "https://api.openai.com/v1/realtime/calls";
+  let localSession = null, localCallId = "", heartbeat = 0;
+  const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
   const STORE = "gha-voice-v1";
   const CONNECT_TIMEOUT_MS = 20000;
 
@@ -33,6 +38,7 @@
       consentTitle: "Talk to PaisaBodyguard",
       consent: "PaisaBodyguard listens and answers out loud, in English or Hindi. It helps you with these steps. It can't fill them in for you, and it never asks for codes or bank numbers.",
       privacy: "Your voice goes to OpenAI so PaisaBodyguard can answer. Never say your OTP, PIN, password, card or account number.",
+      privacyLocal: "Your voice stays on this computer: a free open-source model here listens and answers. Still, never say your OTP, PIN, password, card or account number.",
       startMic: "Start with microphone", notNow: "Not now",
       sensitive: "Please don't say codes, card or account numbers. PaisaBodyguard never needs them. We hid the digits here.",
       empty: "PaisaBodyguard will greet you. Ask anything: “What is a UTR?”, “What do I do on this screen?”, “मुझे 1930 पर क्या बोलना है?”",
@@ -49,6 +55,7 @@
       consentTitle: "PaisaBodyguard से बात करें",
       consent: "PaisaBodyguard सुनता है और बोलकर जवाब देता है, हिंदी या English में। यह इन चरणों में आपकी मदद करता है, आपकी जगह भरता नहीं, और कभी कोड या बैंक नंबर नहीं माँगता।",
       privacy: "जवाब देने के लिए आपकी आवाज़ OpenAI को जाती है। अपना OTP, PIN, पासवर्ड, कार्ड या खाता नंबर कभी न बोलें।",
+      privacyLocal: "आपकी आवाज़ इसी कंप्यूटर पर रहती है: यहीं चलने वाला मुफ़्त ओपन-सोर्स मॉडल सुनता और जवाब देता है। फिर भी अपना OTP, PIN, पासवर्ड, कार्ड या खाता नंबर कभी न बोलें।",
       startMic: "माइक से शुरू करें", notNow: "अभी नहीं",
       sensitive: "कृपया कोड, कार्ड या खाता नंबर न बोलें। PaisaBodyguard को इनकी ज़रूरत नहीं। हमने अंक छिपा दिए हैं।",
       empty: "PaisaBodyguard आपका स्वागत करेगा। कुछ भी पूछें: “UTR क्या है?”, “इस स्क्रीन पर क्या करना है?”",
@@ -71,6 +78,7 @@
     log: [], // {id, role: "user"|"assistant"|"note", text, partial}
   };
   let pc = null, dc = null, mic = null, audioEl = null, actx = null, remoteAn = null, micAn = null, raf = 0;
+  let replyDoneAt = 0, lastLoudAt = 0;
   let connectTimer = 0, responding = false, needsFollowup = false, lastCtxKey = "", sentGreeting = false;
   const doneCalls = new Set();
 
@@ -198,7 +206,7 @@
     const canMic = Boolean(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     el.consent.innerHTML = `
       <p>${esc(w("consent"))}</p>
-      <p class="v-privacy">${esc(w("privacy"))}</p>
+      <p class="v-privacy">${esc(w(PROVIDER === "local" ? "privacyLocal" : "privacy"))}</p>
       <div class="v-row">
         <button type="button" class="v-btn" data-v="go-voice" ${canMic ? "" : "disabled"}>${ICON.mic}<span>${esc(w("startMic"))}</span></button>
         <button type="button" class="v-btn v-ghost" data-v="go-text">${esc(w("typeInstead"))}</button>
@@ -341,7 +349,14 @@
           throw err;
         }
       }
-      const secret = await mintSecret();
+      let secret = "";
+      if (PROVIDER === "local") {
+        const r = await fetch("/api/voice/local/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ context: CTX }) });
+        if (!r.ok) throw Object.assign(new Error("The server couldn't prepare the voice session."), { kind: "server" });
+        localSession = (await r.json()).session;
+      } else {
+        secret = await mintSecret();
+      }
       pc = new RTCPeerConnection();
       pc.ontrack = (e) => {
         audioEl.srcObject = e.streams[0];
@@ -366,14 +381,28 @@
       };
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      connectTimer = setTimeout(() => fail("Connecting took too long. Check the internet connection.", true), CONNECT_TIMEOUT_MS);
+      connectTimer = setTimeout(() => fail(PROVIDER === "local"
+        ? "Connecting took too long. Is the local voice engine still loading? Try again in a minute."
+        : "Connecting took too long. Check the internet connection.", true), PROVIDER === "local" ? CONNECT_TIMEOUT_MS * 2 : CONNECT_TIMEOUT_MS);
       const res = await fetch(CALLS_URL, {
         method: "POST",
         body: offer.sdp,
-        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/sdp" },
+        headers: PROVIDER === "local" ? { "Content-Type": "application/sdp" } : { Authorization: `Bearer ${secret}`, "Content-Type": "application/sdp" },
       });
-      if (!res.ok) throw Object.assign(new Error(await refusalText(res)), { kind: "server" });
+      if (!res.ok) {
+        if (PROVIDER === "local") {
+          let m = "";
+          try { m = (await res.json()).error || ""; } catch (e) { /* not JSON */ }
+          throw Object.assign(new Error(m || `The local voice engine refused the connection (${res.status}).`), { kind: res.status === 503 && /isn't running/.test(m) ? "config" : "server" });
+        }
+        throw Object.assign(new Error(await refusalText(res)), { kind: "server" });
+      }
       const answer = await res.text();
+      if (PROVIDER === "local") {
+        localCallId = res.headers.get("X-Call-Id") || "";
+        // Tell the server this conversation is still alive, so a dead one can't block the next visitor.
+        if (localCallId) heartbeat = setInterval(() => post("/api/voice/local/heartbeat", { call_id: localCallId }), 15000);
+      }
       if (!pc) return; // ended while connecting
       await pc.setRemoteDescription({ type: "answer", sdp: answer });
     } catch (e) {
@@ -385,6 +414,7 @@
 
   function onOpen() {
     clearTimeout(connectTimer);
+    if (PROVIDER === "local" && localSession) send({ type: "session.update", session: localSession });
     setStatus(st.mode === "voice" ? (st.muted ? "muted" : "listening") : "textmode");
     const earlier = st.log.filter((m) => !m.partial && m.role !== "note").slice(-12);
     if (earlier.length) {
@@ -434,6 +464,8 @@
         if (st.status !== "speaking") setStatus("thinking");
         break;
       case "response.output_audio_transcript.delta":
+        if (st.mode === "voice" && st.status !== "speaking") setStatus("speaking");
+        // falls through
       case "response.audio_transcript.delta":
       case "response.output_text.delta":
       case "response.text.delta":
@@ -462,6 +494,7 @@
         if (ev.item && ev.item.type === "function_call") runTool(ev.item.call_id, ev.item.name, ev.item.arguments);
         break;
       case "response.done":
+        replyDoneAt = performance.now();
         responding = false;
         if (needsFollowup) { needsFollowup = false; send({ type: "response.create" }); }
         else if (st.status === "thinking") backToListening();
@@ -585,6 +618,12 @@
     raf = requestAnimationFrame(tick);
     const out = level(remoteAn);
     const inp = st.muted ? 0 : level(micAn);
+    // Back to listening once the reply has finished and its audio has gone quiet.
+    if (out > 0.03) lastLoudAt = performance.now();
+    if (st.status === "speaking" && replyDoneAt && performance.now() - Math.max(replyDoneAt, lastLoudAt) > 700) {
+      replyDoneAt = 0;
+      backToListening();
+    }
     const speaking = st.status === "speaking" || out > 0.04;
     bars.forEach((b, i) => {
       const shape = [0.55, 0.85, 1, 0.8, 0.5][i];
@@ -597,6 +636,14 @@
   /* ---------- lifecycle ---------- */
   function stop(silent) {
     clearTimeout(connectTimer);
+    clearInterval(heartbeat);
+    heartbeat = 0;
+    if (localCallId) {
+      // Free the local engine's single conversation slot straight away.
+      const body = JSON.stringify({ call_id: localCallId });
+      if (!(navigator.sendBeacon && navigator.sendBeacon("/api/voice/local/hangup", new Blob([body], { type: "application/json" })))) post("/api/voice/local/hangup", { call_id: localCallId });
+      localCallId = "";
+    }
     try { if (dc) dc.close(); } catch (e) { /* ignore */ }
     try { if (pc) pc.close(); } catch (e) { /* ignore */ }
     if (mic) mic.getTracks().forEach((t) => t.stop());
@@ -663,7 +710,9 @@
     catch (e) { st.configured = false; }
     if (st.configured) { showAlert(""); st.error = ""; setStatus("consent"); return; }
     st.expanded = true; st.everStarted = true; st.status = "error"; st.error = w("off"); paint();
-    showAlert("The server has no OpenAI key. Add OPENAI_API_KEY to the .env file in the ISP-project folder, then stop the server (Ctrl+C) and start it again. The steps work without it.");
+    showAlert(PROVIDER === "local"
+      ? "The local voice engine isn't running. In a second Terminal window, in the ISP-project folder, run: scripts/local_voice/run.sh (the first start downloads free models). The steps work without it."
+      : "The server has no OpenAI key. Add OPENAI_API_KEY to the .env file in the ISP-project folder, then stop the server (Ctrl+C) and start it again. The steps work without it.");
   }
 
   el.form.addEventListener("submit", (e) => { e.preventDefault(); sendText(el.input.value); el.input.value = ""; });

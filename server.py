@@ -420,7 +420,39 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(raw)
                     return
                 if method == "GET" and path == "/api/voice/status":
-                    return self.send_json(200, voice.status())
+                    return self.send_json(200, voice.local_status() if voice.provider() == "local" else voice.status())
+                if method == "POST" and path in ("/api/voice/local/heartbeat", "/api/voice/local/hangup"):
+                    call_id = str(self.body().get("call_id", ""))[:80]
+                    if path.endswith("heartbeat"):
+                        return self.send_json(200, {"ok": voice.local_heartbeat(call_id)})
+                    voice.local_hangup(call_id)
+                    return self.send_json(200, {"ok": True})
+                if method == "POST" and path == "/api/voice/local/session":
+                    ctx = self.body().get("context", "app")
+                    return self.send_json(200, {"session": voice.local_session(ctx if ctx in voice.CONTEXTS else "app")})
+                if method == "POST" and path == "/api/voice/local/calls":
+                    if voice.provider() != "local":
+                        raise ApiError(404, "Not found.")
+                    if not voice.LIMITER.allow(self.client_address[0]):
+                        raise ApiError(429, "Too many voice sessions started. Please wait a minute.")
+                    if "application/sdp" not in (self.headers.get("Content-Type") or ""):
+                        raise ApiError(415, "Expected application/sdp.")
+                    length = int(self.headers.get("Content-Length") or 0)
+                    if not 0 < length <= 200_000:
+                        raise ApiError(400, "Bad request.")
+                    try:
+                        answer, call_id = voice.local_call(self.rfile.read(length).decode("utf-8", "replace"))
+                        answer = answer.encode("utf-8")
+                    except voice.VoiceError as e:
+                        raise ApiError(e.status, e.message)
+                    self.send_response(201)
+                    self.send_header("X-Call-Id", call_id)
+                    self.send_header("Content-Type", "application/sdp")
+                    self.send_header("Content-Length", str(len(answer)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(answer)
+                    return
                 if method == "POST" and path == "/api/voice/session":
                     if not voice.LIMITER.allow(self.client_address[0]):
                         raise ApiError(429, "Too many voice sessions started. Please wait a minute.")

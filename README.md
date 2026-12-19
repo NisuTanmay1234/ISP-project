@@ -19,6 +19,29 @@ python3 server.py
 
 Then open **http://localhost:8000** for the app and **http://localhost:8000/booth/** for the booth website. Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
 
+### Voice assistant: free and local (recommended)
+
+PaisaBodyguard can run **entirely on your Mac** with free, open-source models (Hugging Face
+[speech-to-speech](https://github.com/huggingface/speech-to-speech), Whisper, Qwen3 and Kokoro). No
+account, no API key, no cost, and the voice never leaves the laptop. It guides people through the
+steps and explains scams, but it can't fill anything in or skip a step.
+
+One-time setup on an Apple Silicon Mac (installs into its own `.voice-venv` folder):
+
+```bash
+scripts/local_voice/setup_mac.sh
+scripts/local_voice/use_local.sh
+```
+
+Then, each time, use two Terminal windows in the `ISP-project` folder:
+
+```bash
+scripts/local_voice/run.sh      # window 1: the voice engine (wait for "Uvicorn running")
+python3 server.py               # window 2: the app and booth website
+```
+
+The first start of `run.sh` downloads about 2–4 GB of models. Details: [ADR 013](docs/adr/013-local-voice-huggingface-speech-to-speech.md).
+
 ### Voice assistant (free, AnveVoice)
 
 A talking assistant, **PaisaBodyguard**, can answer questions out loud in English or Hindi on the app

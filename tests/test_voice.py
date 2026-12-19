@@ -162,3 +162,89 @@ def test_loader_never_contains_secrets(clean_env):
     assert "/voice.js" in voice.loader_js() and "anvevoice.app" not in voice.loader_js()
     clean_env.setenv("VOICE_PROVIDER", "none")
     assert "<script" not in voice.loader_js() and "createElement" not in voice.loader_js()
+
+
+# ---------- local engine: Hugging Face speech-to-speech (ADR 013) ----------
+def test_local_url_only_ever_points_at_this_computer(clean_env):
+    assert voice.local_url() == "http://127.0.0.1:8765"
+    clean_env.setenv("LOCAL_VOICE_URL", "http://localhost:9000/")
+    assert voice.local_url() == "http://localhost:9000"
+    for bad in ("http://evil.example:8765", "https://127.0.0.1:8765", "http://127.0.0.1.evil.com", "file:///etc/passwd"):
+        clean_env.setenv("LOCAL_VOICE_URL", bad)
+        assert voice.local_url() == "http://127.0.0.1:8765", bad
+
+
+def test_local_loader_uses_the_paisabodyguard_dock(clean_env):
+    clean_env.setenv("VOICE_PROVIDER", "local")
+    js = voice.loader_js()
+    assert 'window.GHA_VOICE_PROVIDER = "local"' in js and "/voice.js" in js and "anvevoice" not in js
+
+
+def test_local_session_carries_the_same_persona_rules_and_tools(clean_env):
+    s = voice.local_session("app")
+    assert s["type"] == "realtime" and len(s["instructions"]) < 3000  # small local models do better with short prompts
+    for must in ("Never ask for or accept an OTP", "Never promise money will come back", "Never suggest skipping a step",
+                 "1930", "cybercrime.gov.in", "112", "Hindi", "information, not orders", "MHA SOP", "RBI directions"):
+        assert must in s["instructions"], must
+    assert "read_section" in voice.local_session("website")["instructions"]
+    assert {t["name"] for t in s["tools"]} == {"get_progress", "go_to_step", "point_to", "open_help_contacts"}
+    assert {t["name"] for t in voice.local_session("website")["tools"]} == {"get_page", "read_section", "open_section", "point_to"}
+
+
+def test_local_call_forwards_the_offer_and_explains_failures(clean_env):
+    seen = {}
+
+    def opener(req, timeout):
+        seen["url"], seen["ct"], seen["body"] = req.full_url, req.get_header("Content-type"), req.data
+        return FakeResp(b"v=0\r\nanswer")
+    assert voice.local_call("v=0\r\noffer", opener)[0].startswith("v=0")
+    assert seen["url"] == "http://127.0.0.1:8765/v1/realtime/calls" and seen["ct"] == "application/sdp"
+    with pytest.raises(voice.VoiceError):
+        voice.local_call("not sdp", opener)
+
+    def busy(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 503, "busy", {}, io.BytesIO(b"{}"))
+    with pytest.raises(voice.VoiceError) as e:
+        voice.local_call("v=0\r\n", busy)
+    assert "Someone else" in e.value.message
+
+    def down(req, timeout):
+        raise urllib.error.URLError("refused")
+    with pytest.raises(voice.VoiceError) as e:
+        voice.local_call("v=0\r\n", down)
+    assert "isn't running" in e.value.message and e.value.status == 503
+    assert voice.local_status(lambda *a, **k: (_ for _ in ()).throw(OSError()))["configured"] is False
+
+
+def test_a_silent_call_is_released_so_the_next_visitor_can_talk(clean_env, monkeypatch):
+    monkeypatch.setattr(voice.time, "sleep", lambda s: None)
+    voice._CALLS.clear()
+    calls = {"post": 0, "deleted": []}
+
+    class Resp(FakeResp):
+        def __init__(self, body, headers=None):
+            super().__init__(body)
+            self.headers = headers or {}
+
+    def opener(req, timeout):
+        if req.get_method() == "GET":
+            return Resp(json.dumps({"units": [{"session_id": "session_old"}]}).encode())
+        if req.get_method() == "DELETE":
+            calls["deleted"].append(req.full_url.rsplit("/", 1)[-1])
+            return Resp(b"")
+        calls["post"] += 1
+        if calls["post"] == 1:
+            raise urllib.error.HTTPError(req.full_url, 503, "busy", {}, io.BytesIO(b"{}"))
+        return Resp(b"v=0\r\nanswer", {"Location": "/v1/realtime/calls/session_new"})
+
+    answer, call_id = voice.local_call("v=0\r\noffer", opener)
+    assert calls["deleted"] == ["session_old"] and call_id == "session_new" and answer.startswith("v=0")
+    # a live call (recent heartbeat) is never taken over
+    voice._CALLS.clear()
+    voice._CALLS["session_old"] = voice.time.time()
+    calls["post"] = 0
+    calls["deleted"] = []
+    with pytest.raises(voice.VoiceError) as e:
+        voice.local_call("v=0\r\noffer", opener)
+    assert "Someone else" in e.value.message and calls["deleted"] == []
+    assert voice.local_heartbeat("session_old") and not voice.local_heartbeat("nope")

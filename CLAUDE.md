@@ -26,7 +26,7 @@ ISP-project/
 │   ├── tracker.py         # no AI for dates
 │   ├── validation.py      # step gates, checked in the browser and again on the server
 │   ├── demo.py            # code stand-ins for the AI agents until they are built
-│   └── voice.py           # voice assistant: AnveVoice loader (ADR 012) or OpenAI Realtime keys (ADR 011)
+│   └── voice.py           # voice assistant: local HF speech-to-speech (ADR 013), AnveVoice (012) or OpenAI (011)
 ├── prompts/               # one .md system prompt per AI agent
 ├── rules/rulebook.json    # dated rules with sources
 ├── scenarios/             # generate.py + synthetic cases: images, SMS, expected.json

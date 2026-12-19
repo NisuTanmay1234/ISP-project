@@ -64,6 +64,26 @@ def test_voice_loader_served_as_javascript(base):
         assert b"sk-" not in r.read()
 
 
+def test_local_voice_routes(base, monkeypatch):
+    from agents import voice
+    monkeypatch.setattr(voice, "load_dotenv", lambda *a, **k: None)
+    monkeypatch.setenv("LOCAL_VOICE_URL", "http://127.0.0.1:9")  # nothing listens there
+    req = lambda: urllib.request.Request(base + "/api/voice/local/calls", data=b"v=0\r\n", method="POST",
+                                         headers={"Content-Type": "application/sdp"})
+    monkeypatch.setenv("VOICE_PROVIDER", "anvevoice")
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req())
+    assert e.value.code == 404  # only when the local engine is the chosen provider
+    monkeypatch.setenv("VOICE_PROVIDER", "local")
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req())
+    assert e.value.code == 503 and b"isn't running" in e.value.read()
+    status, res = call(base, "GET", "/api/voice/status")
+    assert status == 200 and res["provider"] == "local" and res["configured"] is False
+    status, res = call(base, "POST", "/api/voice/local/session", {"context": "website"})
+    assert status == 200 and res["session"]["tools"][0]["name"] == "get_page"
+
+
 def test_booth_site_served(base):
     with urllib.request.urlopen(base + "/booth/") as r:
         assert b"Run a case on sample data" in r.read()
