@@ -58,7 +58,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Drafter (templates) + check",
-      "ms": 0.4,
+      "ms": 0.5,
       "note": "Wrote the call script (English and Hindi), 9 NCRP fields and a bank letter, then checked them: passed."
     },
     {
@@ -102,6 +102,13 @@ window.EXAMPLE_RUN = {
       "SAY: UTR number 6338 2014 7755, from HDFC, to kyc.update.help@okaxis.",
       "ASK: Please put a hold on this money and give me the acknowledgement number.",
       "NEVER: Never share your OTP, PIN or card number on this call."
+    ],
+    "callScriptHi": [
+      "SAY: मैं साइबर धोखाधड़ी की शिकायत करना चाहता/चाहती हूँ। मेरे ₹48,500 गए हैं।",
+      "SAY: यह 5 जनवरी 2027 को 11:05 बजे UPI ट्रांसफ़र था।",
+      "SAY: UTR नंबर 6338 2014 7755, HDFC से, kyc.update.help@okaxis को।",
+      "ASK: कृपया इस पैसे पर रोक लगाएँ और मुझे पावती नंबर दें।",
+      "NEVER: इस कॉल पर कभी भी अपना OTP, PIN या कार्ड नंबर न बताएँ।"
     ],
     "ncrp": [
       [
@@ -265,7 +272,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "0.6 ms",
+      "measured": "0.7 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },

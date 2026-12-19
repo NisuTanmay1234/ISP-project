@@ -159,6 +159,7 @@ def example_run() -> dict:
         "checks": drafts["checks"],
         "output": {
             "callScript": [f"{x['tag'].upper()}: {x['text']}" for x in drafts["call_script"]["en"]],
+            "callScriptHi": [f"{x['tag'].upper()}: {x['text']}" for x in drafts["call_script"]["hi"]],
             "ncrp": [[k, v] for k, v in drafts["ncrp_fields"].items() if v and k != "Description"],
             "letter": drafts["bank_letter"],
             "deadlines": [

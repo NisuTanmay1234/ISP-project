@@ -39,3 +39,16 @@ def test_patterns_compile_and_keep_numbers():
 def test_no_promise_of_recovery_in_hindi():
     for hi in hi_source.EXACT.values():
         assert "ज़रूर वापस" not in hi and "गारंटी" not in hi
+
+
+def test_site_file_matches_source():
+    import site_hi_source
+    text = (ROOT / "site" / "js" / "i18n-hi.js").read_text(encoding="utf-8")
+    data = json.loads(text.split("window.GHA_HI = ", 1)[1].rstrip().rstrip(";"))
+    assert data["exact"] == site_hi_source.EXACT and data["patterns"] == site_hi_source.PATTERNS, \
+        "run: python3 scripts/i18n/build.py"
+    for en, hi in site_hi_source.EXACT.items():
+        assert re.search(r"[\u0900-\u097F]", hi), en
+        for word in KEEP:
+            if word in en:
+                assert word in hi, f"{word!r} lost in: {en}"

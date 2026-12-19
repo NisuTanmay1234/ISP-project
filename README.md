@@ -72,7 +72,7 @@ Tests without accounts: `node tests/e2e/anvevoice_e2e.js` (server started with a
 Tap **A/अ** in the top bar: every screen, sheet and message switches to Hindi. The text lives in
 `scripts/i18n/hi_source.py` (build with `python3 scripts/i18n/build.py`). It was drafted by the team's AI
 assistant and still needs a fluent Hindi speaker to check it, line by line, in
-[docs/hindi-review.md](docs/hindi-review.md). `node scripts/i18n/walk.js hi` lists anything still in English.
+[docs/hindi-review.md](docs/hindi-review.md). The booth website has the same switch (**हिंदी** in its top bar; text in `scripts/i18n/site_hi_source.py`, review sheet [docs/hindi-review-site.md](docs/hindi-review-site.md)); in Hindi, its “Open the app” links open the app in Hindi too. `node scripts/i18n/walk.js hi` and `node scripts/i18n/walk_site.js hi` list anything still in English.
 
 ### Booth timed test
 

@@ -1,4 +1,4 @@
-# Hindi review sheet
+# Hindi review sheet: the web app
 
 Every line of the web app in Hindi. The translation was drafted by the team's AI assistant and **has not yet been checked by a fluent Hindi speaker**. Reviewer: tick each line that reads naturally and is correct, or write a better version in the last column, then edit `scripts/i18n/hi_source.py` and run `python3 scripts/i18n/build.py`.
 

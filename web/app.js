@@ -1391,6 +1391,8 @@ window.GHA = {
   if (S.step === 7 && S.caseId) { render(); loadCase(S.caseId); return; }
   if (S.step === 6 && S.checkedKey !== S.draftsKey) { render(); maybeCheck(); return; }
   if (S.step > S.max) S.step = S.max;
+  const urlLang = new URLSearchParams(location.search).get("lang");
+  if (urlLang === "hi" || urlLang === "en") S.lang = urlLang; // e.g. opened from the booth site in Hindi
   render();
   if (new URLSearchParams(location.search).get("study") === "1" && !STUDY) openOverlay({ kind: "study-consent" });
 })();

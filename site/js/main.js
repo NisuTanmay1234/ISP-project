@@ -85,7 +85,7 @@
   function renderOutput(el, out, checks) {
     el.innerHTML =
       (checks ? `<div class="doc"><p class="doc-k">Final check</p><ul class="checks">${checks.map((c) => `<li class="${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "✗"} ${esc(c.label)}</li>`).join("")}</ul></div>` : "") +
-      `<div class="doc"><p class="doc-k">1930 call script</p><ol class="script">${out.callScript.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></div>` +
+      `<div class="doc"><p class="doc-k">1930 call script</p><ol class="script">${(window.SiteLang && window.SiteLang.lang === "hi" && out.callScriptHi || out.callScript).map((l) => `<li>${esc(l)}</li>`).join("")}</ol></div>` +
       `<div class="doc"><p class="doc-k">NCRP complaint fields</p><table class="kv">${out.ncrp.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("")}</table></div>` +
       (out.letter ? `<details class="doc"><summary class="doc-k">Bank dispute letter · open</summary><pre class="letter">${esc(out.letter)}</pre></details>` : "") +
       `<div class="doc"><p class="doc-k">Deadlines</p><table class="kv">${out.deadlines.map(([k, v, n]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b> <span class="muted">${esc(n)}</span></td></tr>`).join("")}</table></div>`;
@@ -269,6 +269,7 @@ Please record this dispute, take action on the receiving account, and send me a 
       steps, checks: d.checks, passed: d.passed,
       output: {
         callScript: d.call_script.en.map((x) => `${x.tag.toUpperCase()}: ${x.text}`),
+        callScriptHi: d.call_script.hi && d.call_script.hi.map((x) => `${x.tag.toUpperCase()}: ${x.text}`),
         ncrp: Object.entries(d.ncrp_fields).filter(([k, v]) => v && k !== "Description"),
         letter: d.bank_letter,
         deadlines: [["Deadlines", "worked out when the case is saved", "after the 1930 call"]],
