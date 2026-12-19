@@ -572,7 +572,12 @@ function view6() {
   const r = S.reviewed;
   const bs = bankShort(S.details.bank);
   const both = r.ncrp_viewed && r.letter_viewed;
+  const ag = d.agents || {};
+  const who = ag.drafter === "ai"
+    ? `Written by the free AI on this computer${ag.redrafted ? " (rewritten once after a check)" : ""}, then checked by code and by a separate AI checker.`
+    : "Written from a fixed template, then checked by code. (Start the local AI to have it write the story parts.)";
   return `${topbar()}${progress()}${heading(6)}
+    <p class="sub agents-note" id="agents-note">${esc(who)}</p>
     <div class="card">
       <div class="doc-head"><h3>NCRP complaint</h3>${r.ncrp_viewed ? pill("done", "Read ✓") : pill("check", "Ready · not opened")}</div>
       <p class="sub" style="margin:6px 0 10px">Every field for cybercrime.gov.in, in order.</p>

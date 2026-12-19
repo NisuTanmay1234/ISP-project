@@ -22,7 +22,12 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from agents import demo, prechecks, tracker, validation, voice
+import hashlib
+
+from agents import checker as checker_agent
+from agents import demo, llm, prechecks, tracker, validation, voice
+from agents import drafter as drafter_agent
+from agents import triage as triage_agent
 from agents.models import CaseFile, ExtractedField, ExtractedRecord
 
 ROOT = Path(__file__).resolve().parent
@@ -130,17 +135,8 @@ def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
     return about, details, dt, prechecks.parse_amount(details["amount"])
 
 
-def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None) -> dict:
-    utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
-    payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
-    coerced = about.get("coerced") == "yes"
-    tri = demo.triage(about["scam_type"], coerced, dt, now())
-    name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
-    pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, about.get("story") or "",
-                      ack=ack, account_last4=(details.get("account_last4") or "").strip())
-    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
-
-    # The check: a separate pass over the finished drafts (code pre-checks until the Checker agent exists).
+def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "") -> list[str]:
+    """The code checks (agents/prechecks.py) over every finished draft. They always run."""
     texts = {
         "call script": pack.call_script,
         "Hindi call script": "\n".join(x["text"] for x in lines["hi"]),
@@ -149,7 +145,64 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
     }
     problems = []
     for label, text in texts.items():
-        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr)]
+        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr, allowed=story)]
+    return problems
+
+
+# AI-written texts per set of facts, so the drafts saved with the case are the ones the person read.
+_AI_TEXTS: dict[str, dict | None] = {}
+
+
+def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str) -> tuple[dict | None, dict]:
+    """Drafter (local model) → separate Checker (local model) + code checks; one redraft; else templates."""
+    key = hashlib.sha256(json.dumps([facts, story], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    if key in _AI_TEXTS:
+        return _AI_TEXTS[key]
+    info = {"mode": "ai", "model": llm.model_name(), "drafter": "ai", "checker": "code + ai", "redrafted": False}
+    result: tuple[dict | None, dict]
+    try:
+        texts = drafter_agent.write_texts(facts, story)
+        for attempt in (1, 2):
+            candidate = drafter_agent.apply_texts(pack, texts)
+            code_p = code_problems(candidate, lines, amount, utr, story)
+            verdict = checker_agent.check(facts, {"NCRP description": texts["description"], "bank letter": candidate.bank_letter})
+            if not code_p and verdict.passed:
+                info["redrafted"] = attempt == 2
+                result = (texts, info)
+                break
+            if attempt == 1:
+                texts = drafter_agent.write_texts(facts, story, code_p + verdict.problems)
+        else:
+            result = (None, {**info, "drafter": "template (the AI draft failed the check twice)"})
+    except (llm.LLMUnavailable, ValueError, TypeError, KeyError):
+        result = (None, {**info, "mode": "code", "drafter": "template (the local AI didn't answer)", "checker": "code"})
+    _AI_TEXTS[key] = result
+    return result
+
+
+def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None) -> dict:
+    utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
+    payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
+    coerced = about.get("coerced") == "yes"
+    story = about.get("story") or ""
+    tri, tri_info = triage_agent.triage(about["scam_type"], coerced, dt, now(), story)
+    name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
+    pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, story,
+                      ack=ack, account_last4=(details.get("account_last4") or "").strip())
+    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
+
+    agents_info = {"mode": "code", "drafter": "template", "checker": "code", "signals": tri_info["signals"],
+                   "triage": tri_info["agent"]}
+    if llm.available():
+        facts = {"amount": f"₹{prechecks.fmt_inr(amount)}", "date_time": f"{dt:%d %B %Y, %H:%M}", "bank": details["bank"],
+                 "utr": utr or "not yet known", "paid_to": demo.mask(payee) or "not known",
+                 "scam_type": tri.scam_type, "forced_to_pay": coerced}
+        texts, info = ai_texts(pack, lines, facts, story, amount, utr)
+        agents_info.update(info)
+        if texts:
+            pack = drafter_agent.apply_texts(pack, texts)
+
+    problems = code_problems(pack, lines, amount, utr, story)
     joined = " ".join(problems)
     checks = [
         {"label": f"Amount matches ₹{prechecks.fmt_inr(amount)}", "ok": "amount" not in joined},
@@ -159,12 +212,15 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
          "ok": not any(w in joined for w in ("OTP", "PIN", "password", "fee"))},
         {"label": "No promise of getting money back", "ok": "promises recovery" not in joined},
     ]
+    if agents_info.get("checker") == "code + ai" and agents_info.get("drafter") == "ai":
+        checks.append({"label": "A separate AI checker on this computer agrees", "ok": True})
     return {
         "triage": tri.model_dump(),
         "call_script": lines,
         "ncrp_fields": pack.ncrp_fields,
         "bank_letter": pack.bank_letter,
         "checks": checks,
+        "agents": agents_info,
         "passed": not problems,
         "problems": problems,
         "pack": pack,

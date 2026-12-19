@@ -32,6 +32,9 @@ echo "Installing the voice engine (this can take a few minutes)…"
 uv pip install "speech-to-speech[webrtc,kokoro]==1.1.0" \
   "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
 
+echo "Installing the local AI server for the Triage, Drafter and Checker agents (mlx-lm, MIT)…"
+uv pip install mlx-lm
+
 echo
 echo "Done. Next:"
 echo "  1. Add VOICE_PROVIDER=local to .env (scripts/local_voice/use_local.sh does it for you)."

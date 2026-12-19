@@ -58,9 +58,25 @@ def fmt_inr(amount: int) -> str:
     return ",".join(groups + [tail])
 
 
-def check_draft_text(text: str, amount_inr: int, utr: str) -> list[str]:
-    """Fail a draft that lost the facts or says something unsafe."""
+def check_draft_text(text: str, amount_inr: int, utr: str, allowed: str = "") -> list[str]:
+    """Fail a draft that lost the facts, states different ones, or says something unsafe.
+
+    allowed: text the person wrote themselves (their story). Amounts or numbers that appear there may
+    also appear in a draft; any other amount or 12-digit reference that differs from the confirmed one
+    is a problem.
+    """
     problems = []
+    allowed_digits = set(re.findall(r"\d+", (allowed or "").replace(",", "")))
+    for m in re.finditer(r"(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)", text, re.I):
+        try:
+            value = round(float(m.group(1).replace(",", "")))
+        except ValueError:
+            continue
+        if value != amount_inr and str(value) not in allowed_digits:
+            problems.append(f"The draft mentions a different amount: “{m.group(0).strip()}”")
+    for m in re.finditer(r"(?<!\d)(\d{12})(?!\d)", text):
+        if m.group(1) != (utr or "") and m.group(1) not in allowed_digits:
+            problems.append(f"The draft mentions a different reference number: {m.group(1)}")
     if not any(a in text for a in (f"{amount_inr:,}", fmt_inr(amount_inr), str(amount_inr))):
         problems.append("The draft does not state the confirmed amount.")
     if utr and utr not in text and utr not in "".join(text.split()):

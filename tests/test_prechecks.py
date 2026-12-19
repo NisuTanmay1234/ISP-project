@@ -48,3 +48,13 @@ def test_sms_text_cannot_give_orders():
 
 def test_mask_account_numbers():
     assert demo.mask("A/c 12345678") == "A/c XXXX5678"
+
+
+def test_a_different_amount_or_utr_is_caught_even_if_the_right_one_is_there():
+    ok = "Amount lost: ₹45,000. UTR 701542883910."
+    assert prechecks.check_draft_text(ok, 45000, "701542883910") == []
+    assert prechecks.check_draft_text(ok + " I paid ₹54,000.", 45000, "701542883910")
+    assert prechecks.check_draft_text(ok + " Ref 701542883911.", 45000, "701542883910")
+    # amounts the person mentioned in their own story are allowed
+    assert prechecks.check_draft_text(ok + " First they sent me ₹10 as a test.", 45000, "701542883910",
+                                      allowed="they sent me Rs 10 to test") == []

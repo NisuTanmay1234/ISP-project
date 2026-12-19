@@ -42,6 +42,10 @@ python3 server.py               # window 2: the app and booth website
 
 The first start of `run.sh` downloads about 2–4 GB of models. Details: [ADR 013](docs/adr/013-local-voice-huggingface-speech-to-speech.md).
 
+`run.sh` also starts the free local AI that writes and checks the NCRP description and bank letter
+(Triage, Drafter and a separate Checker, on `127.0.0.1:8766`). Without it the app uses fixed templates.
+Details: [ADR 014](docs/adr/014-local-ai-agents.md).
+
 ### Voice assistant (free, AnveVoice)
 
 A talking assistant, **PaisaBodyguard**, can answer questions out loud in English or Hindi on the app
@@ -112,8 +116,8 @@ pytest
 ## Demo mode
 
 The app runs with no API key: try the sample cases, paste a bank SMS, or type the details.
-Until the AI agents are built, `agents/demo.py` stands in for them (a regex SMS reader,
-simple triage rules and fixed draft templates), and `agents/prechecks.py` checks every draft
+When the local AI is not running, `agents/demo.py` stands in for the agents (an SMS and
+screenshot reader, simple triage rules and fixed draft templates), and `agents/prechecks.py` checks every draft
 for the confirmed amount and UTR and for unsafe wording. Deadlines come from
 `rules/rulebook.json`, checked against the RBI and MHA documents on 19 Dec 2026.
 

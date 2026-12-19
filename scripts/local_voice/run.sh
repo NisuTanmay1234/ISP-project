@@ -20,8 +20,8 @@ fi
 if [[ -f .env ]]; then
   while IFS='=' read -r k v; do
     v="${v%\"}"; v="${v#\"}"
-    case "$k" in LOCAL_VOICE_LLM|LOCAL_VOICE_STT|LOCAL_VOICE_PORT) export "$k=$v";; esac
-  done < <(grep -E '^(LOCAL_VOICE_LLM|LOCAL_VOICE_STT|LOCAL_VOICE_PORT)=' .env || true)
+    case "$k" in LOCAL_VOICE_LLM|LOCAL_VOICE_STT|LOCAL_VOICE_PORT|LOCAL_AI) export "$k=$v";; esac
+  done < <(grep -E '^(LOCAL_VOICE_LLM|LOCAL_VOICE_STT|LOCAL_VOICE_PORT|LOCAL_AI)=' .env || true)
 fi
 
 mem_gb=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 8589934592) / 1073741824 ))
@@ -40,7 +40,18 @@ echo "  First start downloads the models (a few GB) and can take several minutes
 echo "  Ready when you see 'Uvicorn running on http://127.0.0.1:${PORT}'. Keep this window open."
 echo
 
-exec .voice-venv/bin/speech-to-speech serve \
+# The free local AI for the Triage, Drafter and Checker agents (OpenAI-compatible, port 8766).
+# It runs alongside the voice engine and stops with it. Set LOCAL_AI=off in .env to skip it.
+if [[ "${LOCAL_AI:-on}" != "off" && -x .voice-venv/bin/mlx_lm.server ]]; then
+  echo "  Local AI for the agents: ${LLM} on http://127.0.0.1:8766 (log: .voice-venv/local-ai.log)"
+  .voice-venv/bin/mlx_lm.server --model "$LLM" --host 127.0.0.1 --port 8766 > .voice-venv/local-ai.log 2>&1 &
+  AI_PID=$!
+  trap 'kill $AI_PID 2>/dev/null' EXIT INT TERM
+elif [[ "${LOCAL_AI:-on}" != "off" ]]; then
+  echo "  (Local AI for the agents not installed. To add it, run once:  VIRTUAL_ENV=.voice-venv uv pip install mlx-lm)"
+fi
+
+.voice-venv/bin/speech-to-speech serve \
   --host 127.0.0.1 --port "$PORT" \
   --stt mlx-audio-whisper --mlx_audio_whisper_model_name "$STT" \
   --llm_backend mlx-lm --model_name "$LLM" \
