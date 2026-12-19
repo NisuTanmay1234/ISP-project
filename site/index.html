@@ -159,15 +159,15 @@
 
       <div class="try-bar">
         <div class="segmented" role="tablist">
-          <button role="tab" aria-selected="true" data-mode="recorded">Example run</button>
-          <button role="tab" aria-selected="false" data-mode="sandbox">Live sandbox</button>
+          <button role="tab" aria-selected="true" data-mode="sandbox">Live sandbox</button>
+          <button role="tab" aria-selected="false" data-mode="recorded">Example run</button>
           <button role="tab" aria-selected="false" data-mode="video">Walkthrough video</button>
         </div>
         <a class="btn btn-primary btn-sm app-link" href="/" hidden>Open the full app <span aria-hidden="true">↗</span></a>
       </div>
 
       <!-- Example run -->
-      <div class="mode" data-mode-panel="recorded">
+      <div class="mode" data-mode-panel="recorded" hidden>
         <div class="run-meta" id="run-meta"></div>
         <div class="run-grid">
           <div class="run-col">
@@ -187,7 +187,7 @@
       </div>
 
       <!-- Sandbox -->
-      <div class="mode" data-mode-panel="sandbox" hidden>
+      <div class="mode" data-mode-panel="sandbox">
         <div class="gate" id="sandbox-gate" hidden>
           <p class="h4">Sign in to use the live sandbox</p>
           <p class="muted">The example run and the video are open to everyone. The sandbox needs a free account so we can keep it to booth visitors.</p>

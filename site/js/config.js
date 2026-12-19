@@ -38,6 +38,6 @@ window.SITE_CONFIG = {
   supabaseUrl: "https://xmltdfmchbohweeawjea.supabase.co",
   supabaseAnonKey: "sb_publishable_cic4T5T_J25_tBi5Z1Etug_7PZyBiVG",
 
-  // true: the live sandbox needs a sign-in; the recorded run stays open to all.
-  requireLoginForSandbox: true,
+  // false: anyone can type a case in the live sandbox. true: it needs a sign-in first.
+  requireLoginForSandbox: false,
 };

@@ -19,7 +19,6 @@
     views.forEach((v) => (v.hidden = v.dataset.view !== name));
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
     document.body.dataset.view = name;
-    if (name === "try") startRecorded();
     window.scrollTo({ top: 0 });
     viewListeners.forEach((cb) => { try { cb(); } catch (e) { /* never break the page */ } });
   }
@@ -113,6 +112,7 @@
       $$(".segmented button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
       $$("[data-mode-panel]").forEach((p) => (p.hidden = p.dataset.modePanel !== b.dataset.mode));
       $$('[data-mode-panel="video"] video').forEach((v) => { if (b.dataset.mode !== "video") v.pause(); });
+      if (b.dataset.mode === "recorded") startRecorded();
     })
   );
 
