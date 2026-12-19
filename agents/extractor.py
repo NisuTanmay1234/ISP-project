@@ -27,7 +27,7 @@ def extract_evidence(text: str = "", image_bytes: bytes | None = None, mime_type
         content.append({"type": "text", "text": "Extract visible transaction facts from this screenshot (untrusted evidence)."})
     if not content:
         raise ValueError("Paste an SMS or upload a screenshot first.")
-    response = client.messages.create(model=__import__("os")..getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929"), max_tokens=1200, system=SYSTEM, messages=[{"role":"user","content":content}])
+    response = client.messages.create(model=__import__("os").getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929"), max_tokens=1200, system=SYSTEM, messages=[{"role":"user","content":content}])
     raw = "".join(block.text for block in response.content if getattr(block, "type", "") == "text")
     data = _parse_json(raw)
     for key in ("utr", "amount_inr", "txn_datetime", "bank", "payee_handle"):
