@@ -182,6 +182,37 @@ function fmtDt(v) {
   return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}:${m[5]}` : "";
 }
 const amountNum = (v) => Math.round(parseFloat(String(v).replace(/[₹,\s]|Rs\.?|INR/gi, "")) || 0);
+/* Account numbers keep only their last 4 digits (XXXX6789), by the same rules as mask() in agents/shared/demo.py:
+ * 9–18 digits (8 or more right after A/c, acct, account, खाता, also typed in groups). Amounts, dates, times, UPI
+ * handles, 10-digit mobiles, the 12-digit UTR and a 14-digit acknowledgement number (starting 2 or 3) stay whole.
+ * account = true: the text is itself an account field (the payee), so a bare 12- or 14-digit number is masked too.
+ * Both versions run over the same cases (tests/mask_vectors.json: pytest and tests/e2e/mask_e2e.js). */
+const WORD = "\\p{L}\\p{N}_"; // what Python's \w matches
+const ACCOUNT_NO = new RegExp("((?<![a-z])(?:a/c|acct|account|khata|खाता)\\.?(?:\\s*(?:no\\.?|num(?:ber)?|is|was|संख्या|नंबर|:|-|#))*\\s*)"
+  + "(\\p{Nd}+(?:[ -]\\p{Nd}+)*)", "giu");
+const LONG_NUMBER = new RegExp(`(?<![${WORD}@./-])\\p{Nd}{9,18}(?![${WORD}@]|[./-]\\p{Nd})`, "gu");
+const MONEY_BEFORE = new RegExp(`(?:₹|(?<![${WORD}])rs\\.?|(?<![${WORD}])inr)\\s*$`, "iu");
+const MONEY_AFTER = new RegExp(`^\\s*(?:₹|rs(?![${WORD}])|rupees?|रुपये|रुपए|rupaye|/-)`, "iu");
+const isMoney = (text, start, end) => MONEY_BEFORE.test(text.slice(Math.max(0, start - 6), start)) || MONEY_AFTER.test(text.slice(end, end + 10));
+function mask(text, keep = [], account = false) {
+  text = String(text ?? "");
+  const kept = new Set(keep.filter(Boolean).map((k) => String(k).replace(/\P{Nd}/gu, "")));
+  const t = text.replace(ACCOUNT_NO, (all, word, num, at) => {
+    const groups = num.replace(/-/g, " ").split(" ");
+    const whole = groups[0].length >= 8; // already a whole number: later groups are something else (a date, an amount)
+    const digits = whole ? groups[0] : groups.join(""), rest = whole ? num.slice(groups[0].length) : "";
+    const start = at + word.length;
+    if (digits.length < 8 || digits.length > 18 || kept.has(digits) || isMoney(text, start, start + num.length)) return all;
+    return word + "XXXX" + digits.slice(-4) + rest;
+  });
+  return t.replace(LONG_NUMBER, (d, at) => {
+    if (kept.has(d) || (d.length === 10 && "6789".includes(d[0]))) return d;
+    if (!account && (d.length === 12 || (d.length === 14 && "23".includes(d[0])) || isMoney(t, at, at + d.length))) return d;
+    return "XXXX" + d.slice(-4);
+  });
+}
+const MASKED_BOXES = { "about.story": false, "intake:story": false, "intake:payee": true, "field:payee": true }; // box -> is an account field
+const maskedBox = (el) => MASKED_BOXES[el.dataset?.k ? `${el.dataset.in}:${el.dataset.k}` : el.dataset?.in];
 const bankShort = (b) => ({ "State Bank of India": "SBI", "HDFC Bank": "HDFC", "ICICI Bank": "ICICI", "Axis Bank": "Axis", "Kotak Mahindra Bank": "Kotak", "Punjab National Bank": "PNB", "Bank of Baroda": "BoB" }[b] || b || "your bank");
 
 async function api(method, path, body) {
@@ -550,13 +581,13 @@ function intakeInput(k, kind) {
   if (kind === "coerced") return sel([["yes", "Yes"], ["no", "No"], ["not_sure", "Not sure"]]);
   if (kind === "payment") return sel(PAYMENT_METHODS.map((x) => [x, x]));
   if (kind === "bank") return sel(CFG.banks.map((x) => [x, x]));
-  if (kind === "story") return `<textarea class="input" ${a} maxlength="1000">${esc(v)}</textarea>`;
+  if (kind === "story") return `<textarea class="input" ${a} maxlength="1000">${esc(mask(v))}</textarea>`;
   if (kind === "datetime") {
     return `<div class="row"><input class="input" type="date" data-in="intake-date" id="i-datetime" aria-label="Date" max="${CFG.today.slice(0, 10)}" value="${esc(v.slice(0, 10))}">
       <input class="input" type="time" data-in="intake-time" aria-label="Time" value="${esc(v.slice(11, 16))}"></div>`;
   }
   const extra = kind === "amount" ? `inputmode="numeric" placeholder="e.g. 25000"` : kind === "utr" ? `inputmode="numeric" placeholder="${S.intake.fields.utr?.none ? "You said you don't have it yet" : "12 digits"}"` : kind === "tel" ? `inputmode="tel"` : "";
-  return `<input class="input" ${a} ${extra} autocomplete="off" value="${esc(v)}">`;
+  return `<input class="input" ${a} ${extra} autocomplete="off" value="${esc(k === "payee" ? mask(v, [], true) : v)}">`;
 }
 function reviewValues() {
   const o = {};
@@ -789,7 +820,7 @@ function applyIntake() {
   const v = (k) => iv(k).trim();
   if (CFG.scam_types.includes(v("scam_type"))) a.scam_type = v("scam_type");
   if (["yes", "no", "not_sure"].includes(v("coerced"))) a.coerced = v("coerced");
-  a.name = v("name"); a.phone = v("phone"); a.story = v("story").slice(0, 1000);
+  a.name = v("name"); a.phone = v("phone"); a.story = mask(v("story")).slice(0, 1000);
   a.payment_method = v("payment"); a.payment_app = v("app");
   const dt = v("datetime");
   if (dt) {
@@ -801,7 +832,7 @@ function applyIntake() {
   const utr = v("utr").replace(/\D/g, "");
   I.told = {
     amount: v("amount").replace(/[^\d.]/g, ""), datetime: dt ? (dt.includes("T") ? dt : dt + "T00:00") : "", time_missing: Boolean(dt) && !dt.includes("T"),
-    bank: CFG.banks.includes(v("bank")) ? v("bank") : "", utr, utr_missing: !utr && Boolean(I.fields.utr?.none) && !("utr" in I.edits), payee: v("payee"),
+    bank: CFG.banks.includes(v("bank")) ? v("bank") : "", utr, utr_missing: !utr && Boolean(I.fields.utr?.none) && !("utr" in I.edits), payee: mask(v("payee"), [], true),
   };
   for (const k of ["amount", "datetime", "bank", "utr", "payee"]) if (I.told[k]) d[k] = I.told[k];
   if (I.told.utr_missing) d.utr_missing = true;
@@ -850,7 +881,7 @@ function view2() {
       <label class="fl" for="phone">Your mobile number</label>
       <input class="input" id="phone" data-in="about.phone" inputmode="tel" autocomplete="tel" placeholder="98XXXXXX10" value="${esc(a.phone)}">
       <label class="fl" for="story">In a few words, what happened?</label>
-      <textarea class="input" id="story" data-in="about.story" maxlength="1000" placeholder="I got an SMS that my account would be blocked and clicked the link…">${esc(a.story)}</textarea>
+      <textarea class="input" id="story" data-in="about.story" maxlength="1000" placeholder="I got an SMS that my account would be blocked and clicked the link…">${esc(mask(a.story))}</textarea>
       <p class="hint" style="margin-bottom:0">Leave these empty and the letters show blanks for you to fill in.</p>
     </details>
     ${adviceCard()}
@@ -927,7 +958,7 @@ function rowValue(k) {
   if (k === "datetime") return fmtDt(d.datetime);
   if (k === "bank") return d.bank ? bankShort(d.bank) : "";
   if (k === "utr") return d.utr_missing ? "I don't have it yet" : d.utr.replace(/\s/g, "").replace(/(\d{4})(?=\d)/g, "$1 ");
-  if (k === "payee") return d.payee_unknown ? "I don't know" : d.payee;
+  if (k === "payee") return d.payee_unknown ? "I don't know" : mask(d.payee, [], true);
   if (k === "account_last4") return d.account_last4 ? `•••• ${d.account_last4}` : "";
   return "";
 }
@@ -965,7 +996,7 @@ function editor(k) {
   if (k === "utr") input = d.utr_missing ? `<p class="field-msg">The call script will say “I don't have the UTR yet.” Add it later if you find it.</p>`
     : `<input class="input" id="f-utr" data-in="field" data-k="utr" inputmode="numeric" placeholder="12 digits" autocomplete="off" value="${esc(d.utr)}">`;
   if (k === "payee") input = d.payee_unknown ? `<p class="field-msg">Marked as not known.</p>`
-    : `<input class="input" id="f-payee" data-in="field" data-k="payee" placeholder="e.g. name@ybl" autocomplete="off" value="${esc(d.payee)}">`;
+    : `<input class="input" id="f-payee" data-in="field" data-k="payee" placeholder="e.g. name@ybl" autocomplete="off" value="${esc(mask(d.payee, [], true))}">`;
   if (k === "account_last4") input = `<input class="input" id="f-account_last4" data-in="field" data-k="account_last4" inputmode="numeric" maxlength="4" placeholder="last 4 digits only" value="${esc(d.account_last4)}">`;
   const okLabel = fs.resolved || !["check", "missing"].includes(fs.status) ? "Done" : fs.status === "check" ? "Looks right" : "Save";
   const extra = k === "utr" ? `<button class="btn small secondary" data-act="toggle-flag" data-flag="utr_missing">${d.utr_missing ? "I have the UTR" : "I don't have it yet"}</button>`
@@ -1533,7 +1564,7 @@ function fullSummary() {
     `1930 / NCRP acknowledgement: ${v.ack || "not reported yet"}`, "", "DETAILS (confirmed by you)",
     ...(S.about.name ? [`  Name: ${S.about.name}`] : []), ...(S.about.phone ? [`  Phone: ${S.about.phone}`] : []),
     ...Object.entries(v.summary).map(([k, x]) => `  ${k}: ${x}`),
-    ...(S.about.story ? ["", "WHAT HAPPENED", "  " + S.about.story] : []),
+    ...(S.about.story ? ["", "WHAT HAPPENED", "  " + mask(S.about.story)] : []),
     "", "DEADLINES", ...v.deadlines.map((d) => `  ${d.title} (${d.sub}): ${d.right}`), `  Next check: ${v.next_check_label}`,
     ...(v.attachments?.length ? ["", "SUPPORTING FILES (kept by you, not verified)", ...v.attachments.map((a) => `  ${a.name}`)] : []),
     ...(g ? ["", "WHAT TO DO NOW", ...g.steps.map((x) => "  • " + x)] : []),
@@ -1546,7 +1577,7 @@ function summaryText() {
   if (v) return [`Golden Hour case ${v.case_id}`, `1930 acknowledgement: ${v.ack}`, ...Object.entries(v.summary).map(([k, x]) => `${k}: ${x}`)].join("\n");
   const d = S.details;
   return [`Fraud report summary`, `Amount: ${d.amount ? "₹" + fmtInr(amountNum(d.amount)) : "?"}`, `Date & time: ${fmtDt(d.datetime) || "?"}`,
-    `Bank: ${d.bank || "?"}`, `UTR: ${d.utr_missing ? "not yet known" : d.utr || "?"}`, `Paid to: ${d.payee_unknown ? "not known" : d.payee || "?"}`,
+    `Bank: ${d.bank || "?"}`, `UTR: ${d.utr_missing ? "not yet known" : d.utr || "?"}`, `Paid to: ${d.payee_unknown ? "not known" : mask(d.payee, [], true) || "?"}`,
     `Scam type: ${S.about.scam_type || "?"}`, S.ack ? `1930 acknowledgement: ${S.ack}` : ""].filter(Boolean).join("\n");
 }
 function icsFor(dateIso, title, desc) {
@@ -1808,7 +1839,7 @@ function onInput(ev) {
   }
   if (key === "intake" || key === "intake-date" || key === "intake-time") {
     const I = S.intake;
-    if (key === "intake") I.edits[el.dataset.k] = el.value;
+    if (key === "intake") I.edits[el.dataset.k] = maskedBox(el) === undefined ? el.value : mask(el.value, [], maskedBox(el));
     else {
       const [d, tm] = [$('[data-in="intake-date"]').value, $('[data-in="intake-time"]').value];
       I.edits.datetime = d ? d + (tm ? "T" + tm : "") : "";
@@ -1826,7 +1857,7 @@ function onInput(ev) {
     el.closest(".tick").classList.toggle("is-on", el.checked);
     touched(1);
   } else if (key.startsWith("about.")) {
-    S.about[key.slice(6)] = el.value;
+    S.about[key.slice(6)] = maskedBox(el) === undefined ? el.value : mask(el.value);
     touched(2);
   } else if (key === "sms") {
     if (S.proof.kind === "sample" && el.value === S.proof.text) return;
@@ -1853,7 +1884,7 @@ function onInput(ev) {
     return;
   } else if (key === "field") {
     const k = el.dataset.k;
-    S.details[k] = el.value;
+    S.details[k] = maskedBox(el) === undefined ? el.value : mask(el.value, [], true);
     const err = fieldError(k);
     S.fstate[k] = { ...(S.fstate[k] || { status: "missing" }), resolved: !err && S.fstate[k]?.resolved };
     const msg = $(`#msg-${k}`);
@@ -1891,6 +1922,14 @@ function onInput(ev) {
 }
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
+// The story and payee boxes show what is typed, so it can be checked; on leaving the box an account number turns
+// into XXXX + its last 4 digits. Only the masked form is ever stored or sent (onInput above).
+document.addEventListener("focusout", (ev) => {
+  const el = ev.target, account = maskedBox(el);
+  if (account === undefined) return;
+  const masked = mask(el.value, [], account);
+  if (masked !== el.value) el.value = masked;
+});
 
 /* ---------------- bridge for the voice assistant (web/voice.js) ----------------
  * Read-only progress, going back to a step already reached (the same rule as the step menu),
