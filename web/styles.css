@@ -521,3 +521,8 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
 .feats .feat:nth-child(2) .feat-i { background: linear-gradient(135deg, #0b8f7d, #19b3a0); }
 .feats .feat:nth-child(3) .feat-i { background: linear-gradient(135deg, #c47512, #f0a830); }
 @media (min-width: 1024px) { .home-pair { margin-top: 22px; } }
+
+/* Call companion (step 5): tick each detail while reading it out; officer's advice on the case */
+.companion .tick { margin: 8px 0 0; }
+.said-v { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.officer-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }

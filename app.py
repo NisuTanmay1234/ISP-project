@@ -249,7 +249,7 @@ elif ss.step == 4:
     if ack:
         ok, msg = tracker.check_ack_number(ack)
         (st.success if ok else st.error)(("✓ Looks right: " if ok else "") + msg)
-    officer = st.text_area("What did the officer tell you to do?", value=ss.get("officer", ""))
+    officer = st.text_area("What did the officer tell you to do?", value=ss.get("officer", ""), max_chars=1000)
     st.caption("We do not record the call.")
     b1, b2 = st.columns(2)
     if b1.button("← Back"):
@@ -260,11 +260,11 @@ elif ss.step == 4:
             st.error("Fix the acknowledgement number, or leave it empty for now.")
         else:
             ss.ack = "".join(ack.split()) or None
-            ss.officer = officer
+            ss.officer = demo.mask(officer.strip())  # long digit runs hidden, as in the web app
             if ss.ack:
                 log(f"Called 1930, acknowledgement {ss.ack}")
-            if officer.strip():
-                log(f"Officer said: {officer.strip()}")
+            if ss.officer:
+                log(f"Officer said: {ss.officer}")
             go(5)
 
 # ---------- 6. Your documents ----------
@@ -308,6 +308,7 @@ elif ss.step == 5:
                 deadlines=tracker.compute_deadlines(ss.c_dt.date()),
                 status="reported" if ss.get("ack") else "draft",
                 history=ss.history,
+                officer_notes=ss.get("officer") or None,
             )
         go(6)
 

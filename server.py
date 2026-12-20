@@ -402,15 +402,25 @@ def case_view(case: CaseFile) -> dict:
         },
         "drafts": {"ncrp_fields": case.drafts.ncrp_fields, "bank_letter": case.drafts.bank_letter},
         "history": case.history,
+        "officer_notes": case.officer_notes or "",
         "today": today.isoformat(),
     }
+
+
+def officer_notes(body: dict) -> str:
+    """What the 1930 officer said (call companion), masked before it is saved: account numbers by demo.mask
+    (#47) and, here only, phone numbers too (8-11 digits, #50). Amounts, the UTR and ack number stay whole."""
+    notes = demo.mask((body.get("officer_notes") or "").strip())
+    return re.sub(r"(?<!\w)\d{8,11}(?!\d)",
+                  lambda m: m[0] if demo.is_money(notes, m.start(), m.end()) else "XXXX" + m[0][-4:], notes)
 
 
 def api_create_case(body: dict) -> dict:
     require(validation.step1(body.get("start") or {}), 1)
     about, details, dt, amount = confirmed(body)
-    require(validation.step5(body.get("ack") or ""), 5)
+    require(validation.step5(body.get("ack") or "", body.get("officer_notes") or ""), 5)
     ack = re.sub(r"\s", "", body.get("ack") or "") or None
+    notes = officer_notes(body)
     attachments = attachments_from(body)
     require(validation.step6(body.get("reviewed") or {}), 6)
     built = build_drafts(about, details, dt, amount, ack, source_for(body.get("proof")))
@@ -430,8 +440,10 @@ def api_create_case(body: dict) -> dict:
         history=[f"{stamp} · Confirmed the details with the assistant",
                  f"{stamp} · Confirmed the payment details"]
                 + ([f"{stamp} · Added the acknowledgement number {ack}"] if ack else [])
+                + ([f"{stamp} · Noted what the officer told you to do"] if notes else [])
                 + [f"{stamp} · Read the NCRP fields and the bank letter"],
         victim={k: (about.get(k) or "").strip() for k in ("name", "phone") if (about.get(k) or "").strip()},
+        officer_notes=notes or None,
     )
     tracker.save_case(case)
     return case_view(case)
@@ -467,12 +479,18 @@ def api_update_case(case_id: str, body: dict) -> dict:
         case.history.append(f"{stamp} · Reported to the bank on {on:%d %b %Y}" + (f" (ref {ref})" if ref else ""))
     elif outcome == "reported_official":
         ack = re.sub(r"\s", "", body.get("ack") or "")
-        ok, msg = tracker.check_ack_number(ack)
-        if not ok:
-            raise ApiError(422, msg, {"ack": msg})
+        errors = validation.step5(ack, body.get("officer_notes") or "")
+        if not ack:  # optional on step 5, but this update is "I reported it"
+            errors["ack"] = tracker.check_ack_number(ack)[1]
+        if errors:
+            raise ApiError(422, next(iter(errors.values())), errors)
         case.ack_number = ack
         case.status = "reported"
         case.history.append(f"{stamp} · Reported to 1930 / cybercrime.gov.in, acknowledgement {ack}")
+        notes = officer_notes(body)
+        if notes:
+            case.officer_notes = f"{case.officer_notes}\n{notes}" if case.officer_notes else notes
+            case.history.append(f"{stamp} · Noted what the officer told you to do")
     elif outcome == "returned":
         case.status = "closed"
         case.history.append(f"{stamp} · Money returned, case closed")
