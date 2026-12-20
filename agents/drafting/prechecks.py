@@ -9,8 +9,9 @@ UNSAFE_PATTERNS = [
     (r"\bOTP\b", "mentions OTP"),
     (r"\bPIN\b", "mentions PIN"),
     (r"\bpassword\b", "mentions a password"),
+    (r"\bCVV\b", "mentions a CVV"),
     (r"\b(guarantee|guaranteed|will get (all )?(your )?money back|will be refunded)\b", "promises recovery"),
-    (r"\b(pay|deposit) (a )?(fee|charge)\b", "asks for a fee"),
+    (r"\b(pay|deposit) (a |the |any )?([\w-]+ )?(fee|charge)s?\b", "asks for a fee"),  # "pay a processing fee"
 ]
 
 
