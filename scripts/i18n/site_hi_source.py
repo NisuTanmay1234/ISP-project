@@ -56,7 +56,7 @@ EXACT = {
     "Step 7: the saved case with deadlines in red, amber and teal.": "चरण 7: लाल, नारंगी और हरी-नीली समय-सीमाओं के साथ सेव किया हुआ केस।",
     "steps wait for the person.": "चरण व्यक्ति का इंतज़ार करते हैं।",
     "Blue": "नीले",
-    'Step 1: the assistant asks what happened, one question at a time, and explains what to do now.': 'चरण 1: असिस्टेंट एक-एक सवाल पूछकर समझता है कि क्या हुआ, और बताता है कि अभी क्या करें।',
+    'Step 1: the assistant asks what happened, one question at a time, and explains what to do now.': 'चरण 1: असिस्टेंट एक-एक सवाल पूछकर समझती है कि क्या हुआ, और बताती है कि अभी क्या करें।',
     'The incident summary: unsure items are highlighted; the person checks it and confirms.': 'घटना का सारांश: अनिश्चित जानकारी रंगीन होती है; व्यक्ति उसे जाँचकर पक्का करता है।',
     'Step 2: already filled in from the conversation, with what to do now.': 'चरण 2: बातचीत से पहले ही भरा हुआ, साथ में अभी क्या करें।',
     'Step 3: an example bank SMS is loaded; documents to keep ready are listed.': 'चरण 3: एक उदाहरण बैंक SMS डाला गया; तैयार रखने वाले दस्तावेज़ों की सूची दिखती है।',
@@ -64,12 +64,12 @@ EXACT = {
     "Step 5: the official ways to report, and what to say on a 1930 call": "चरण 5: शिकायत के आधिकारिक तरीके, और 1930 कॉल पर क्या कहें",
     "Help after an online payment scam": "ऑनलाइन पेमेंट स्कैम के बाद मदद",
     "Golden Hour Assistant helps people understand what happened and prepare their report. It does not give financial, legal or investment advice, and it cannot guarantee that any money will be recovered. If you have lost money to fraud in India, call 1930 and report at cybercrime.gov.in.":
-        "गोल्डन ऑवर असिस्टेंट लोगों को यह समझने और अपनी शिकायत तैयार करने में मदद करता है कि क्या हुआ। यह वित्तीय, क़ानूनी या निवेश सलाह नहीं देता, और यह भरोसा नहीं दिला सकता कि कोई पैसा वापस मिलेगा। अगर भारत में धोखाधड़ी में आपके पैसे गए हैं, तो 1930 पर कॉल करें और cybercrime.gov.in पर शिकायत करें।",
+        "गोल्डन ऑवर असिस्टेंट लोगों को यह समझने और अपनी शिकायत तैयार करने में मदद करती है कि क्या हुआ। यह वित्तीय, क़ानूनी या निवेश सलाह नहीं देती, और यह भरोसा नहीं दिला सकती कि कोई पैसा वापस मिलेगा। अगर भारत में धोखाधड़ी में आपके पैसे गए हैं, तो 1930 पर कॉल करें और cybercrime.gov.in पर शिकायत करें।",
     "The team": "टीम",
     "The people who built Golden Hour Assistant.": "वे लोग जिन्होंने गोल्डन ऑवर असिस्टेंट बनाया।",
     "· Not financial or legal advice": "· वित्तीय या क़ानूनी सलाह नहीं",
     "Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to our AI assistant by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines.":
-        "गोल्डन ऑवर असिस्टेंट भारत में ऑनलाइन पेमेंट स्कैम में अभी-अभी पैसे गँवाने वालों की मदद करता है। हमारे AI असिस्टेंट से बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बात करें, जाँचा हुआ घटना सारांश पक्का करें, और साफ़ अगले कदम, शिकायत की जानकारी, बैंक पत्र और अपनी समय-सीमाएँ पाएँ।",
+        "गोल्डन ऑवर असिस्टेंट भारत में ऑनलाइन पेमेंट स्कैम में अभी-अभी पैसे गँवाने वालों की मदद करती है। हमारी AI असिस्टेंट से बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बात करें, जाँचा हुआ घटना सारांश पक्का करें, और साफ़ अगले कदम, शिकायत की जानकारी, बैंक पत्र और अपनी समय-सीमाएँ पाएँ।",
     "Next steps, a checked incident summary, complaint fields, a bank letter and a deadline tracker": "अगले कदम, जाँचा हुआ घटना सारांश, शिकायत के फ़ील्ड, बैंक पत्र और समय-सीमा ट्रैकर",
     "Talk to the assistant": "असिस्टेंट से बात करें",
     "Try a sample": "नमूना आज़माएँ",
@@ -77,7 +77,7 @@ EXACT = {
     "Open the assistant": "असिस्टेंट खोलें",
     "Talk to Golden Hour Assistant": "गोल्डन ऑवर असिस्टेंट से बात करें",
     "Tell the assistant what happened, by voice or text, in English or Hindi. It asks one question at a time, explains what to do now, and walks you through all seven steps to a checked case summary.":
-        "असिस्टेंट को बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बताएँ कि क्या हुआ। यह एक-एक सवाल पूछता है, बताता है कि अभी क्या करें, और सातों चरणों में आपको जाँचे हुए केस सारांश तक ले जाता है।",
+        "असिस्टेंट को बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बताएँ कि क्या हुआ। यह एक-एक सवाल पूछती है, बताती है कि अभी क्या करें, और सातों चरणों में आपको जाँचे हुए केस सारांश तक ले जाती है।",
     "Talk": "बात करें",
     "Explain what happened in your own words.": "अपने शब्दों में बताएँ कि क्या हुआ।",
     "Check": "जाँचें",
@@ -85,7 +85,7 @@ EXACT = {
     "Report": "शिकायत करें",
     "Use your prepared details with 1930, cybercrime.gov.in and your bank.": "तैयार जानकारी का इस्तेमाल 1930, cybercrime.gov.in और अपने बैंक के साथ करें।",
     "Your safety first.": "आपकी सुरक्षा सबसे पहले।",
-    "The assistant never asks for an OTP, UPI PIN or password, never promises your money back, and never reports anything for you.": "असिस्टेंट कभी OTP, UPI PIN या पासवर्ड नहीं माँगता, कभी पैसा वापस मिलने का वादा नहीं करता, और कभी आपकी ओर से शिकायत नहीं करता।",
+    "The assistant never asks for an OTP, UPI PIN or password, never promises your money back, and never reports anything for you.": "असिस्टेंट कभी OTP, UPI PIN या पासवर्ड नहीं माँगती, कभी पैसा वापस मिलने का वादा नहीं करती, और कभी आपकी ओर से शिकायत नहीं करती।",
     "Call 1930": "1930 पर कॉल करें",
     "Call 1930 now": "अभी 1930 पर कॉल करें",
     "free · 24 hours": "मुफ़्त · 24 घंटे",
@@ -290,7 +290,7 @@ EXACT = {
     "on the current code. “Target” is what we aimed for.": "मौजूदा कोड पर। “लक्ष्य” वह है जिसका हमने निशाना रखा।",
     "Not financial or legal advice.": "यह वित्तीय या क़ानूनी सलाह नहीं है।",
     "Golden Hour Assistant is a student project and a demo on synthetic data. It does not give financial, legal or investment advice, and it cannot guarantee that any money will be recovered. If you have lost money to fraud in India, call 1930 and report at cybercrime.gov.in.":
-        "गोल्डन ऑवर असिस्टेंट एक छात्र प्रोजेक्ट है और बनाए हुए डेटा पर एक डेमो है। यह वित्तीय, क़ानूनी या निवेश सलाह नहीं देता, और यह भरोसा नहीं दिला सकता कि कोई पैसा वापस मिलेगा। अगर भारत में धोखाधड़ी में आपके पैसे गए हैं, तो 1930 पर कॉल करें और cybercrime.gov.in पर शिकायत करें।",
+        "गोल्डन ऑवर असिस्टेंट एक छात्र प्रोजेक्ट है और बनाए हुए डेटा पर एक डेमो है। यह वित्तीय, क़ानूनी या निवेश सलाह नहीं देती, और यह भरोसा नहीं दिला सकती कि कोई पैसा वापस मिलेगा। अगर भारत में धोखाधड़ी में आपके पैसे गए हैं, तो 1930 पर कॉल करें और cybercrime.gov.in पर शिकायत करें।",
 
     # --- team, footer ---
     "ISP138 project showcase, December 2026": "ISP138 प्रोजेक्ट प्रदर्शनी, दिसंबर 2026",
@@ -332,7 +332,7 @@ EXACT = {
     # --- How it works, Try it and Evidence after the conversation-first change ---
     "Scan to open this site on your phone.": "अपने फ़ोन पर यह साइट खोलने के लिए स्कैन करें।",
     "You tell us what happened. You get a checked plan for the next 45 days.": "आप बताते हैं कि क्या हुआ। आपको अगले 45 दिनों की जाँची हुई योजना मिलती है।",
-    "Golden Hour Assistant listens, then does the reading, the writing and the date-keeping.": "गोल्डन ऑवर असिस्टेंट पहले सुनता है, फिर पढ़ने, लिखने और तारीख़ें सँभालने का काम करता है।",
+    "Golden Hour Assistant listens, then does the reading, the writing and the date-keeping.": "गोल्डन ऑवर असिस्टेंट पहले सुनती है, फिर पढ़ने, लिखने और तारीख़ें सँभालने का काम करती है।",
     "Coordinator": "कोऑर्डिनेटर",
     "Passes the case from one agent to the next, in order.": "केस को क्रम से एक एजेंट से अगले तक पहुँचाता है।",
     "The agents, in order": "एजेंट, क्रम से",
@@ -360,7 +360,7 @@ EXACT = {
     "Calling 1930 is always their choice: recommended, never required": "1930 पर कॉल करना हमेशा उनकी मर्ज़ी है: सलाह दी जाती है, ज़रूरी नहीं",
     "What we measured, and how.": "हमने क्या मापा, और कैसे।",
     "Time to finish: real people": "पूरा करने का समय: असली लोग",
-    "Step 1: the assistant notes the details, one question at a time": "चरण 1: असिस्टेंट एक-एक सवाल पूछकर जानकारी लिखता है",
+    "Step 1: the assistant notes the details, one question at a time": "चरण 1: असिस्टेंट एक-एक सवाल पूछकर जानकारी लिखती है",
     "Step 1 · Talk to the assistant": "चरण 1 · असिस्टेंट से बात",
     "The person says what happened, in their own words. Calling 1930 is recommended, never required.": "व्यक्ति अपने शब्दों में बताता है कि क्या हुआ। 1930 पर कॉल करने की सलाह दी जाती है, ज़रूरी नहीं।",
     "Intake agent (code rules)": "इनटेक एजेंट (कोड नियम)",

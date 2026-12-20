@@ -235,7 +235,7 @@ const clean = async (p, label) => {
   await p.click('[data-act="set-mode"][data-v="voice"]'); // Talk starts listening straight away
   await p.waitForSelector(".mic-big");
   await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n);
-  ok(/I don't have it/.test(await p.textContent("#chat")) && /where the money went/.test(await p.textContent("#chat")), "7: spoken answer understood in talk mode");
+  ok(/I don't have it/.test(await p.textContent("#chat")) && /Where did the money go/.test(await p.textContent("#chat")), "7: spoken answer understood in talk mode");
   ok((await p.evaluate(() => window.__spoken.join(" "))).includes("U P I") || (await p.evaluate(() => window.__spoken.length)) > 0, "7: replies are read aloud, a sentence at a time");
   ok((await p.evaluate(() => window.__spoken.length)) > 0, "7: replies are read aloud in talk mode");
   await p.click('[data-act="set-mode"][data-v="text"]');

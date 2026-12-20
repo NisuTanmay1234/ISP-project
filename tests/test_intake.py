@@ -60,7 +60,7 @@ def test_unclear_answer_is_asked_again_more_simply_then_left_for_review():
     r = talk(["It was a job offer", "skip", "a lot"])
     assert "didn't catch" in r["reply"] and "Roughly how much" in r["reply"]
     r = talk(["It was a job offer", "skip", "a lot", "the blue one"])
-    assert "amount" not in r["fields"] and "review screen" in r["reply"] and "How did the money go" in r["reply"]
+    assert "amount" not in r["fields"] and "review screen" in r["reply"] and "How did you pay" in r["reply"]
     assert "amount" not in talk(["It was a job offer", "skip", "not sure"])["fields"]  # "not sure" = not provided
 
 
@@ -149,7 +149,7 @@ def test_hindi():
 
 def test_no_utr_then_payee():
     r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "no I don't have it"])
-    assert r["fields"]["utr"]["none"] and "where the money went" in r["reply"]
+    assert r["fields"]["utr"]["none"] and "Where did the money go" in r["reply"]
     r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "T2501061030123456789"])
     assert r["fields"]["utr"]["none"] and "T2501061030123456789" in val(r, "story")  # another kind of reference, kept
 
@@ -213,7 +213,7 @@ def test_replies_flow_like_a_person_talking():
     openings = [x.split(" ")[0] for x in replies[:3]]
     assert len(set(openings)) == 3  # the acknowledgement changes from turn to turn
     assert "\n\n" not in replies[1]  # "Okay, 5 Jan at 3 PM. And how did the money go…" is one paragraph
-    assert replies[-1].startswith("Thank you, Ravi Kumar. That's everything") and replies[-1].count("Thank you") == 1
+    assert replies[-1].startswith("Thank you, Ravi Kumar. That's all I need") and replies[-1].count("Thank you") == 1
     assert intake.spoken("sent to refund.help@ybl") == "sent to refund.help at ybl"
 
 
@@ -248,3 +248,55 @@ def test_other_speech_guesses_are_tried_when_the_first_makes_no_sense():
              {"role": "user", "text": "for tea thousand", "alts": ["40 thousand", "4 thousand"]}]
     r = intake.turn(msgs, "en", NOW)
     assert val(r, "amount") == 40000 and r["heard"] == "40 thousand"
+
+
+def test_speech_is_made_readable_before_it_is_read():
+    h = intake.hear
+    assert h("my UTR is six three three eight two zero one four seven seven five five") == "my UTR is 633820147755"
+    assert h("6 3 3 8 2 0 1 4 7 7 5 5") == "633820147755" and h("६३३८२०१४७७५५") == "633820147755"
+    assert h("nine eight seven six double five four three two one") == "9876554321"
+    assert h("h d f c bank") == "HDFC bank" and h("paid by you pee eye on phone pay") == "paid by UPI on PhonePe"
+    assert h("yesterday at two pm") == "yesterday at 2 pm" and h("कल दो बजे") == "कल 2 बजे" and h("kal do baje") == "kal 2 baje"
+    assert h("one question please") == "one question please" and h("I paid 25000 on 6 Jan 2027") == "I paid 25000 on 6 Jan 2027"
+    assert intake.redact(h("the o t p was 4 4 5 5 6 6"))[0] == "the OTP was ••••"  # a spelled-out OTP is still hidden
+
+
+def test_a_spoken_utr_and_time_in_words_are_understood():
+    r = talk(["refund link", "yesterday at two pm", "500", "upi", "h d f c", "six three three eight two zero one four seven seven five five"])
+    assert val(r, "datetime") == "2027-01-05T14:00" and val(r, "bank") == "HDFC Bank" and val(r, "utr") == "633820147755"
+
+
+def _turns(answers):
+    """Like talk(), but an answer given as ("text",) was said in the pause after the read-back."""
+    msgs, r = [], intake.turn([], "en", NOW)
+    for a in answers:
+        m = {"role": "user", "text": a[0], "fix": True} if isinstance(a, tuple) else {"role": "user", "text": a}
+        msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, m]
+        r = intake.turn(msgs, "en", NOW)
+    return r
+
+
+def test_a_read_back_then_a_pause_lets_the_person_correct_it():
+    r = _turns(["refund link", "yesterday 3 pm", "30000"])
+    assert r["readback"] == "Understood: 30,000 rupees." and r["speech_rest"].startswith("Now, how did you pay")
+    r = _turns(["refund link", "yesterday 3 pm", "30000", ("no it's 40,000",)])
+    assert val(r, "amount") == 40000 and r["reply"].startswith("Thanks for correcting me.") and r["slot"] == "re:payment"
+    r = _turns(["refund link", "yesterday 3 pm", "30000", "upi", ("no",)])
+    assert r["slot"] == "fix_payment" and "What is the right payment method?" in r["reply"]
+    r = _turns(["refund link", "yesterday 3 pm", "30000", "upi", ("no",), "card"])
+    assert val(r, "payment") == "Debit or credit card" and r["slot"] == "bank"
+    r = _turns(["refund link", "yesterday 3 pm", "30000", ("yes",)])
+    assert val(r, "amount") == 30000 and r["slot"] == "re:payment" and "didn't catch" not in r["reply"]
+    assert val(_turns(["refund link", "today 9 am", "25000", "no, it was 35000"]), "amount") == 35000  # typed works too
+    assert _turns(["refund link", "today 9 am", "500", "upi", "sbi", "no"])["fields"]["utr"]["none"]  # "no" to the UTR is still "no UTR"
+
+
+def test_short_questions_with_buttons_and_a_counter():
+    r = talk(["refund link"])
+    assert r["reply"].lower().endswith("when did the money leave? for example: today, 2 pm.") and r["choices"] == ["Just now", "Today", "Yesterday"]
+    assert r["progress"]["n"] >= 2 and r["progress"]["of"] >= 10
+    hi = talk(["मेरे साथ लिंक से धोखा हुआ", "आज सुबह 9 बजे", "5000 रुपये"], "hi")
+    assert hi["choices"] == ["UPI", "कार्ड", "नेट बैंकिंग", "वॉलेट"] and "पेमेंट कैसे किया" in hi["reply"]
+    for label in intake.CHOICES["scam_type"][0] + intake.CHOICES["scam_type"][1]:  # every scam button is understood
+        assert talk(["something happened", "today 9 am", "500", label])["fields"]["scam_type"]["value"] in intake.demo.SCAM_TYPES, label
+    assert "आख़िरी सवाल" in intake.Q["name"][1] and "मैं समझ नहीं पाई" in intake.RETRY[1]  # Lekha speaks as a woman

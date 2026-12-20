@@ -43,20 +43,38 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   await p.waitForSelector(".msg.agent");
   const n0 = await p.locator(".msg").count();
 
-  // Talk: listening starts straight away; the answer is understood and spoken back
+  // Talk: listening starts straight away; first it reads back what it noted, in Lekha's voice
   await p.evaluate(() => window.__plan.push({ say: "I clicked a refund link and lost 5000 rupees" }));
   await p.click('[data-act="set-mode"][data-v="voice"]');
   await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n0);
-  const spoken = await p.evaluate(() => window.__utter.map((u) => ({ text: u.text, voice: u.voice && u.voice.name, rate: u.rate })));
-  ok(spoken.length >= 2 && spoken.every((u) => !/[.!?].+[.!?]$/.test(u.text.trim().slice(0, -1))), "the reply is spoken one sentence at a time");
-  ok(spoken[0].voice === "Google English (India)" && spoken[0].rate > 1, "the most natural installed voice is chosen, at a natural pace");
-  ok(spoken.some((u) => /5,000 rupees/.test(u.text)) && !spoken.some((u) => /₹|Noted:/.test(u.text)), "it says what it understood the way a person would");
+  await p.waitForFunction(() => window.__utter.length > 0);
+  let spoken = await p.evaluate(() => window.__utter.map((u) => ({ text: u.text, voice: u.voice && u.voice.name, rate: u.rate })));
+  ok(spoken[0].voice === "Lekha" && spoken[0].rate > 1, "Lekha (the chosen female voice) speaks, at a natural pace");
+  ok(spoken.some((u) => /5,000 rupees/.test(u.text)) && !spoken.some((u) => /₹|Noted:/.test(u.text)), "it reads back what it understood the way a person would");
+  ok(!spoken.some((u) => /\?\s*$/.test(u.text)), "first only the read-back: the next question waits for the pause");
+
+  // the pause after the read-back: a correction is applied
+  await p.evaluate(() => window.__plan.push({ say: "no it's 6000" }));
+  const n1 = await p.locator(".msg").count();
+  await p.evaluate(() => { const u = window.__utter[window.__utter.length - 1]; u.onend && u.onend(); });
+  await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n1);
+  ok(/Thanks for correcting me/.test(await p.locator(".msg.agent").last().textContent()) && /₹6,000/.test(await p.textContent(".noted")),
+    "a correction said in the pause after the read-back is applied");
+
+  // nothing said in the pause: after about 3 seconds it asks the next question, a sentence at a time
+  const before = await p.evaluate(() => window.__utter.length);
+  await p.waitForFunction((b) => window.__utter.length > b, before - 1);
+  const b1 = await p.evaluate(() => window.__utter.length);
+  await p.evaluate(() => { window.__plan.push({ hold: true }); const u = window.__utter[window.__utter.length - 1]; u.onend && u.onend(); });
+  await p.waitForFunction((b) => window.__utter.slice(b).some((u) => /\?\s*$/.test(u.text)), b1, { timeout: 6000 });
+  spoken = await p.evaluate((b) => window.__utter.slice(b).map((u) => u.text), b1);
+  ok(spoken.length >= 1 && spoken.every((u) => !/[.!?].+[.!?]$/.test(u.trim().slice(0, -1))), "after a short silence it asks the next question, a sentence at a time");
   ok(await p.waitForFunction(() => document.querySelector(".assistant").dataset.st === "speaking", null, { timeout: 3000 }).then(() => true, () => false), "speaking is shown while it talks");
 
   // its own voice coming back through the speakers does not interrupt it
   const barge = await p.evaluate(() => window.__recs.filter((r) => r.continuous).length);
   ok(barge === 1, "while speaking, it listens for the person");
-  const said = await p.evaluate(() => window.__utter.map((u) => u.text).join(" "));
+  const said = await p.evaluate((b) => window.__utter.slice(b).map((u) => u.text).join(" "), b1); // what it is saying now
   await p.evaluate((t) => window.__recs.filter((r) => r.continuous).pop().hear(t.split(" ").slice(0, 6).join(" ")), said);
   await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelector(".assistant").dataset.st === "speaking"), "its own words echoing back don't stop it");
@@ -72,18 +90,21 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   await p.waitForFunction(() => /2027|Jan/.test([...document.querySelectorAll(".msg.agent:not(.typing)")].pop().textContent));
   ok(/wait it was yesterday evening around 7 pm/.test(await p.textContent("#chat")), "the whole answer is sent once they stop");
 
-  // silence: one gentle nudge, then it waits for a tap
+  // silence: the read-back pause passes, then after the question one gentle nudge
   await p.waitForFunction(() => document.querySelector(".assistant").dataset.st === "speaking");
+  const b2 = await p.evaluate(() => window.__utter.length);
+  await p.evaluate(() => { window.__plan.push({ say: "" }); const u = window.__utter[window.__utter.length - 1]; u.onend && u.onend(); });
+  await p.waitForFunction((b) => window.__utter.length > b && document.querySelector(".assistant").dataset.st === "speaking", b2);
   await p.evaluate(() => { window.__plan.push({ silence: true }); const u = window.__utter[window.__utter.length - 1]; u.onend && u.onend(); });
   await p.waitForFunction(() => window.__utter.some((u) => /Take your time/.test(u.text)), null, { timeout: 5000 }).then(() => ok(true, "silence gets one gentle nudge"), () => ok(false, "silence gets one gentle nudge"));
 
   // the person can choose another voice; it is remembered and used from then on
   await p.waitForSelector('[data-in="voice"]');
   const opts = await p.$$eval('[data-in="voice"] option', (os) => os.map((o) => o.value));
-  ok(opts[0] === "Google English (India)" && opts.includes("Rishi") && !opts.includes("Lekha"), "the voice list shows this language's voices, best first");
+  ok(opts[0] === "Lekha" && opts[1] === "Google English (India)" && opts.includes("Rishi"), "the voice list starts with Lekha, then the best other voices");
   await p.focus('[data-in="voice"]'); await p.keyboard.press("ArrowDown"); // chosen like a person would (a scripted choice is ignored)
-  await p.waitForFunction(() => window.__utter.some((u) => /this is how I'll sound/.test(u.text) && u.voice && u.voice.name === "Rishi"));
-  ok(await p.evaluate(() => localStorage.getItem("gha-voice-en")) === "Rishi", "the chosen voice is previewed and remembered");
+  await p.waitForFunction(() => window.__utter.some((u) => /this is how I'll sound/.test(u.text) && u.voice && u.voice.name === "Google English (India)"));
+  ok(await p.evaluate(() => localStorage.getItem("gha-voice-en")) === "Google English (India)", "the chosen voice is previewed and remembered");
 
   ok(errors.length === 0, `no page errors ${errors.join("; ")}`);
   await b.close();

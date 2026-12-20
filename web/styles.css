@@ -624,3 +624,13 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
   box-shadow: 0 12px 26px -14px rgba(214, 140, 20, 0.95); font-weight: 700; }
 .hero-home .btn.call1930:hover { filter: brightness(1.05); background: linear-gradient(120deg, #f4c04f, #e39a1f) !important; }
 .hero-home .btn.call1930 svg, .hero-home .btn.call1930 .icon-phone { color: #3b2500 !important; stroke: currentColor; }
+
+/* Quick answers under the current question, and the question counter (issue #60) */
+.quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 4px 12px; }
+.qchip { border: 1px solid var(--border-2); background: var(--surface); color: var(--navy); border-radius: 999px; padding: 7px 14px;
+  font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background var(--ease), border-color var(--ease), transform var(--ease); }
+.qchip:hover { background: var(--navy-wash); border-color: var(--navy); }
+.qchip:active { transform: scale(0.97); }
+.as-count { margin-left: auto; margin-right: 10px; font-size: .78rem; font-weight: 600; color: #dbe6ff; background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+@media (max-width: 420px) { .as-count { display: none; } }

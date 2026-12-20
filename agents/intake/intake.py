@@ -60,40 +60,47 @@ LABELS = {
     "bank": ("Bank", "बैंक"), "app": ("Payment app", "पेमेंट ऐप"), "utr": ("UTR / transaction ID", "UTR / लेन-देन ID"),
     "payee": ("Paid to", "किसे भेजा"), "phone": ("Phone", "फ़ोन"), "coerced": ("Forced to pay", "मजबूर किया गया"),
 }
-Q = {
-    "story": ("Hello, I'm here to help you, one step at a time. I'll never ask for an OTP, PIN or password.\n\n"
-              "In your own words, what happened?",
-              "नमस्ते, मैं एक-एक कदम में आपकी मदद करूँगा। मैं कभी OTP, PIN या पासवर्ड नहीं माँगूँगा।\n\nअपने शब्दों में बताइए, क्या हुआ?"),
-    "datetime": ("When did the money leave? The date and a rough time are enough, like “today around 2 pm”.",
-                 "पैसा कब गया? तारीख़ और लगभग समय काफ़ी है, जैसे “आज दोपहर 2 बजे के आसपास”।"),
-    "amount": ("How much money left your account, in rupees?", "आपके खाते से कितने रुपये गए?"),
-    "scam_type": ("What kind of scam was it? For example: a payment link, a fake customer-care or KYC call, a job or investment offer, "
-                  "a fake police call, a QR code, a screen-sharing app, or a payment you didn't make.",
-                  "यह किस तरह का स्कैम था? जैसे: पेमेंट लिंक, नकली कस्टमर-केयर या KYC कॉल, नौकरी या निवेश का ऑफ़र, नकली पुलिस कॉल, QR कोड, "
-                  "स्क्रीन-शेयरिंग ऐप, या ऐसा पेमेंट जो आपने नहीं किया।"),
-    "payment": ("How did the money go: UPI, net banking, a card, or a wallet?", "पैसा कैसे गया: UPI, नेट बैंकिंग, कार्ड या वॉलेट?"),
-    "bank": ("Which bank did the money leave from? If you paid with an app like Google Pay or PhonePe, tell me that too.",
-             "पैसा किस बैंक से गया? अगर आपने Google Pay या PhonePe जैसे ऐप से पेमेंट किया, तो वह भी बताएँ।"),
-    "utr": ("Do you have the 12-digit UTR or transaction ID? It is in your bank SMS or the app's payment details. Say “no” if you don't have it.",
-            "क्या आपके पास 12 अंकों का UTR या लेन-देन ID है? यह बैंक के SMS या ऐप में पेमेंट की जानकारी में होता है। न हो तो “नहीं” कहें।"),
-    "payee": ("Do you know where the money went? A UPI ID like name@bank, a phone number or an account number. Say “no” if you don't know.",
-              "क्या आपको पता है पैसा कहाँ गया? कोई UPI ID जैसे name@bank, फ़ोन नंबर या खाता नंबर। न पता हो तो “नहीं” कहें।"),
-    "coerced": ("Were you threatened or forced to pay? Yes, no, or not sure.", "क्या आपको धमकाकर या मजबूर करके पैसे दिलवाए गए? हाँ, नहीं, या पता नहीं।"),
-    "name": ("Last question: what name should go on your letters? You can say “skip”.",
-             "आख़िरी सवाल: पत्रों पर कौन सा नाम लिखें? चाहें तो “छोड़ें” कहें।"),
+Q = {  # short, direct questions in a fixed order (issue #60); the buttons under each are in CHOICES
+    "story": ("Hello, I'm here to help. I'll never ask for an OTP, PIN or password.\n\nWhat happened? Tell me in a few words.",
+              "नमस्ते, मैं आपकी मदद के लिए हूँ। मैं कभी OTP, PIN या पासवर्ड नहीं माँगूँगी।\n\nक्या हुआ? कुछ शब्दों में बताइए।"),
+    "datetime": ("When did the money leave? For example: today, 2 pm.", "पैसा कब गया? जैसे: आज, दोपहर 2 बजे।"),
+    "amount": ("How much money did you lose?", "कितने रुपये गए?"),
+    "scam_type": ("What kind of scam was it? For example a payment link, a fake call or a job offer.",
+                  "किस तरह का स्कैम था? जैसे पेमेंट लिंक, नकली कॉल या नौकरी का ऑफ़र।"),
+    "payment": ("How did you pay: UPI, card, net banking or wallet?", "पेमेंट कैसे किया: UPI, कार्ड, नेट बैंकिंग या वॉलेट?"),
+    "bank": ("Which bank? For example SBI or HDFC.", "कौन सा बैंक? जैसे SBI या HDFC।"),
+    "utr": ("Do you have the 12-digit UTR number? Say it, or say no.", "क्या आपके पास 12 अंकों का UTR नंबर है? नंबर बोलें, या नहीं कहें।"),
+    "payee": ("Where did the money go? Say the UPI ID or phone number, or say no.", "पैसा किसे गया? UPI ID या फ़ोन नंबर बोलें, या नहीं कहें।"),
+    "coerced": ("Did anyone threaten you to pay? Yes, no or not sure.", "क्या किसी ने धमकाकर पैसे दिलवाए? हाँ, नहीं या पता नहीं।"),
+    "name": ("Last one: your name for the letters? Or say skip.", "आख़िरी सवाल: पत्रों के लिए आपका नाम? या छोड़ें कहें।"),
 }
-Q2 = {  # an easier way to ask, the second time
-    "story": ("Tell me in a few words, for example “I clicked a link and lost money”.", "कुछ शब्दों में बताइए, जैसे “मैंने एक लिंक खोला और पैसे चले गए”।"),
-    "datetime": ("Was it today, yesterday, or earlier? A rough time is fine.", "क्या यह आज हुआ, कल, या उससे पहले? लगभग समय भी चलेगा।"),
-    "amount": ("Roughly how much was it? For example “5,000 rupees” or “about 2 lakh”.", "लगभग कितने पैसे गए? जैसे “5,000 रुपये” या “करीब 2 लाख”।"),
-    "scam_type": ("Was it a link, a phone call, an app, or something else?", "क्या यह कोई लिंक था, फ़ोन कॉल, कोई ऐप, या कुछ और?"),
-    "payment": ("Did you pay with UPI, like Google Pay or PhonePe, or with a card or net banking?", "क्या आपने UPI (जैसे Google Pay या PhonePe), कार्ड या नेट बैंकिंग से पेमेंट किया?"),
-    "bank": ("Which bank is your account with? For example SBI or HDFC.", "आपका खाता किस बैंक में है? जैसे SBI या HDFC।"),
-    "utr": ("Do you have the payment reference number? Say “no” if you don't.", "क्या आपके पास पेमेंट का रेफ़रेंस नंबर है? न हो तो “नहीं” कहें।"),
-    "payee": ("Do you know the UPI ID or account it went to? Say “no” if not.", "क्या आपको वह UPI ID या खाता पता है जिसमें पैसा गया? न पता हो तो “नहीं” कहें।"),
-    "coerced": ("Did anyone threaten or pressure you? Yes, no, or not sure.", "क्या किसी ने आपको धमकाया या दबाव डाला? हाँ, नहीं, या पता नहीं।"),
-    "followup": ("Anything else you remember about them? Say “skip” if not.", "उनके बारे में कुछ और याद है? न हो तो “छोड़ें” कहें।"),
-    "name": ("What name should go on your letters? Or say “skip”.", "पत्रों पर कौन सा नाम लिखें? या “छोड़ें” कहें।"),
+Q2 = {  # an even simpler way to ask, the second time
+    "story": ("Just say what happened, like “I clicked a link and lost money”.", "बस बताइए क्या हुआ, जैसे “मैंने लिंक खोला और पैसे चले गए”।"),
+    "datetime": ("Today, yesterday, or earlier?", "आज, कल, या उससे पहले?"),
+    "amount": ("Roughly how much? Like “5,000 rupees”.", "लगभग कितने? जैसे “5,000 रुपये”।"),
+    "scam_type": ("Was it a link, a call, an app, or something else?", "लिंक था, कॉल, कोई ऐप, या कुछ और?"),
+    "payment": ("UPI, card or net banking?", "UPI, कार्ड या नेट बैंकिंग?"),
+    "bank": ("Which bank is your account in?", "आपका खाता किस बैंक में है?"),
+    "utr": ("Say the 12-digit number, or say no.", "12 अंकों का नंबर बोलें, या नहीं कहें।"),
+    "payee": ("Say the UPI ID or number, or say no.", "UPI ID या नंबर बोलें, या नहीं कहें।"),
+    "coerced": ("Were you threatened? Yes or no?", "क्या आपको धमकाया गया? हाँ या नहीं?"),
+    "followup": ("Anything else about them? Or say skip.", "उनके बारे में कुछ और? या छोड़ें कहें।"),
+    "name": ("Your name, or say skip.", "आपका नाम, या छोड़ें कहें।"),
+}
+CHOICES = {  # tap-to-answer buttons; each label is read by the same rules as a typed answer
+    "datetime": (["Just now", "Today", "Yesterday"], ["अभी-अभी", "आज", "कल"]),
+    "scam_type": (["Payment link", "Fake customer care", "Fake KYC call", "Job / investment", "Fake police", "QR code",
+                   "Screen-sharing app", "I didn't make it", "Something else"],
+                  ["पेमेंट लिंक", "नकली कस्टमर केयर", "नकली KYC कॉल", "नौकरी / निवेश", "नकली पुलिस", "QR कोड",
+                   "स्क्रीन-शेयरिंग ऐप", "मैंने नहीं किया", "कुछ और"]),
+    "payment": (["UPI", "Card", "Net banking", "Wallet"], ["UPI", "कार्ड", "नेट बैंकिंग", "वॉलेट"]),
+    "bank": (["SBI", "HDFC", "ICICI", "Axis", "Kotak", "PNB"], ["SBI", "HDFC", "ICICI", "Axis", "Kotak", "PNB"]),
+    "utr": (["I don't have it"], ["मेरे पास नहीं है"]),
+    "payee": (["I don't know"], ["पता नहीं"]),
+    "coerced": (["Yes", "No", "Not sure"], ["हाँ", "नहीं", "पता नहीं"]),
+    "followup": (["Skip"], ["छोड़ें"]),
+    "name": (["Skip"], ["छोड़ें"]),
+    "clarify": (["The first one", "The second one"], ["पहला वाला", "दूसरा वाला"]),
 }
 FOLLOWUP = {  # one question for the kind of scam; the answer is added to the person's story
     "Fake customer care": ("Which company did you think you were calling, and where did you find the number?",
@@ -117,17 +124,17 @@ FOLLOWUP = {  # one question for the kind of scam; the answer is added to the pe
     "Unauthorised debit (I didn't make it)": ("When did you last use your card or UPI yourself? Did you get any message or call you didn't expect?",
                                               "आपने आख़िरी बार ख़ुद कार्ड या UPI कब इस्तेमाल किया? क्या कोई अनचाहा मैसेज या कॉल आया था?"),
 }
-RETRY = ("Sorry, I didn't catch that.", "माफ़ कीजिए, मैं समझ नहीं पाया।")
+RETRY = ("Sorry, I didn't catch that.", "माफ़ कीजिए, मैं समझ नहीं पाई।")
 RETRIES = [RETRY, ("Sorry, I missed that.", "माफ़ कीजिए, यह मुझसे छूट गया।"),
-           ("Hmm, I didn't quite get that.", "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया।")]
+           ("Hmm, I didn't quite get that.", "माफ़ कीजिए, मैं ठीक से समझ नहीं पाई।")]
 ACKS = [("Got it: {x}.", "ठीक है: {x}।"), ("Thanks, I've noted {x}.", "धन्यवाद, मैंने {x} लिख लिया है।"),
-        ("Okay, {x}.", "अच्छा, {x}।"), ("Understood: {x}.", "समझ गया: {x}।")]
+        ("Okay, {x}.", "अच्छा, {x}।"), ("Understood: {x}.", "समझ गई: {x}।")]
 CONNECT = [("", ""), ("Next, ", "अब बताइए, "), ("And ", "और "), ("Now, ", "अब, ")]  # so questions don't all start the same way
 PRESSURED = ("I'm sorry you were put under that pressure.", "मुझे अफ़सोस है कि आप पर ऐसा दबाव डाला गया।")
 NOTED = ("Noted", "लिख लिया")
 GOT_IT = ("Got it", "ठीक है")
-DONE = ("Thank you. That's everything I need for now. On the next screen you can check the summary and fix anything.",
-        "धन्यवाद। अभी के लिए इतनी जानकारी काफ़ी है। अगली स्क्रीन पर आप सारांश जाँच सकते हैं और कुछ भी ठीक कर सकते हैं।")
+DONE = ("Thank you. That's all I need. Next, check the summary and fix anything.",
+        "धन्यवाद। बस इतना ही चाहिए। अब सारांश जाँचें और कुछ भी ठीक करें।")
 CLARIFY = ("amount", "datetime", "bank", "utr", "scam_type", "payment", "coerced", "name")
 CLARIFY_Q = ("Earlier you said {old}, and just now {new}. Which is right: {old} or {new}? You can also just say the right one.",
              "पहले आपने {old} बताया था, और अभी {new}। सही कौन सा है: {old} या {new}? आप सही वाला दोबारा भी बोल सकते हैं।")
@@ -141,6 +148,13 @@ ASK_VALUE = {
               "कृपया वह UPI ID, फ़ोन नंबर या खाता नंबर बताएँ जिसमें पैसा गया।"),
 }
 UPDATED = ("Thanks, I've updated your details. Please check the summary again.", "धन्यवाद, मैंने आपकी जानकारी अपडेट कर दी है। कृपया सारांश फिर से जाँचें।")
+# Corrections right after the read-back ("no, it's 40,000"; issue #60)
+CORRECT_START = (r"^\W*(?:no|nope|nah|wrong|not right|that'?s wrong|incorrect|galat|nahi|nahin|actually|sorry|नहीं|गलत|ग़लत)\b[\s,.!-]*"
+                 r"(?:(?:it'?s|it is|it was|was|is|the|right one is|hai|tha|था|है)\b[\s,]*)*")
+CORRECT_ONLY = r"^\W*(?:no|nope|wrong|that'?s wrong|not right|incorrect|galat|nahi|नहीं|गलत|ग़लत)\W*$"
+CONFIRM = r"^\W*(?:yes|yeah|yep|right|correct|that'?s right|ok(?:ay)?|sahi|haan|ha|ji|हाँ|हां|जी|सही)\W*$"
+FIX_THANKS = ("Thanks for correcting me.", "सुधारने के लिए धन्यवाद।")
+FIX_ASK = ("Sorry about that. What is the right {label}?", "माफ़ कीजिए। सही {label} क्या है?")
 SECRET_HIDDEN = ("I've hidden that code from our chat. You never need to share an OTP, PIN, password or CVV, not even with me.",
                  "मैंने वह कोड बातचीत से हटा दिया है। OTP, PIN, पासवर्ड या CVV कभी किसी को न बताएँ, मुझे भी नहीं।")
 STORY_AGAIN = ("I'm here with you. Take your time and tell me what happened, in your own words.",
@@ -161,7 +175,7 @@ FAQ = [  # (what the person asks about, answer). Fixed text only; rules come fro
       "नहीं। OTP, PIN, पासवर्ड या CVV कभी किसी को न बताएँ। बैंक, 1930 और पुलिस इन्हें कभी नहीं माँगते।")),
     (r"money back|get (it|my money|the money) back|recover|refund|wapas|vapas|वापस|मिलेगा|milega",
      ("I can't promise that, and nobody honest can. What helps most is reporting quickly: 1930 and your bank can try to put the money on hold while it is still in an account.",
-      "मैं इसका वादा नहीं कर सकता, और कोई ईमानदार व्यक्ति नहीं कर सकता। सबसे ज़्यादा मदद जल्दी शिकायत से होती है: जब तक पैसा किसी खाते में है, 1930 और आपका बैंक उस पर रोक लगवाने की कोशिश कर सकते हैं।")),
+      "मैं इसका वादा नहीं कर सकती, और कोई ईमानदार व्यक्ति नहीं कर सकता। सबसे ज़्यादा मदद जल्दी शिकायत से होती है: जब तक पैसा किसी खाते में है, 1930 और आपका बैंक उस पर रोक लगवाने की कोशिश कर सकते हैं।")),
     (r"liab|compensat|responsib|bank (pay|return|give)|\brbi\b|ज़?िम्मेदार|मुआवज़?ा", "RULES"),
     (r"1930|\bcall\b|helpline|कॉल",
      ("Yes. If the money left in the last few hours, calling 1930 now is the best step. It's free and open 24 hours. You can come back here after the call.",
@@ -174,7 +188,7 @@ FAQ = [  # (what the person asks about, answer). Fixed text only; rules come fro
       "cybercrime.gov.in या 1930 पर की गई शिकायत पुलिस तक जाती है। आप अपने दस्तावेज़ लेकर नज़दीकी थाने भी जा सकते हैं।")),
     (r"who are you|are you (a |an )?(bot|human|real|robot|ai)|is this (safe|real|genuine)|kaun ho|कौन हो|\bsafe\b",
      ("I'm Golden Hour Assistant, a helper that prepares your report. I can't see your bank account, and I never ask for an OTP, PIN or password.",
-      "मैं गोल्डन ऑवर असिस्टेंट हूँ, जो आपकी शिकायत तैयार करने में मदद करता है। मैं आपका बैंक खाता नहीं देख सकता, और कभी OTP, PIN या पासवर्ड नहीं माँगता।")),
+      "मैं गोल्डन ऑवर असिस्टेंट हूँ, जो आपकी शिकायत तैयार करने में मदद करती है। मैं आपका बैंक खाता नहीं देख सकती, और कभी OTP, PIN या पासवर्ड नहीं माँगती।")),
     (r"what (next|happens)|how long|then what|kitna (time|samay)|आगे क्या|कितना समय",
      ("After these questions you'll check a summary, then get your complaint details, a letter for your bank and a list of deadlines.",
       "इन सवालों के बाद आप एक सारांश जाँचेंगे, फिर आपको शिकायत की जानकारी, बैंक के लिए पत्र और समय-सीमाओं की सूची मिलेगी।")),
@@ -204,7 +218,7 @@ SMALL_REPLY = {
     "help": ("Of course, I'm here to help you.", "ज़रूर, मैं आपकी मदद के लिए यहाँ हूँ।"),
     "thanks": ("You're welcome.", "आपका स्वागत है।"),
     "hear": ("Yes, I'm here with you.", "हाँ, मैं आपके साथ हूँ।"),
-    "repeat": ("Of course, let me ask again.", "ज़रूर, मैं फिर से पूछता हूँ।"),
+    "repeat": ("Of course, let me ask again.", "ज़रूर, मैं फिर से पूछती हूँ।"),
     "wait": ("Sure, take your time. I'll be right here.", "ज़रूर, आराम से। मैं यहीं हूँ।"),
     "bye": ("That's okay. What you've told me stays in this tab, so you can come back and finish any time.",
             "कोई बात नहीं। आपने जो बताया वह इसी टैब में रहेगा, आप कभी भी लौटकर पूरा कर सकते हैं।"),
@@ -215,7 +229,7 @@ STORY_ASK = ("Take your time and tell me what happened, in your own words.", "�
 MORE_ASK = ("Is there anything you'd like to add or change? If not, tap “Review my details”.",
             "क्या आप कुछ जोड़ना या बदलना चाहते हैं? नहीं तो “मेरी जानकारी देखें” दबाएँ।")
 FAQ_DEFAULT = ("That's a good question. I can't answer it here, but 1930 or your bank can help with it.",
-               "अच्छा सवाल है। मैं इसका जवाब यहाँ नहीं दे सकता, पर 1930 या आपका बैंक इसमें मदद कर सकते हैं।")
+               "अच्छा सवाल है। मैं इसका जवाब यहाँ नहीं दे सकती, पर 1930 या आपका बैंक इसमें मदद कर सकते हैं।")
 RULES_INTRO = ("Here is what the RBI rule says: ", "RBI का नियम यह कहता है: ")
 RULES_END = (" Your bank decides each case.", " हर मामले का फ़ैसला आपका बैंक करता है।")
 HI_MONTHS = "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
@@ -255,6 +269,49 @@ HI_ROM = ("ek do teen char paanch chhe saat aath nau das gyarah barah terah chau
           "athattar unasi assi ikyasi bayasi tirasi chaurasi pachasi chhiyasi sattasi atthasi navasi nabbe ikyanve banve "
           "tiranve chauranve pachanve chhiyanve sattanve atthanve ninyanve").split()
 assert len(HI_DEV) == len(HI_ROM) == 99
+
+
+# ---------- what speech recognition writes, made readable (issue #60) ----------
+
+DIGIT_WORDS = {"zero": "0", "oh": "0", "o": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+               "seven": "7", "eight": "8", "nine": "9", "shunya": "0", "ek": "1", "do": "2", "teen": "3", "char": "4",
+               "chaar": "4", "paanch": "5", "panch": "5", "chhe": "6", "che": "6", "saat": "7", "aath": "8", "nau": "9",
+               "शून्य": "0", "एक": "1", "दो": "2", "तीन": "3", "चार": "4", "पाँच": "5", "पांच": "5", "छह": "6", "छः": "6",
+               "सात": "7", "आठ": "8", "नौ": "9"}
+HOUR_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+              "eleven": 11, "twelve": 12, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "chhe": 6, "saat": 7,
+              "aath": 8, "nau": 9, "das": 10, "gyarah": 11, "barah": 12, "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पाँच": 5,
+              "पांच": 5, "छह": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10, "ग्यारह": 11, "बारह": 12}
+ACRONYMS = {"hdfc", "sbi", "icici", "pnb", "idfc", "rbl", "upi", "utr", "otp", "kyc", "qr", "cvv", "pin", "atm", "imps", "neft", "bhim", "uco", "bob"}
+MISHEARD = [(r"\byou\s?pee\s?(eye|i)\b|\byou\s?pi\b", "UPI"), (r"\bphone\s?pay\b", "PhonePe"), (r"\bpay\s?tm\b", "Paytm"),
+            (r"\bbheem\b", "BHIM"), (r"\bgoogle\s?pe\b|\bg\s?pe\b", "Google Pay"), (r"\bh\s?d\s?f\s?c\b", "HDFC"),
+            (r"\bkay\s?why\s?see\b", "KYC"), (r"\bo\s?t\s?p\b", "OTP")]
+
+
+def hear(text: str) -> str:
+    """Speech-recognition text, made readable: Hindi digits, digit-by-digit numbers, spelled-out letters,
+    commonly misheard names and times said in words."""
+    t = text.translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+    for pat, rep in MISHEARD:
+        t = re.sub(pat, rep, t, flags=re.I)
+    # "h d f c" / "U P I": letters said one by one
+    t = re.sub(r"(?<![A-Za-z])([A-Za-z](?:[ .]+[A-Za-z]){1,5})(?![A-Za-z])",
+               lambda m: re.sub(r"[ .]", "", m[1]).upper() if re.sub(r"[ .]", "", m[1]).lower() in ACRONYMS else m[1], t)
+    # "double seven", "triple 5"
+    t = re.sub(r"\b(double|triple)\s+(\d|zero|one|two|three|four|five|six|seven|eight|nine)\b",
+               lambda m: (DIGIT_WORDS.get(m[2].lower(), m[2])) * (2 if m[1].lower() == "double" else 3), t, flags=re.I)
+    # four or more digits said as words: "six three three eight ..."
+    words = r"(?:" + "|".join(sorted(map(re.escape, DIGIT_WORDS), key=len, reverse=True)) + r"|\d{1,4})"
+    t = re.sub(r"(?<![\w\u0900-\u097F])(" + words + r"(?:[\s,-]+" + words + r"){3,})(?![\w\u0900-\u097F])",
+               lambda m: "".join(DIGIT_WORDS.get(w.lower(), w) for w in re.split(r"[\s,-]+", m[1])), t, flags=re.I)
+    # "6 3 3 8 2 0 ..." (single digits with spaces) and "6338-2014-7755"
+    t = re.sub(r"(?<![\d])(\d(?:[ -]\d){5,})(?!\d)", lambda m: re.sub(r"[ -]", "", m[1]), t)
+    # times in words: "two pm", "ten thirty am", "do baje", "दो बजे"
+    hw = "|".join(sorted(map(re.escape, HOUR_WORDS), key=len, reverse=True))
+    t = re.sub(r"(?<![\w\u0900-\u097F])(" + hw + r")(\s+thirty)?\s*(o'?clock|a\.?m\.?|p\.?m\.?|baje|बजे)",
+               lambda m: f"{HOUR_WORDS[m[1].lower() if m[1].lower() in HOUR_WORDS else m[1]]}{':30' if m[2] else ''} "
+                         f"{'' if m[3].lower().startswith('o') else m[3]}".strip(), t, flags=re.I)
+    return t
 
 
 def _nz(w: str) -> str:
@@ -775,6 +832,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
     slot = None
     last: dict = {}  # what happened with the person's latest message
     ai_new = ()  # () = the AI wasn't asked this turn
+    prev_noted: list[str] = []  # what the previous answer added: a correction can only change these
     for m in messages[-80:]:
         if m.get("role") == "agent":
             raw = str(m.get("slot") or "")
@@ -783,15 +841,43 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 tries[slot] = tries.get(slot, 0) + 1
             continue
         is_last = m is messages[-1]
-        text, hidden = redact(str(m.get("text") or "")[:1000])
-        alts = [demo.drop_orders(redact(str(a)[:300])[0]) for a in (m.get("alts") or [])[:4] if isinstance(a, str) and a.strip()]
+        text, hidden = redact(hear(str(m.get("text") or "")[:1000]))
+        alts = [demo.drop_orders(redact(hear(str(a)[:300]))[0]) for a in (m.get("alts") or [])[:4] if isinstance(a, str) and a.strip()]
         info: dict = {"hidden": hidden, "slot": slot}
         said = demo.drop_orders(text)  # what is read for facts; the story keeps every word as data
         before = {k: v.get("value") for k, v in fields.items()}
-        small = None if hidden or (slot or "").startswith("clarify_") else small_talk(text)
+        fixed = False
+        if prev_noted and not hidden and (m.get("fix") or re.search(CORRECT_START, said, re.I)):
+            rest = re.sub(CORRECT_START, "", said, count=1, flags=re.I).strip()
+            if m.get("fix") and re.search(CONFIRM, said, re.I):
+                info["confirmed"] = fixed = True
+            else:
+                for key in prev_noted:
+                    got = _answer(key, rest, now, fields) if rest else None
+                    if got and got[0] != "none" and not (isinstance(got[0], tuple) and got[0][0] == "ref"):
+                        _put(fields, key, got[0], "ok")
+                        fields[key]["settled"] = True
+                        fields[key].pop("conflict", None)
+                        info["corrected"] = fixed = True
+                        break
+                if not fixed and not rest and (m.get("fix") or re.search(CORRECT_ONLY, said, re.I)) and \
+                        (m.get("fix") or slot not in ("utr", "payee", "coerced", "followup")):
+                    info["fix_ask"] = prev_noted[0]  # just "no" / "wrong": ask for the right value
+                    fixed = True
+        if not fixed and slot and slot.startswith("fix_"):
+            key = slot[len("fix_"):]
+            got = _answer(key, said, now, fields)
+            if got:
+                _put(fields, key, got[0], "ok")
+                fields[key]["settled"] = True
+                info["corrected"] = True
+            fixed = True  # either way, carry on with the questions
+        small = None if fixed or hidden or (slot or "").startswith("clarify_") else small_talk(text)
         if small and slot in ("coerced", "utr", "payee", "followup") and re.search(r"^\W*(yes|yeah|haan|no|nahi|ok)\W*$", text, re.I):
             small = None  # "yes" / "no" answer these questions
-        if small:
+        if fixed:
+            pass
+        elif small:
             info["small"] = small
             if slot == "story":
                 info["greet"] = True
@@ -864,6 +950,10 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         if re.search(DISTRESS, text, re.I):
             info["distress"] = True
         info["noted"] = [k for k, v in fields.items() if k != "story" and v.get("value") != before.get(k) and v.get("value")]
+        if info["noted"]:
+            prev_noted = info["noted"]
+        elif not (fixed and (info.get("fix_ask") or info.get("confirmed"))):
+            prev_noted = []
         if is_last:
             last = info
     for k in FACTS:
@@ -889,11 +979,13 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         said = sum(1 for m in messages if m.get("role") == "agent" and any(e[0] in str(m.get("text")) or e[1] in str(m.get("text")) for e in EMPATHY))
         if said < len(EMPATHY):
             parts.append([EMPATHY[said][hi]] * 2)
+    if user_last and last.get("corrected"):
+        parts.append([FIX_THANKS[hi]] * 2 + [True, "noted"])
     if user_last and last.get("noted"):
         noted, ack = last["noted"], ACKS[turn_no % len(ACKS)][hi]
         line = [say_noted(noted, fields, hi, ack, shown=True), say_noted(noted, fields, hi, ack)]
         if line[0]:
-            parts.append(line + [True])  # flows into the next question in the same paragraph
+            parts.append(line + [True, "noted"])  # flows into the next question; spoken as the read-back, then a pause
     if user_last and (last.get("skipped") or last.get("dropped")) and not last.get("noted"):
         parts.append([SKIPPED[hi]] * 2)
     faq = last.get("faq") if user_last else None
@@ -905,8 +997,14 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
     slot_out = pending or "more"
     if pending:
         need = user_last and last.get("need_value") and pending == _base(last_raw)
-        retry = user_last and pending == _base(last_raw) and not faq and not small and not need and not last.get("greet") and not last.get("hidden")
-        if clash:
+        fix_ask = user_last and last.get("fix_ask")
+        settled = user_last and (last.get("corrected") or last.get("confirmed"))
+        retry = user_last and pending == _base(last_raw) and not faq and not small and not need and not fix_ask and not settled \
+            and not last.get("greet") and not last.get("hidden")
+        if fix_ask:
+            k = last["fix_ask"]
+            q = FIX_ASK[hi].format(label=LABELS[k][hi] if hi or k == "utr" else LABELS[k][hi].lower())
+        elif clash:
             f = fields[clash]
             q = CLARIFY_Q[hi].format(old=show(clash, f["value"], hi), new=show(clash, f["conflict"], hi))
         elif pending == "story" and small:
@@ -925,12 +1023,14 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 q = q.split("\n\n")[-1]
         if small and set(small) & {"wait", "bye"} and not clash and pending != "story":
             q = WHEN_READY[hi] + q[0].lower() + q[1:] if not hi else WHEN_READY[hi] + q
-        if ((faq or small or need or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
+        if ((faq or small or need or settled or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
             slot_out = "re:" + pending  # asked again (after their question, or in the other language): not a retry
         plain = not (clash or retry or faq or small or pending in ("story", "name", "followup") or q != Q[pending][hi])
         if plain and parts and len(parts[-1]) > 2:  # after "Got it: …", vary how the question starts
             c = CONNECT[turn_no % len(CONNECT)][hi]
             q = c + (q[0].lower() + q[1:] if c and not hi else q)
+        if fix_ask:
+            slot_out = "fix_" + last["fix_ask"]
         if retry:
             used = sum(1 for r in RETRIES if r[hi] in agent_text)
             parts.append([RETRIES[min(used, len(RETRIES) - 1)][hi]] * 2 + [True])
@@ -943,7 +1043,12 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         if "name" in last.get("noted", []) and end == DONE[hi]:
             end = end.split(". ", 1)[1] if not hi else end.split("। ", 1)[1]  # "Thank you, Ravi." was just said
         parts.append([end, end])
+    base = _base(slot_out) if slot_out != "more" else None
+    key = "clarify" if base and base.startswith("clarify_") else base
+    asked = [x for x in SLOTS if x != "followup" or fields.get("scam_type", {}).get("value") in FOLLOWUP]
+    progress = {"n": min(len(asked), 1 + sum(1 for x in asked if x in done)), "of": len(asked)} if pending else None
     out = {"slot": slot_out, "done": pending is None, "fields": fields, "parts": parts,
+           "choices": CHOICES[key][hi] if key in CHOICES and not (key == "story") else [], "progress": progress,
            "hide_last": bool(user_last and last.get("hidden")),
            **({"ai": ai_new} if ai_new != () else {})}
     if user_last:  # the browser keeps only this version of the message: no secret, no full account number
@@ -961,6 +1066,13 @@ def finish(out: dict, hi: int) -> dict:
     ps = out["parts"]
     out["reply"] = "".join(("" if i == 0 else " " if len(ps[i - 1]) > 2 and ps[i - 1][2] else "\n\n") + p[0] for i, p in enumerate(ps))
     out["speech"] = " ".join(spoken(p[1], hi) for p in out["parts"])
+    # In Talk mode the read-back is said first, then a short pause for a correction, then the rest (issue #60).
+    idx = max((i for i, p in enumerate(ps) if len(p) > 3 and p[3] == "noted"), default=None)
+    if idx is not None and idx < len(ps) - 1:
+        out["readback"] = " ".join(spoken(p[1], hi) for p in ps[:idx + 1])
+        out["speech_rest"] = " ".join(spoken(p[1], hi) for p in ps[idx + 1:])
+    else:
+        out.pop("readback", None); out.pop("speech_rest", None)
     return out
 
 
