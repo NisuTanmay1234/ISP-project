@@ -1,0 +1,26 @@
+# Supabase deployment notes — Golden Hour Assistant
+
+Project: ISP-project (`kfcejsatyzkudxedrgpg`).
+
+## Schema
+
+- `cases` stores the owner-scoped case index and full serialized CaseFile JSON, plus queryable fields for the human-readable case ID, status, transaction, acknowledgement, deadlines, bank follow-up, victim draft fields, officer notes and history.
+- `case_events` stores append-only timeline entries.
+- `case_attachments` stores metadata for evidence in the private `case-evidence` Storage bucket.
+- `study_runs` stores the opt-in test's fixed metrics only: language, device, proof category, durations, navigation counts and ease score. It does not store names or case text.
+
+All four public tables have RLS. Case records, events, attachment metadata and evidence files are owner-scoped. Anonymous study inserts are allowed only with a null owner ID; authenticated study inserts must use the caller's ID. Evidence files are limited to PNG, JPEG, WebP and PDF, 5 MB per file.
+
+## Edge Function and remaining migration
+
+`golden-hour-api` is deployed with JWT verification enabled. It currently provides authenticated case-data CRUD. It is not yet a replacement for the full Python API.
+
+The existing app depends on project-specific Python logic in `server.py` and `agents/`: step validation, conversational intake, proof reading, triage, safety guidance, document drafting and checking, deadline calculations, voice-provider sessions and evidence validation. Those endpoints have not been ported to Edge Functions, and the browser has not been switched to the CRUD function.
+
+Supabase Edge Functions run TypeScript/Deno, not the current Python server. To finish the migration without losing the existing agent behaviour, either keep the Python API on a Python-capable host and connect it securely to Supabase Postgres/Storage/Auth, or port the agent/validation modules endpoint-by-endpoint to TypeScript Edge Functions before switching the browser API client.
+
+Never expose a Supabase service-role or secret key in browser code. The publishable key in `site/js/config.js` is intended for browser use.
+
+## Migrations
+
+The SQL files in `migrations/` record the schema changes applied to the active Supabase project. Check the Supabase migration history before replaying them into another environment.
