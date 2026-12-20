@@ -161,5 +161,10 @@ def delete_case(case_id: str, user: dict, token: str) -> bool:
     rows = _rest("cases", token, f"?case_id=eq.{safe_id}&select=id")
     if not rows:
         return False
-    _rest("cases", token, f"?case_id=eq.{safe_id}", method="DELETE", prefer="return=minimal")
+    case_uuid = rows[0]["id"]
+    attachments = _rest("case_attachments", token, f"?case_id=eq.{case_uuid}&select=storage_path")
+    for item in attachments or []:
+        path = urllib.parse.quote(item["storage_path"], safe="/")
+        _request(f"/storage/v1/object/case-evidence/{path}", token, method="DELETE")
+    _rest("cases", token, f"?id=eq.{case_uuid}", method="DELETE", prefer="return=minimal")
     return True
