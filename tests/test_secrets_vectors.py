@@ -33,7 +33,7 @@ def test_the_browser_has_the_same_helper():
     assert "function hideSecrets(text)" in js and "secrets_vectors.json" in js
     assert "const scrub = (text) => mask(hideSecrets(text));" in js
     # the story is hidden wherever it is stored or shown, and the summary download uses it too
-    assert '"WHAT HAPPENED", "  " + scrub(S.about.story)' in js
+    assert '"WHAT HAPPENED", ...scrub(S.about.story).split(' in js
     assert 'a.story = scrub(v("story"))' in js
     # the SMS box keeps the raw text only in memory, for the reader
     assert "RAW_SMS.raw" in js and "text: shown" in js

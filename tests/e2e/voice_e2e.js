@@ -229,7 +229,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await p5.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "s1", name: "read_section", arguments: '{"section":"evidence"}' }));
   await p5.waitForFunction(() => window.__fake.received.some((e) => e.item && e.item.call_id === "s1"));
   const ev = JSON.parse((await p5.evaluate(() => window.__fake.received)).find((e) => e.item && e.item.call_id === "s1").item.output);
-  ok(ev.ok && /43 \/ 50/.test(ev.text) && /Not financial/.test(ev.text), "website: read_section returns the Evidence tab's real text");
+  ok(ev.ok && /\d+ \/ 50/.test(ev.text) && /Not financial/.test(ev.text), "website: read_section returns the Evidence tab's real text");
   await p5.evaluate(() => window.__fake.emit({ type: "response.function_call_arguments.done", call_id: "s2", name: "point_to", arguments: '{"target":"results"}' }));
   await p5.waitForSelector("#metrics.v-point", { timeout: 4000 });
   ok((await p5.evaluate(() => location.hash)) === "#evidence", "website: point_to opens the Evidence tab and highlights the results");

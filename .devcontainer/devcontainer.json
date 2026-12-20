@@ -1,12 +1,12 @@
 {
-  "name": "Python 3",
+  "name": "Golden Hour Assistant",
   // Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
   "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
   "customizations": {
     "codespaces": {
       "openFiles": [
         "README.md",
-        "app.py"
+        "server.py"
       ]
     },
     "vscode": {
@@ -17,17 +17,23 @@
       ]
     }
   },
-  "updateContentCommand": "[ -f packages.txt ] && sudo apt update && sudo apt upgrade -y && sudo xargs apt install -y <packages.txt; [ -f requirements.txt ] && pip3 install --user -r requirements.txt; pip3 install --user streamlit; echo '✅ Packages installed and Requirements met'",
+  "updateContentCommand": "[ -f packages.txt ] && sudo apt update && sudo apt upgrade -y && sudo xargs apt install -y <packages.txt; [ -f requirements.txt ] && pip3 install --user -r requirements.txt; echo '✅ Packages installed and Requirements met'",
+  // The full website and app (with the assistant) start with server.py, as on a laptop.
+  // The simpler Streamlit version is optional: run "streamlit run app.py" in a terminal (port 8501).
   "postAttachCommand": {
-    "server": "streamlit run app.py --server.enableCORS false --server.enableXsrfProtection false"
+    "server": "python3 server.py --host 0.0.0.0 --port 8000"
   },
   "portsAttributes": {
-    "8501": {
-      "label": "Application",
+    "8000": {
+      "label": "Golden Hour Assistant (website and app)",
       "onAutoForward": "openPreview"
+    },
+    "8501": {
+      "label": "Streamlit version (optional)",
+      "onAutoForward": "notify"
     }
   },
   "forwardPorts": [
-    8501
+    8000
   ]
 }
