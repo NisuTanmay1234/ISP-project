@@ -226,7 +226,8 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
         {"label": "UTR and bank match" if utr else "UTR marked as not yet known",
          "ok": not found("mentions a different reference number", "does not state the confirmed UTR")},
         {"label": "No OTP, PIN or fee requests",
-         "ok": not found("mentions OTP", "mentions PIN", "mentions a password", "asks for a fee")},
+         "ok": not found("mentions OTP", "mentions PIN", "mentions a password", "mentions a CVV",
+                         "asks for a fee")},
         {"label": "No promise of getting money back", "ok": not found("promises recovery")},
     ]
     if agents_info.get("checker") == "code + ai" and agents_info.get("drafter") == "ai":
