@@ -138,6 +138,35 @@ def test_full_case_saved_and_updated(base):
     assert call(base, "GET", f"/api/case/{view['case_id']}")[0] == 404
 
 
+def test_officer_notes_saved_masked_and_shown(base):
+    """Call companion: what the officer said is saved with the case, long numbers masked, UTR and ack kept."""
+    notes = "Bring a statement of account 123456789012 and call 9876543210. UTR 412809375521."
+    status, view = call(base, "POST", "/api/case", {**CASE, "ack": "", "officer_notes": notes})
+    assert status == 200, view
+    assert view["officer_notes"] == "Bring a statement of account XXXX9012 and call XXXX3210. UTR 412809375521."
+    assert "9876543210" not in json.dumps(view)
+    assert any("Noted what the officer told you to do" in h for h in view["history"])
+    status, again = call(base, "GET", f"/api/case/{view['case_id']}")
+    assert status == 200 and again["officer_notes"] == view["officer_notes"]
+    saved = tracker.load_case(view["case_id"])
+    assert saved.officer_notes == view["officer_notes"] and "9876543210" not in saved.model_dump_json()
+    # reported later from the case page: the officer's advice from that call is added too
+    status, upd = call(base, "POST", f"/api/case/{view['case_id']}/update",
+                       {"outcome": "reported_official", "ack": "31201260012345", "officer_notes": "Visit cyber cell 98765432"})
+    assert status == 200 and upd["ack"] == "31201260012345"
+    assert upd["officer_notes"].endswith("\nVisit cyber cell XXXX5432")
+    assert call(base, "POST", f"/api/case/{view['case_id']}/update",
+                {"outcome": "reported_official", "ack": ""})[0] == 422
+
+
+def test_officer_notes_are_optional_and_bounded(base):
+    status, view = call(base, "POST", "/api/case", CASE)
+    assert status == 200 and view["officer_notes"] == ""
+    assert not any("officer" in h for h in view["history"])
+    status, res = call(base, "POST", "/api/case", {**CASE, "officer_notes": "x" * 1001})
+    assert status == 422 and "officer_notes" in res["errors"]
+
+
 def test_drafts_pass_the_check_for_every_sample(base):
     for sample in ("UPI payment link", "Job scam", "Forced to pay", "Before 2027", "Hindi SMS", "Missing UTR"):
         _, read = call(base, "POST", "/api/read", {"kind": "sample", "sample_id": sample})
@@ -159,3 +188,76 @@ def test_screenshot_text_is_read_and_every_field_needs_checking(base):
     assert all(v["status"] in ("check", "missing") for v in f.values())  # never "clear" from a screenshot
     status, res = call(base, "POST", "/api/read", {"kind": "image", "has_image": True, "text": ""})
     assert status == 200 and not res["readable"] and all(v["status"] == "missing" for v in res["fields"].values())
+
+
+@pytest.mark.parametrize("about, details", [
+    ({"scam_type": "OTP or card fraud"}, {}),
+    ({"story": "They called from the bank and asked for my OTP."}, {}),
+    ({"story": "He promised guaranteed returns if I paid a fee first."}, {}),
+    ({}, {"payee": "customer.otp@ybl"}),
+])
+def test_a_victims_own_words_never_block_the_case(base, about, details):
+    """The scam-type label, the story and the payee are quoted, not the app's words (issue #23)."""
+    body = {**CASE, "about": {**CASE["about"], **about}, "details": {**CASE["details"], **details}}
+    status, view = call(base, "POST", "/api/case", body)
+    assert status == 200, view
+    status, res = call(base, "POST", "/api/drafts", body)
+    assert res["passed"] and all(c["ok"] for c in res["checks"]), res["problems"]
+
+
+def test_the_apps_own_or_ai_text_is_still_checked_around_quoted_words():
+    from datetime import datetime
+    from agents.drafting import drafter
+    from agents.shared import demo
+    story = "They asked for my OTP."
+    tri = demo.triage("OTP or card fraud", False, datetime(2027, 1, 5, 14, 5), datetime(2027, 1, 5, 15, 0))
+    pack = demo.draft("A", "", 25000, "412809375521", datetime(2027, 1, 5, 14, 5), "State Bank of India",
+                      "customer.otp@ybl", tri, story)
+    lines = demo.call_script_lines(25000, "412809375521", datetime(2027, 1, 5, 14, 5), "State Bank of India",
+                                   "customer.otp@ybl", False)
+    assert server.code_problems(pack, lines, 25000, "412809375521", story, "customer.otp@ybl") == []
+    for extra in ("Please share your OTP with the bank.", "Pay a fee to release the money.", "You will get your money back."):
+        ai = drafter.apply_texts(pack, {"description": f"{story} ₹25,000 was taken (UTR 412809375521). {extra}",
+                                        "letter_summary": next(x for x in pack.bank_letter.split("\n") if x.startswith("On "))})
+        assert server.code_problems(ai, lines, 25000, "412809375521", story, "customer.otp@ybl"), extra
+        letter = pack.model_copy(update={"bank_letter": pack.bank_letter + "\n" + extra})  # the app's own wording
+        assert server.code_problems(letter, lines, 25000, "412809375521", story, "customer.otp@ybl"), extra
+
+
+def test_the_utr_tick_shows_only_utr_problems(monkeypatch):
+    from datetime import datetime
+    monkeypatch.setattr(server, "code_problems", lambda *a, **k: [
+        "bank letter: The draft mentions OTP: “On 5 January, ₹25,000 went (UTR 412809375521). Share your OTP.”"])
+    res = server.build_drafts(CASE["about"], CASE["details"], datetime(2027, 1, 5, 14, 5), 25000)
+    ticks = {c["label"]: c["ok"] for c in res["checks"]}
+    assert ticks["UTR and bank match"] and ticks["Amount matches ₹25,000"]
+    assert not ticks["No OTP, PIN or fee requests"] and ticks["No promise of getting money back"]
+
+
+def test_account_numbers_are_masked_in_the_saved_case(base):
+    """Issue #24: only the last 4 digits of an account number reach the screen or cases/."""
+    story = "Rs 45000 went from my A/c 50100123456789 (UTR 412809375521)."
+    body = {**CASE, "about": {**CASE["about"], "story": story}, "details": {**CASE["details"], "payee": "50100987654321"}}
+    status, view = call(base, "POST", "/api/case", body)
+    assert status == 200, view
+    saved = (tracker.CASES_DIR / f"{view['case_id']}.json").read_text(encoding="utf-8")
+    for shown in (saved, json.dumps(view, ensure_ascii=False)):
+        assert "50100123456789" not in shown and "50100987654321" not in shown
+        assert "XXXX6789" in shown and "XXXX4321" in shown
+        assert "412809375521" in shown and CASE["ack"] in shown and "45000" in shown
+    assert view["summary"]["Paid to"] == "XXXX4321"
+    _, read = call(base, "POST", "/api/read", {"kind": "sms", "text": "Rs.45000 debited from A/c 50100123456789 on 05-01-27 "
+                                                                        "14:05 to VPA refund.help@ybl UPI Ref No 412809375521"})
+    assert "A/c XXXX6789" in read["evidence_text"] and "Rs.45000" in read["evidence_text"]
+
+
+def test_otp_typed_in_the_story_box_never_reaches_drafts_or_the_case(base):
+    """A story typed straight into the story box (web step 2, Streamlit step 1) gets the same OTP hiding as
+    the intake chat: the code is hidden, the words stay, and the case still gets its documents."""
+    story = "The caller asked for my OTP and I told them 482913. Money went to account number 50100123456789."
+    about = {**CASE["about"], "scam_type": "OTP or card fraud", "story": story}
+    status, view = call(base, "POST", "/api/case", {**CASE, "about": about})
+    assert status == 200, view
+    dumped = json.dumps(view, ensure_ascii=False)
+    assert "482913" not in dumped and "50100123456789" not in dumped
+    assert "asked for my OTP and I told them ••••" in dumped and "XXXX6789" in dumped

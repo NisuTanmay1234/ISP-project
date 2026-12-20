@@ -50,6 +50,11 @@ def test_step5_ack_number_is_optional_but_checked():
     assert validation.step5("3120 1260 0123 45") == {}
 
 
+def test_step5_officer_notes_are_optional_and_bounded():
+    assert validation.step5("", "Visit the cyber cell tomorrow") == {}
+    assert "officer_notes" in validation.step5("", "x" * 1001)
+
+
 def test_step6_both_documents_read():
     assert set(validation.step6({})) == {"ncrp_viewed", "letter_viewed", "confirmed"}
     assert validation.step6({"ncrp_viewed": True, "letter_viewed": True}) == {"confirmed": validation.step6({})["confirmed"]}

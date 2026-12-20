@@ -29,6 +29,7 @@ from agents.documents import documents
 from agents.drafting import checker as checker_agent
 from agents.drafting import drafter as drafter_agent
 from agents.drafting import prechecks
+from agents.intake import intake
 from agents.shared import demo, llm, study, validation
 from agents.shared.models import Attachment, CaseFile, ExtractedField, ExtractedRecord
 from agents.tracker import tracker
@@ -78,7 +79,7 @@ def record_view(rec: ExtractedRecord) -> dict:
         "datetime": field_view(rec.txn_datetime, f"{dt:%Y-%m-%dT%H:%M}" if dt else None),
         "bank": field_view(rec.bank),
         "utr": field_view(rec.utr),
-        "payee": field_view(rec.payee_handle),
+        "payee": field_view(rec.payee_handle, demo.mask(rec.payee_handle.value, account=True) if rec.payee_handle else None),
     }
     if rec.txn_datetime and dt is None:
         raw = rec.txn_datetime.value
@@ -140,8 +141,10 @@ def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
     return about, details, dt, prechecks.parse_amount(details["amount"])
 
 
-def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "") -> list[str]:
-    """The code checks (agents/drafting/prechecks.py) over every finished draft. They always run."""
+def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "", payee: str = "") -> list[str]:
+    """The code checks (agents/drafting/prechecks.py) over every finished draft. They always run.
+    The story, the payee and the scam-type labels are quoted, not the app's words: the unsafe-word check skips them."""
+    quoted = (story, payee, demo.mask(payee, account=True), *demo.SCAM_TYPES)
     texts = {
         "call script": pack.call_script,
         "Hindi call script": "\n".join(x["text"] for x in lines["hi"]),
@@ -150,15 +153,31 @@ def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "") -> 
     }
     problems = []
     for label, text in texts.items():
-        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr, allowed=story)]
+        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr, allowed=story, quoted=quoted)]
     return problems
+
+
+def missing_facts(texts: dict, amount: int, utr: str) -> list[str]:
+    """The AI texts on their own must state the amount and UTR (prompts/drafter.md). The template fields
+    around them (UTR field, letter subject) state both anyway, so the whole-document check can't see this."""
+    return [f"AI {name}: {p}" for name, text in texts.items()
+            for p in prechecks.check_draft_text(text, amount, utr) if "does not state the confirmed" in p]
+
+
+def wrong_channel(texts: dict, paid_by: str, story: str = "") -> list[str]:
+    """The AI texts may name only the confirmed payment method: "UPI" for a card, net-banking or unknown payment is
+    a false statement in a complaint. Words quoted from the person's own story are theirs, not the AI's."""
+    if paid_by == "UPI":
+        return []
+    return [f"AI {name}: names UPI, but the payment method is {paid_by}" for name, text in texts.items()
+            if re.search(r"\bUPI\b", text.replace(story, "") if story else text)]
 
 
 # AI-written texts per set of facts, so the drafts saved with the case are the ones the person read.
 _AI_TEXTS: dict[str, dict | None] = {}
 
 
-def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str) -> tuple[dict | None, dict]:
+def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, payee: str = "") -> tuple[dict | None, dict]:
     """Drafter (local model) → separate Checker (local model) + code checks; one redraft; else templates."""
     key = hashlib.sha256(json.dumps([facts, story], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if key in _AI_TEXTS:
@@ -169,8 +188,12 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str) 
         texts = drafter_agent.write_texts(facts, story)
         for attempt in (1, 2):
             candidate = drafter_agent.apply_texts(pack, texts)
-            code_p = code_problems(candidate, lines, amount, utr, story)
-            verdict = checker_agent.check(facts, {"NCRP description": texts["description"], "bank letter": candidate.bank_letter})
+            code_p = code_problems(candidate, lines, amount, utr, story, payee) + missing_facts(texts, amount, utr) + \
+                wrong_channel(texts, facts.get("paid_by", "UPI"), story) + \
+                [f"AI text: {p}" for t in texts.values()
+                 for p in prechecks.check_ai_text(t, facts, amount, utr, demo.drop_orders(story))]
+            verdict = checker_agent.check(facts, {"NCRP description": texts["description"], "bank letter": candidate.bank_letter},
+                                          story)
             if not code_p and verdict.passed:
                 info["redrafted"] = attempt == 2
                 result = (texts, info)
@@ -191,38 +214,50 @@ def source_for(proof: dict) -> str:
     return "sms" if kind in ("sms", "sample") else "screenshot" if kind == "image" else "typed"
 
 
+def safe_story(story: str, utr: str = "", ack: str | None = None) -> str:
+    """The story as drafts and cases get it: an OTP/PIN/CVV code typed into a story box is hidden (intake.redact,
+    as the voice/text intake already does) and account numbers are masked, so neither reaches a draft or a case."""
+    return demo.mask(intake.redact(story)[0], keep=(utr, ack or ""))
+
+
 def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None,
                  source: str = "typed") -> dict:
     utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
     payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
     coerced = about.get("coerced") == "yes"
-    story = about.get("story") or ""
+    story = safe_story(about.get("story") or "", utr, ack)
     tri, tri_info = triage_agent.triage(about["scam_type"], coerced, dt, now(), story)
     name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
+    channel = demo.payment_channel(about.get("payment_method") or "", payee)  # the documents name only this channel
     pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, story,
-                      ack=ack, account_last4=(details.get("account_last4") or "").strip())
-    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone)
+                      ack=ack, account_last4=(details.get("account_last4") or "").strip(), payment_method=channel)
+    lines = demo.call_script_lines(amount, utr, dt, details["bank"], payee, coerced, name, phone, channel)
 
     agents_info = {"mode": "code", "drafter": "template", "checker": "code", "signals": tri_info["signals"],
                    "triage": tri_info["agent"]}
     if llm.available():
         facts = {"amount": f"₹{prechecks.fmt_inr(amount)}", "date_time": f"{dt:%d %B %Y, %H:%M}", "bank": details["bank"],
-                 "utr": utr or "not yet known", "paid_to": demo.mask(payee) or "not known",
+                 "utr": utr or "not yet known", "paid_to": demo.mask(payee, account=True) or "not known",
+                 "paid_by": channel or "not known",
                  "scam_type": tri.scam_type, "forced_to_pay": coerced}
-        texts, info = ai_texts(pack, lines, facts, story, amount, utr)
+        texts, info = ai_texts(pack, lines, facts, story, amount, utr, payee)
         agents_info.update(info)
         if texts:
             pack = drafter_agent.apply_texts(pack, texts)
 
-    problems = code_problems(pack, lines, amount, utr, story)
-    joined = " ".join(problems)
+    problems = code_problems(pack, lines, amount, utr, story, payee)
+
+    def found(*kinds: str) -> bool:  # by the kind of problem only, not by words quoted from the draft
+        return any(f"The draft {k}" in p for p in problems for k in kinds)
     checks = [
-        {"label": f"Amount matches ₹{prechecks.fmt_inr(amount)}", "ok": "amount" not in joined},
+        {"label": f"Amount matches ₹{prechecks.fmt_inr(amount)}",
+         "ok": not found("mentions a different amount", "does not state the confirmed amount")},
         {"label": "UTR and bank match" if utr else "UTR marked as not yet known",
-         "ok": "UTR" not in joined},
+         "ok": not found("mentions a different reference number", "does not state the confirmed UTR")},
         {"label": "No OTP, PIN or fee requests",
-         "ok": not any(w in joined for w in ("OTP", "PIN", "password", "fee"))},
-        {"label": "No promise of getting money back", "ok": "promises recovery" not in joined},
+         "ok": not found("mentions OTP", "mentions PIN", "mentions a password", "mentions a CVV",
+                         "asks for a fee")},
+        {"label": "No promise of getting money back", "ok": not found("promises recovery")},
     ]
     if agents_info.get("checker") == "code + ai" and agents_info.get("drafter") == "ai":
         checks.append({"label": "A second accuracy check agrees", "ok": True})
@@ -236,19 +271,20 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
         "passed": not problems,
         "problems": problems,
         "pack": pack,
+        "channel": channel,
         "record": ExtractedRecord(
             amount_inr=ExtractedField(value=str(amount), confidence=1.0, source=source),
             utr=ExtractedField(value=utr, confidence=1.0, source=source) if utr else None,
             txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source=source),
             bank=ExtractedField(value=details["bank"], confidence=1.0, source=source),
-            payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source=source) if payee else None,
+            payee_handle=ExtractedField(value=demo.mask(payee, account=True), confidence=1.0, source=source) if payee else None,
             missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
         ),
     }
 
 
 def public(d: dict) -> dict:
-    return {k: v for k, v in d.items() if k not in ("pack", "record", "agents")}  # nothing internal reaches the page
+    return {k: v for k, v in d.items() if k not in ("pack", "record", "agents", "channel")}  # nothing internal reaches the page
 
 
 def api_upload(body: dict) -> dict:
@@ -376,12 +412,13 @@ def case_view(case: CaseFile) -> dict:
         "bank_reported_on": reported.isoformat() if reported else None,
         "letters": {
             "restoration": {
-                "text": demo.restoration_claim(name, amount, utr, bank, case.ack_number, today),
+                "text": demo.restoration_claim(name, amount, utr, bank, case.ack_number, today, channel=case.payment_method),
                 "rule": "Rule: MHA SOP, 2 Jan 2026, Para 11 · below ₹50,000 without an FIR, no court order",
                 "ready": True,
             },
             "escalation": {
-                "text": demo.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date(), txn_dt.date()),
+                "text": demo.escalation_letter(name, amount, utr, bank, case.ack_number, reported or txn_dt.date(), txn_dt.date(),
+                                               channel=case.payment_method),
                 "rule": ("Rule: RBI Ombudsman Scheme 2026 · 45 days without a reply for fraud from 1 Jan 2027"
                          if regime == "from_2027" else "Rule: RBI Ombudsman Scheme 2026 · 30 days without a reply"),
                 "ready": escalation_ready,
@@ -389,15 +426,25 @@ def case_view(case: CaseFile) -> dict:
         },
         "drafts": {"ncrp_fields": case.drafts.ncrp_fields, "bank_letter": case.drafts.bank_letter},
         "history": case.history,
+        "officer_notes": case.officer_notes or "",
         "today": today.isoformat(),
     }
+
+
+def officer_notes(body: dict) -> str:
+    """What the 1930 officer said (call companion), masked before it is saved: account numbers by demo.mask
+    (#47) and, here only, phone numbers too (8-11 digits, #50). Amounts, the UTR and ack number stay whole."""
+    notes = demo.mask((body.get("officer_notes") or "").strip())
+    return re.sub(r"(?<!\w)\d{8,11}(?!\d)",
+                  lambda m: m[0] if demo.is_money(notes, m.start(), m.end()) else "XXXX" + m[0][-4:], notes)
 
 
 def api_create_case(body: dict) -> dict:
     require(validation.step1(body.get("start") or {}), 1)
     about, details, dt, amount = confirmed(body)
-    require(validation.step5(body.get("ack") or ""), 5)
+    require(validation.step5(body.get("ack") or "", body.get("officer_notes") or ""), 5)
     ack = re.sub(r"\s", "", body.get("ack") or "") or None
+    notes = officer_notes(body)
     attachments = attachments_from(body)
     require(validation.step6(body.get("reviewed") or {}), 6)
     built = build_drafts(about, details, dt, amount, ack, source_for(body.get("proof")))
@@ -417,8 +464,11 @@ def api_create_case(body: dict) -> dict:
         history=[f"{stamp} · Confirmed the details with the assistant",
                  f"{stamp} · Confirmed the payment details"]
                 + ([f"{stamp} · Added the acknowledgement number {ack}"] if ack else [])
+                + ([f"{stamp} · Noted what the officer told you to do"] if notes else [])
                 + [f"{stamp} · Read the NCRP fields and the bank letter"],
         victim={k: (about.get(k) or "").strip() for k in ("name", "phone") if (about.get(k) or "").strip()},
+        officer_notes=notes or None,
+        payment_method=built["channel"],
     )
     tracker.save_case(case)
     return case_view(case)
@@ -454,12 +504,18 @@ def api_update_case(case_id: str, body: dict) -> dict:
         case.history.append(f"{stamp} · Reported to the bank on {on:%d %b %Y}" + (f" (ref {ref})" if ref else ""))
     elif outcome == "reported_official":
         ack = re.sub(r"\s", "", body.get("ack") or "")
-        ok, msg = tracker.check_ack_number(ack)
-        if not ok:
-            raise ApiError(422, msg, {"ack": msg})
+        errors = validation.step5(ack, body.get("officer_notes") or "")
+        if not ack:  # optional on step 5, but this update is "I reported it"
+            errors["ack"] = tracker.check_ack_number(ack)[1]
+        if errors:
+            raise ApiError(422, next(iter(errors.values())), errors)
         case.ack_number = ack
         case.status = "reported"
         case.history.append(f"{stamp} · Reported to 1930 / cybercrime.gov.in, acknowledgement {ack}")
+        notes = officer_notes(body)
+        if notes:
+            case.officer_notes = f"{case.officer_notes}\n{notes}" if case.officer_notes else notes
+            case.history.append(f"{stamp} · Noted what the officer told you to do")
     elif outcome == "returned":
         case.status = "closed"
         case.history.append(f"{stamp} · Money returned, case closed")

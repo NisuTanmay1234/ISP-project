@@ -605,3 +605,8 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
   .btn:disabled, .btn[aria-disabled="true"] { background: #1a2442; border-color: #26324f; color: #6f7c99; }
   .drow.urgent .right, .guide.urgent h2 { color: #ffd68a; }
 }
+
+/* Call companion (step 5): tick each detail while reading it out; officer's advice on the case */
+.companion .tick { margin: 8px 0 0; }
+.said-v { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.officer-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }

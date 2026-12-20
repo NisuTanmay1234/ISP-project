@@ -1,0 +1,211 @@
+{
+ "_note": "Synthetic. Shared test cases for mask() in agents/shared/demo.py and web/app.js (issue #24).",
+ "cases": [
+  {
+   "text": "A/c 12345678",
+   "keep": [],
+   "account": false,
+   "want": "A/c XXXX5678"
+  },
+  {
+   "text": "Rs.45000 debited from A/c 50100123456789 on 05-01-27 14:05",
+   "keep": [],
+   "account": false,
+   "want": "Rs.45000 debited from A/c XXXX6789 on 05-01-27 14:05"
+  },
+  {
+   "text": "my account number is 123456789",
+   "keep": [],
+   "account": false,
+   "want": "my account number is XXXX6789"
+  },
+  {
+   "text": "my account is 5010 0123 4567 89",
+   "keep": [],
+   "account": false,
+   "want": "my account is XXXX6789"
+  },
+  {
+   "text": "acct no. 9876-5432-1012",
+   "keep": [],
+   "account": false,
+   "want": "acct no. XXXX1012"
+  },
+  {
+   "text": "Account: 50100123456789, IFSC HDFC0001234",
+   "keep": [],
+   "account": false,
+   "want": "Account: XXXX6789, IFSC HDFC0001234"
+  },
+  {
+   "text": "मेरा खाता संख्या 12345678901 है",
+   "keep": [],
+   "account": false,
+   "want": "मेरा खाता संख्या XXXX8901 है"
+  },
+  {
+   "text": "मेरे खाते 50100123456789 से पैसे गए",
+   "keep": [],
+   "account": false,
+   "want": "मेरे खाते XXXX6789 से पैसे गए"
+  },
+  {
+   "text": "khata number 123456789012",
+   "keep": [],
+   "account": false,
+   "want": "khata number XXXX9012"
+  },
+  {
+   "text": "money went to 123456789",
+   "keep": [],
+   "account": false,
+   "want": "money went to XXXX6789"
+  },
+  {
+   "text": "they took it from 50100123456789 yesterday",
+   "keep": [],
+   "account": false,
+   "want": "they took it from XXXX6789 yesterday"
+  },
+  {
+   "text": "UPI Ref No 412809375521, ack 31201260012345, paid ₹45000 to 9876543210@ybl and 50100123456789@ybl, call 9876543210",
+   "keep": [],
+   "account": false,
+   "want": "UPI Ref No 412809375521, ack 31201260012345, paid ₹45000 to 9876543210@ybl and 50100123456789@ybl, call 9876543210"
+  },
+  {
+   "text": "I lost Rs 150000000 in total",
+   "keep": [],
+   "account": false,
+   "want": "I lost Rs 150000000 in total"
+  },
+  {
+   "text": "I lost 123456789 rupees",
+   "keep": [],
+   "account": false,
+   "want": "I lost 123456789 rupees"
+  },
+  {
+   "text": "paid ₹1,20,000 on 05/01/2027 at 14:05",
+   "keep": [],
+   "account": false,
+   "want": "paid ₹1,20,000 on 05/01/2027 at 14:05"
+  },
+  {
+   "text": "on 2027-01-05 at 2:05 pm",
+   "keep": [],
+   "account": false,
+   "want": "on 2027-01-05 at 2:05 pm"
+  },
+  {
+   "text": "my mobile 9876543210 and his 7012345678",
+   "keep": [],
+   "account": false,
+   "want": "my mobile 9876543210 and his 7012345678"
+  },
+  {
+   "text": "a 10-digit number 1234567890 that is not a mobile",
+   "keep": [],
+   "account": false,
+   "want": "a 10-digit number XXXX7890 that is not a mobile"
+  },
+  {
+   "text": "UTR 412809375521",
+   "keep": [],
+   "account": false,
+   "want": "UTR 412809375521"
+  },
+  {
+   "text": "ack 21201260012345",
+   "keep": [],
+   "account": false,
+   "want": "ack 21201260012345"
+  },
+  {
+   "text": "a 14-digit number 50100123456789",
+   "keep": [],
+   "account": false,
+   "want": "a 14-digit number XXXX6789"
+  },
+  {
+   "text": "A/c 412809375521",
+   "keep": [
+    "412809375521"
+   ],
+   "account": false,
+   "want": "A/c 412809375521"
+  },
+  {
+   "text": "A/c 412809375521",
+   "keep": [],
+   "account": false,
+   "want": "A/c XXXX5521"
+  },
+  {
+   "text": "a 19-digit run 1234567890123456789 is left alone",
+   "keep": [],
+   "account": false,
+   "want": "a 19-digit run 1234567890123456789 is left alone"
+  },
+  {
+   "text": "visit site.com/123456789 or v1.123456789",
+   "keep": [],
+   "account": false,
+   "want": "visit site.com/123456789 or v1.123456789"
+  },
+  {
+   "text": "A/c XXXX6789 already masked",
+   "keep": [],
+   "account": false,
+   "want": "A/c XXXX6789 already masked"
+  },
+  {
+   "text": "A/c no. 50100123456789 debited by Rs.500",
+   "keep": [],
+   "account": false,
+   "want": "A/c no. XXXX6789 debited by Rs.500"
+  },
+  {
+   "text": "50100123456789",
+   "keep": [],
+   "account": true,
+   "want": "XXXX6789"
+  },
+  {
+   "text": "412809375521",
+   "keep": [],
+   "account": true,
+   "want": "XXXX5521"
+  },
+  {
+   "text": "A/c 50100123456789",
+   "keep": [],
+   "account": true,
+   "want": "A/c XXXX6789"
+  },
+  {
+   "text": "refund.help@ybl",
+   "keep": [],
+   "account": true,
+   "want": "refund.help@ybl"
+  },
+  {
+   "text": "9876543210",
+   "keep": [],
+   "account": true,
+   "want": "9876543210"
+  },
+  {
+   "text": "XXXX6789",
+   "keep": [],
+   "account": true,
+   "want": "XXXX6789"
+  },
+  {
+   "text": "",
+   "keep": [],
+   "account": false,
+   "want": ""
+  }
+ ]
+}

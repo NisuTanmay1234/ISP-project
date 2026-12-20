@@ -83,6 +83,23 @@ def chat(system: str, user: str, *, max_tokens: int = 600, temperature: float = 
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
 
+_ANGLES = str.maketrans({"<": "‹", ">": "›", "＜": "‹", "＞": "›"})
+
+
+def defang(text: str) -> str:
+    """Angle brackets become ‹ ›, so untrusted text can't write the <<< >>> data-block markers."""
+    return (text or "").translate(_ANGLES)
+
+
+def data_block(text: str, limit: int = 1500, empty: str = "(none)") -> str:
+    """Untrusted text (story, SMS, OCR, typed or spoken answers) between <<< and >>> for a prompt.
+
+    Angle brackets inside the text become ‹ ›, so the text can never close the block early with ">>>"
+    (or open a fake one with "<<<") and have the rest read as instructions."""
+    body = defang((text or "").strip()[:limit]) or empty
+    return "<<<\n" + body + "\n>>>"
+
+
 def json_reply(system: str, user: str, **kw) -> dict:
     """Ask for JSON and parse the first object in the reply. Raises ValueError if there isn't one."""
     text = chat(system, user, **kw)

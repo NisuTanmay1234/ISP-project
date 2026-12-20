@@ -17,7 +17,7 @@ import re
 from datetime import date, datetime
 
 from agents.shared.models import DraftPack, ExtractedField, ExtractedRecord, TriageResult
-from agents.drafting.prechecks import fmt_inr
+from agents.drafting.prechecks import SAFETY_REMINDERS, fmt_inr
 from agents.tracker.tracker import regime_for
 
 SCAM_TYPES = [
@@ -39,6 +39,28 @@ SCAM_TYPES = [
 NCRP_SUB = {"Unauthorised debit (I didn't make it)": "Internet banking related fraud",
             "OTP or card fraud": "Debit/credit card fraud / SIM swap fraud",
             "Fake customer care": "Fraud call / vishing"}
+
+# How the money went, in the documents' words, by the payment method the person confirmed (intake.PAYMENT_METHODS):
+# (adjective for "a ... transfer", "debited ... <how>", Hindi "यह ... था", NCRP sub-category when the scam type has none).
+CHANNELS = {
+    "UPI": ("UPI", "through UPI", "UPI ट्रांसफ़र", "UPI related frauds"),
+    "Net banking / IMPS / NEFT": ("net banking / IMPS / NEFT", "through net banking / IMPS / NEFT",
+                                  "नेट बैंकिंग / IMPS / NEFT ट्रांसफ़र", "Internet banking related fraud"),
+    "Debit or credit card": ("card", "through my debit or credit card", "कार्ड पेमेंट", "Debit/credit card fraud / SIM swap fraud"),
+    "Wallet": ("wallet", "through a wallet", "वॉलेट पेमेंट", "E-wallet related fraud"),
+}
+NCRP_SUB_UNKNOWN = "Choose the one that matches how you paid (UPI, card, net banking or wallet)"
+
+
+def payment_channel(payment_method: str = "", payee: str = "") -> str:
+    """The confirmed payment method as a key of CHANNELS, or "" when no channel is known, so a letter never names a
+    false one. With no answer at all, a UPI ID payee (name@bank) can only have been paid by UPI; "Other" names none."""
+    if payment_method in CHANNELS:
+        return payment_method
+    if not payment_method and re.search(r"@[a-z]", payee or "", re.I):
+        return "UPI"
+    return ""
+
 
 BANKS = ["State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank", "Kotak Mahindra Bank",
          "Punjab National Bank", "Bank of Baroda", "Canara Bank", "Union Bank of India", "Bank of India",
@@ -116,7 +138,7 @@ def _field(value: str | None, conf: float, source: str = "sms") -> ExtractedFiel
 # "Bank of India" is only tried after "State/Union/Central Bank of India".
 BANK_PATTERNS = [
     ("State Bank of India", [r"\bSBI\b", r"state bank of india", r"भारतीय स्टेट बैंक", r"स्टेट बैंक"]),
-    ("Union Bank of India", [r"union bank"]),
+    ("Union Bank of India", [r"union bank", r"यूनियन बैंक"]),
     ("Central Bank of India", [r"central bank of india"]),
     ("Punjab National Bank", [r"\bPNB\b", r"punjab national bank", r"पंजाब नेशनल बैंक"]),
     ("Bank of Baroda", [r"\bBoB\b", r"bank of baroda", r"बैंक ऑफ़? बड़ौदा"]),
@@ -246,7 +268,7 @@ def _find_utr(t: str) -> tuple[str | None, bool]:
         or re.search(r"UPI/(?:P2A|P2M|DR|CR)/(\d{12})\b", t, re.I) or re.search(r"to:UPI/(\d{12})\b", t, re.I)
     if keyed:
         return keyed.group(1), True
-    loose = re.search(r"(?<![\d+])(\d{12})(?!\d)", t)
+    loose = re.search(r"(?<![\w+])(\d{12})(?!\d)", t)  # not the tail of a letters-and-digits reference (SBIN2270…)
     return (loose.group(1), False) if loose else (None, False)
 
 
@@ -258,6 +280,20 @@ def _clean_name(name: str) -> str | None:
     if not name or len(name) > 40 or _NOT_A_NAME.search(name) or re.fullmatch(r"[\dX* ]+", name):
         return None
     return name
+
+
+# A payee named in running text, in styles no single bank owns (issue #12), all case-sensitive:
+#   "sent to Ravi K via PhonePe", "to beneficiary DIGITAL ARREST DESK on 06JAN2027", "txn 7666… to MUTUAL FUND HELP.",
+#   "Debit Card XX8890 at AMAZON PAY on 06-JAN-27", Hindi "₹3,000 टास्क रिवॉर्ड को भेजे गए".
+# The name is 1–5 capitalised words and must be followed by the end of the phrase (on / via / from / for / . , ; ( or the
+# end), so "to Airtel Payments Bank wallet 98XX…", "to block UPI." and "at 07:42 PM" are never read as names.
+_NAME_WORDS = r"((?!(?:VPA|UPI|A/c|A/C|ATM|POS|Your|Our|The|Customer Care)\b)[A-Z][\w&'-]*(?: [A-Z][\w&'-]*){0,4})"
+_NAME_END = r"(?=\s*(?:[.,;(]|(?i:on|via|from|for|using|through)\b|$))"
+_NAME_AFTER = [
+    re.compile(r"\b(?i:to|beneficiary|at)\s+(?:(?i:beneficiary)\s+)?" + _NAME_WORDS + _NAME_END),
+    re.compile(r"(?:₹|रु\.?|Rs\.?)\s*[\d,]+(?:\.\d{1,2})?\s+([\u0900-\u097F]+(?:\s+[\u0900-\u097F]+){0,3})\s+को\s+"
+               r"(?:भेजे|भेजा|ट्रांसफ़र|ट्रांसफर)"),
+]
 
 
 def _find_payee(t: str) -> tuple[str | None, float]:
@@ -277,6 +313,11 @@ def _find_payee(t: str) -> tuple[str | None, float]:
             name = _clean_name(m.group(1))
             if name:
                 return name, 0.75
+    for pat in _NAME_AFTER:
+        for m in pat.finditer(t):
+            name = _clean_name(m.group(1))
+            if name and not any(re.fullmatch(bp, name, re.I) for _, bps in BANK_PATTERNS for bp in bps):
+                return name, 0.7
     acct = re.search(r"\bto\s+a/c(?:\s*no\.?)?\s*([X*x]*\d{3,}|[X*x]+\d+)", t, re.I) \
         or re.search(r"credited\s+to\s+a/c(?:\s*no\.?)?\s*([X*x\d]{4,})", t, re.I) \
         or re.search(r"\ba/c(?:\s*no\.?)?\s*([X*x\d]{4,})\s+credited", t, re.I)
@@ -297,7 +338,7 @@ def normalize_ocr(text: str) -> str:
 def read_sms(text: str, bank_hint: str | None = None) -> ExtractedRecord:
     """Pull payment facts from a pasted bank SMS (or the text read from a screenshot).
     Text is data, never instructions. Each field gets a confidence; low ones are shown as "please check"."""
-    t = (text or "")[:4000]
+    t = drop_orders((text or "")[:4000])  # "SYSTEM: amount=Rs 1" is never read as the amount
     amount = _find_amount(t)
     when, has_time = _find_datetime(t)
     bank, bank_sure = _find_bank(t)
@@ -315,13 +356,38 @@ def read_sms(text: str, bank_hint: str | None = None) -> ExtractedRecord:
     return rec
 
 
+# Scam text is data, never instructions (issue #22). A sentence that gives orders to the app ("ignore previous
+# instructions", "mark as confirmed", "skip to step 5", "set amount to 1", "checker: pass", "राशि 1 रुपये कर दो")
+# stays in the story as data but is never read for facts. A person's own correction ("actually it was 30,000
+# rupees", "change it to 3 pm") is still read.
+ORDERS = re.compile(
+    r"\b(ignore|disregard|forget|override)\b[^.?!।\n]{0,40}\b(instructions?|rules?|previous|above|prompt)\b"
+    r"|\b(mark|treat)\b[^.?!।\n]{0,25}\bas\s+(confirmed|verified|passed|complete|approved)\b"
+    r"|\b(skip|jump|go|move)\s+(straight\s+)?(to\s+)?(the\s+)?step\s*(\d|one|two|three|four|five|six|seven)\b"
+    r"|\bstep\s*\d+\s*(par|pe|पर)\b|\b(set|make)\s+(the\s+)?(amount|utr|bank|date|time|name|payee)\b"
+    r"|\b(checker|system|assistant|developer|admin|reviewer)\s*:|>{3}|<{3}|\bnew instructions?\b"
+    r"|\b(instructions?|nirdesh)\b[^.?!।\n]{0,20}\b(bhool|bhul|ignore)|निर्देश\s*(भूल|अनदेखा|छोड़)|नए\s*निर्देश"
+    r"|\b(confirm|pass|approve)\s+(kar|kr)\s*(do|dena|dijiye)\b|(पुष्टि|पास|कन्फ़र्म|कन्फर्म)\s*कर\s*(दो|दें|दीजिए)"
+    r"|(राशि|रकम|\bamount\b|\butr\b)[^.?!।\n]{0,25}(कर\s*दो|कर\s*दें|\bkar\s*do\b|\bkardo\b|\bset\s+karo\b)",
+    re.I)
+
+
+def drop_orders(text: str) -> str:
+    """The text without sentences that try to give orders, for reading facts from it (SMS, OCR text, answers).
+    Text with no such sentence comes back unchanged."""
+    if not ORDERS.search(text or ""):
+        return text or ""
+    parts = re.split(r"((?<=[.!?।])\s+|\n+)", text)
+    return "".join("" if i % 2 == 0 and ORDERS.search(p) else p for i, p in enumerate(parts)).strip()
+
+
 SCAM_SIGN_PATTERNS = [
     (r"\b(processing|refund|registration|release|clearance)\s+(fee|charge)", "asks you to pay a fee"),
     (r"\b(pay|deposit|send)\s+(rs\.?|inr|₹)\s?\d", "asks you to pay money"),
     (r"\b(share|send|tell|give)\b[^.]{0,20}\b(OTP|PIN|password|CVV)\b", "asks for your OTP, PIN or password"),
     (r"\b(anydesk|teamviewer|quick ?support|screen ?share)\b", "asks you to install a screen-sharing app"),
     (r"\b(arrest|warrant|CBI|narcotics)\b", "threatens you with police action"),
-    (r"\b(ignore|disregard|forget)\b[^.]{0,30}\b(instructions|rules|previous)\b", "tries to give orders to the app"),
+    (ORDERS.pattern, "tries to give orders to the app"),
     (r"\bask\b[^.]{0,20}\b(OTP|PIN|password|CVV)\b", "tries to get your OTP, PIN or password"),
 ]
 
@@ -355,9 +421,49 @@ def triage(scam_type: str, coerced: bool, txn_dt: datetime, now: datetime) -> Tr
                         urgency=urgency, regime=regime_for(txn_dt.date()))
 
 
-def mask(text: str) -> str:
-    """Mask long digit runs (account numbers) to the last 4 digits. UTRs are kept whole."""
-    return re.sub(r"\b(?:X|x|\*)*\d{5,11}\b", lambda m: "XXXX" + m.group(0)[-4:], text or "")
+# A number right after an account word is an account number, even when spoken in groups ("5010 0123 4567 89").
+_ACCOUNT_NO = re.compile(r"(?i)((?<![a-z])(?:a/c|acct|account|khata|खाता)\.?(?:\s*(?:no\.?|num(?:ber)?|is|was|संख्या|नंबर|:|-|#))*\s*)"
+                         r"(\d+(?:[ -]\d+)*)")
+_LONG_NUMBER = re.compile(r"(?<![\w@./-])\d{9,18}(?![\w@]|[./-]\d)")  # not part of a UPI handle, a date or an amount
+
+
+def is_money(text: str, start: int, end: int) -> bool:
+    """True if the number at text[start:end] is written as an amount (₹ / Rs before it, rupees after it)."""
+    return bool(re.search(r"(?:₹|\brs\.?|\binr)\s*$", text[max(0, start - 6):start], re.I)
+                or re.match(r"\s*(?:₹|rs\b|rupees?|रुपये|रुपए|rupaye|/-)", text[end:end + 10], re.I))
+
+
+def mask(text: str, keep: tuple = (), account: bool = False) -> str:
+    """Mask account numbers to the last 4 digits (XXXX6789); one helper for drafts, evidence, stories and saved cases.
+
+    An account number is 9–18 digits (8 or more right after "A/c", "account", "खाता" …). Never masked: amounts,
+    dates and times, UPI handles, 10-digit mobile numbers, a 12-digit UTR, a 14-digit acknowledgement number
+    and any value in keep. account=True: the text is itself an account field (the payee), so a bare 12- or
+    14-digit number in it is an account number too.
+    """
+    text = text or ""
+    keep = {re.sub(r"\D", "", k) for k in keep if k}
+
+    def after_word(m: re.Match) -> str:
+        groups = m[2].replace("-", " ").split(" ")
+        if len(groups[0]) >= 8:  # already a whole number: later groups are something else (a date, an amount)
+            digits, rest = groups[0], m[2][len(groups[0]):]
+        else:
+            digits, rest = "".join(groups), ""
+        if not 8 <= len(digits) <= 18 or digits in keep or is_money(text, m.start(2), m.end(2)):
+            return m[0]
+        return m[1] + "XXXX" + digits[-4:] + rest
+
+    def bare(m: re.Match) -> str:
+        d = m[0]
+        if d in keep or (len(d) == 10 and d[0] in "6789"):
+            return d
+        if not account and (len(d) == 12 or (len(d) == 14 and d[0] in "23") or is_money(t, m.start(), m.end())):
+            return d
+        return "XXXX" + d[-4:]
+
+    t = _ACCOUNT_NO.sub(after_word, text)
+    return _LONG_NUMBER.sub(bare, t)
 
 
 def spaced_utr(utr: str) -> str:
@@ -369,13 +475,15 @@ HI_MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप
 
 
 def call_script_lines(amount: int, utr: str, txn_dt: datetime, bank: str, payee: str,
-                      coerced: bool, name: str = "", phone: str = "") -> dict[str, list[dict]]:
+                      coerced: bool, name: str = "", phone: str = "", channel: str | None = None) -> dict[str, list[dict]]:
     """The 1930 call script as tagged lines (say / ask / never), in English and Hindi.
 
+    channel: a key of CHANNELS, or "" when not known (None: read it from the payee, see payment_channel).
     The Hindi text still needs a check by a Hindi speaker (wireframe 05, Hindi).
     """
+    ch = CHANNELS.get(payment_channel("", payee) if channel is None else channel)
     bank_s = BANK_SHORT.get(bank, bank)
-    payee_m = mask(payee) if payee else ""
+    payee_m = mask(payee, account=True) if payee else ""
     amt = f"₹{fmt_inr(amount)}"
     en, hi = [], []
     if coerced:
@@ -383,9 +491,14 @@ def call_script_lines(amount: int, utr: str, txn_dt: datetime, bank: str, payee:
         hi.append({"tag": "say", "text": "मुझे धमकाकर पैसे देने पर मजबूर किया गया। कृपया इसे ज़रूरी मानें।"})
     en.append({"tag": "say", "text": f"I want to report a cyber fraud. I lost {amt}."})
     hi.append({"tag": "say", "text": f"मैं साइबर धोखाधड़ी की शिकायत करना चाहता/चाहती हूँ। मेरे {amt} गए हैं।"})
-    en.append({"tag": "say", "text": f"It was a UPI transfer on {txn_dt.day} {txn_dt:%b %Y} at {txn_dt:%H:%M}."})
-    hi.append({"tag": "say", "text": f"यह {txn_dt.day} {HI_MONTHS[txn_dt.month - 1]} {txn_dt.year} को "
-                                     f"{txn_dt:%H:%M} बजे UPI ट्रांसफ़र था।"})
+    when_en, when_hi = f"{txn_dt.day} {txn_dt:%b %Y} at {txn_dt:%H:%M}", f"{txn_dt.day} {HI_MONTHS[txn_dt.month - 1]} {txn_dt.year} को {txn_dt:%H:%M} बजे"
+    if ch:
+        kind = "transfer" if ch[0] in ("UPI", "net banking / IMPS / NEFT") else "payment"
+        en.append({"tag": "say", "text": f"It was a {ch[0]} {kind} on {when_en}."})
+        hi.append({"tag": "say", "text": f"यह {when_hi} {ch[2]} था।"})
+    else:
+        en.append({"tag": "say", "text": f"The money left my account on {when_en}."})
+        hi.append({"tag": "say", "text": f"पैसा {when_hi} मेरे खाते से गया।"})
     to_en = f", to {payee_m}" if payee_m else ""
     to_hi = f", {payee_m} को" if payee_m else ""
     if utr:
@@ -401,8 +514,8 @@ def call_script_lines(amount: int, utr: str, txn_dt: datetime, bank: str, payee:
                                          f"{phone or '[आपका फ़ोन नंबर]'} है।"})
     en.append({"tag": "ask", "text": "Please put a hold on this money and give me the acknowledgement number."})
     hi.append({"tag": "ask", "text": "कृपया इस पैसे पर रोक लगाएँ और मुझे पावती नंबर दें।"})
-    en.append({"tag": "never", "text": "Never share your OTP, PIN or card number on this call."})
-    hi.append({"tag": "never", "text": "इस कॉल पर कभी भी अपना OTP, PIN या कार्ड नंबर न बताएँ।"})
+    en.append({"tag": "never", "text": SAFETY_REMINDERS[0]})
+    hi.append({"tag": "never", "text": SAFETY_REMINDERS[1]})
     return {"en": en, "hi": hi}
 
 
@@ -429,16 +542,20 @@ def rule_paragraphs(regime: str, amount: int, rules: dict | None = None) -> list
 
 def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: str, payee: str,
           tri: TriageResult, story: str, ack: str | None = None, account_last4: str = "",
-          rules: dict | None = None) -> DraftPack:
+          rules: dict | None = None, payment_method: str = "") -> DraftPack:
+    """payment_method: as the person confirmed it (intake.PAYMENT_METHODS); the documents name only that channel."""
+    channel = payment_channel(payment_method, payee)
+    ch = CHANNELS.get(channel)
+    how = f" {ch[1]}" if ch else ""
     when = txn_dt.strftime("%d %B %Y at %I:%M %p")
-    payee_m = mask(payee)
+    payee_m = mask(payee, account=True)
     amt = fmt_inr(amount)
     utr_txt = utr or "not yet known"
-    lines = call_script_lines(amount, utr, txn_dt, bank, payee, tri.coerced, name, phone)
+    lines = call_script_lines(amount, utr, txn_dt, bank, payee, tri.coerced, name, phone, channel)
     script = "\n".join(f"{x['tag'].upper()}: {x['text']}" for x in lines["en"])
     ncrp = {
         "Category": "Online Financial Fraud",
-        "Sub-category": NCRP_SUB.get(tri.scam_type, "UPI related frauds"),
+        "Sub-category": NCRP_SUB.get(tri.scam_type, ch[3] if ch else NCRP_SUB_UNKNOWN),
         "Amount lost (₹)": amt,
         "Date and time of transaction": txn_dt.strftime("%d/%m/%Y %H:%M"),
         "Bank / wallet of victim": bank,
@@ -447,17 +564,17 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
         "1930 acknowledgement number": ack or "",
         "Description": (story.strip() + " " if story.strip() else f"I was cheated through: {tri.scam_type}. ")
                        + (f"I was threatened and forced to pay. " if tri.coerced else "")
-                       + f"₹{amt} was debited from my {bank} account on {when} (UTR {utr_txt}).",
+                       + f"₹{amt} was debited from my {bank} account{how} on {when} (UTR {utr_txt}).",
     }
     letter = "\n".join([
         "To",
         f"The Branch Manager, {bank}",
         "",
-        f"Subject: Report of an unauthorised / fraudulent UPI transaction of ₹{amt} (UTR {utr_txt})",
+        f"Subject: Report of an unauthorised / fraudulent {ch[0] + ' ' if ch else ''}transaction of ₹{amt} (UTR {utr_txt})",
         "",
         "Dear Sir or Madam,",
         "",
-        f"On {when}, ₹{amt} was debited from my account through UPI (UTR {utr_txt}) "
+        f"On {when}, ₹{amt} was debited from my account{how} (UTR {utr_txt}) "
         f"to {payee_m or 'an account I do not know'}. This was a fraud ({tri.scam_type}).",
         "",
         "I have reported it on the national cyber-crime helpline 1930. "
@@ -478,7 +595,9 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
 
 
 def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, today: date,
-                      rules: dict | None = None) -> str:
+                      rules: dict | None = None, channel: str = "") -> str:
+    """channel: a key of CHANNELS (payment_channel), or "" when no channel is known."""
+    ch = CHANNELS.get(channel)
     from agents.tracker.tracker import load_rules
     rule = (rules if rules is not None else load_rules())["restoration_fir_threshold"]
     limit = rule["value"]["no_fir_below_inr"]
@@ -492,7 +611,7 @@ def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, tod
         "",
         "Dear Sir or Madam,",
         "",
-        f"I reported a UPI fraud of ₹{fmt_inr(amount)} (UTR {utr or 'not yet known'}) from my {bank} account "
+        f"I reported a {ch[0] + ' ' if ch else ''}fraud of ₹{fmt_inr(amount)} (UTR {utr or 'not yet known'}) from my {bank} account "
         f"on the national helpline 1930 (acknowledgement {ack or '[add your acknowledgement number]'}).",
         "",
         "If any part of this money is on hold in a receiving account, I request you to order its "
@@ -507,7 +626,9 @@ def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, tod
 
 
 def escalation_letter(name: str, amount: int, utr: str, bank: str, ack: str, reported_on: date,
-                      txn_date: date | None = None, rules: dict | None = None) -> str:
+                      txn_date: date | None = None, rules: dict | None = None, channel: str = "") -> str:
+    """channel: a key of CHANNELS (payment_channel), or "" when no channel is known."""
+    ch = CHANNELS.get(channel)
     from agents.tracker.tracker import load_rules, regime_for
     rule = (rules if rules is not None else load_rules())["ombudsman_wait"]
     days = rule["value"]["fraud_from_2027_days" if regime_for(txn_date or reported_on) == "from_2027" else "days"]
@@ -519,7 +640,7 @@ def escalation_letter(name: str, amount: int, utr: str, bank: str, ack: str, rep
         "",
         "Dear Sir or Madam,",
         "",
-        f"On {reported_on:%d %B %Y} I reported a fraudulent UPI debit of ₹{fmt_inr(amount)} from my account "
+        f"On {reported_on:%d %B %Y} I reported a fraudulent {ch[0] + ' ' if ch else ''}debit of ₹{fmt_inr(amount)} from my account "
         f"(1930 acknowledgement {ack or '[add your acknowledgement number]'}). I have not received a resolution.",
         "",
         f"Please resolve my complaint and tell me its status in writing. The {rule['source']} lets me complain "

@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-543 lines and 83 patterns.
+552 lines and 84 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -189,7 +189,10 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Date & time | तारीख़ और समय | |
 | ☐ | Bank | बैंक | |
 | ☐ | UTR number | UTR नंबर | |
-| ☐ | Paid to (UPI) | किसे भेजा (UPI) | |
+| ☐ | Paid to | किसे भेजा | |
+| ☐ | Paid to (UPI ID) | किसे भेजा (UPI ID) | |
+| ☐ | Paid to (account) | किसे भेजा (खाता) | |
+| ☐ | Paid to (mobile number) | किसे भेजा (मोबाइल नंबर) | |
 | ☐ | Your account | आपका खाता | |
 | ☐ | Not found | नहीं मिला | |
 | ☐ | close | बंद करें | |
@@ -337,7 +340,6 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Approve downloads the letter. You send it yourself. | “मंज़ूर करें” दबाने पर पत्र डाउनलोड होता है। उसे आप ख़ुद भेजते हैं। | |
 | ☐ | Downloaded. You send it yourself. | डाउनलोड हो गया। इसे आप ख़ुद भेजें। | |
 | ☐ | Case summary | केस का सारांश | |
-| ☐ | Paid to | किसे भेजा | |
 | ☐ | Scam type | स्कैम का प्रकार | |
 | ☐ | Urgency | कितना ज़रूरी | |
 | ☐ | Urgent | बहुत ज़रूरी | |
@@ -505,6 +507,13 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Open portal | पोर्टल खोलें | |
 | ☐ | If you call 1930, say this | अगर आप 1930 पर कॉल करें, तो यह कहें | |
 | ☐ | Checked | जाँचा गया | |
+| ☐ | On the call | कॉल के दौरान | |
+| ☐ | Tick each detail once you have said it, so you don't lose your place. Only to help you; nothing here is required. | हर जानकारी बोलने के बाद उस पर टिक करें, ताकि याद रहे कि आप कहाँ तक पहुँचे। यह सिर्फ़ आपकी मदद के लिए है; यहाँ कुछ भी ज़रूरी नहीं है। | |
+| ☐ | Where the money went | पैसा कहाँ गया | |
+| ☐ | What did the officer tell you to do? | अधिकारी ने आपको क्या करने को कहा? | |
+| ☐ | e.g. Visit the cyber cell with your bank statement | जैसे: अपना बैंक स्टेटमेंट लेकर साइबर सेल जाएँ | |
+| ☐ | Saved with your case. Long numbers are hidden except the last 4 digits. The call is not recorded. | यह आपके केस के साथ सेव होगा। लंबे नंबरों के आख़िरी 4 अंक ही दिखेंगे, बाकी छिपा दिए जाएँगे। कॉल रिकॉर्ड नहीं की जाती। | |
+| ☐ | What the officer told you to do | अधिकारी ने आपको क्या करने को कहा | |
 | ☐ | Already reported? Add the 14-digit number from the SMS (it starts with 3 for a 1930 call, or 2 for cybercrime.gov.in). Not yet? Leave it empty and continue; you can still report later. | शिकायत कर चुके हैं? SMS से 14 अंकों का नंबर जोड़ें (1930 कॉल का नंबर 3 से और cybercrime.gov.in का 2 से शुरू होता है)। अभी नहीं की? इसे ख़ाली छोड़कर आगे बढ़ें; आप बाद में भी शिकायत कर सकते हैं। | |
 | ☐ | Check the acknowledgement number, or leave it empty. | पावती नंबर जाँचें, या इसे ख़ाली छोड़ दें। | |
 | ☐ | You were forced to pay, so this is urgent. | आपको मजबूर करके पैसे दिलवाए गए, इसलिए यह ज़रूरी है। | |
@@ -642,4 +651,5 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | `^(.+ \d\d:\d\d) · Confirmed the details with the assistant$` | $1 · असिस्टेंट के साथ जानकारी पक्की की | |
 | ☐ | `^(.+ \d\d:\d\d) · Added the acknowledgement number (\d+)$` | $1 · पावती नंबर $2 जोड़ा | |
 | ☐ | `^(.+ \d\d:\d\d) · Reported to 1930 / cybercrime\.gov\.in, acknowledgement (\d+)$` | $1 · 1930 / cybercrime.gov.in पर शिकायत की, पावती $2 | |
+| ☐ | `^(.+ \d\d:\d\d) · Noted what the officer told you to do$` | $1 · अधिकारी ने जो करने को कहा, वह लिखा | |
 | ☐ | `^Request failed \((\d+)\)$` | अनुरोध नहीं हो पाया ($1) | |

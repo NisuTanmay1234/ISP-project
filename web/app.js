@@ -28,7 +28,7 @@ function freshState() {
     details: { amount: "", datetime: "", bank: "", utr: "", utr_missing: false, payee: "", payee_unknown: false, account_last4: "" },
     fstate: {},
     serverErrors: {},
-    ack: "",
+    ack: "", said: {}, officer: "",
     drafts: null, draftsKey: "", checkedKey: "",
     reviewed: { ncrp_viewed: false, letter_viewed: false, confirmed: false },
     caseId: null, caseView: null,
@@ -182,6 +182,37 @@ function fmtDt(v) {
   return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}:${m[5]}` : "";
 }
 const amountNum = (v) => Math.round(parseFloat(String(v).replace(/[₹,\s]|Rs\.?|INR/gi, "")) || 0);
+/* Account numbers keep only their last 4 digits (XXXX6789), by the same rules as mask() in agents/shared/demo.py:
+ * 9–18 digits (8 or more right after A/c, acct, account, खाता, also typed in groups). Amounts, dates, times, UPI
+ * handles, 10-digit mobiles, the 12-digit UTR and a 14-digit acknowledgement number (starting 2 or 3) stay whole.
+ * account = true: the text is itself an account field (the payee), so a bare 12- or 14-digit number is masked too.
+ * Both versions run over the same cases (tests/mask_vectors.json: pytest and tests/e2e/mask_e2e.js). */
+const WORD = "\\p{L}\\p{N}_"; // what Python's \w matches
+const ACCOUNT_NO = new RegExp("((?<![a-z])(?:a/c|acct|account|khata|खाता)\\.?(?:\\s*(?:no\\.?|num(?:ber)?|is|was|संख्या|नंबर|:|-|#))*\\s*)"
+  + "(\\p{Nd}+(?:[ -]\\p{Nd}+)*)", "giu");
+const LONG_NUMBER = new RegExp(`(?<![${WORD}@./-])\\p{Nd}{9,18}(?![${WORD}@]|[./-]\\p{Nd})`, "gu");
+const MONEY_BEFORE = new RegExp(`(?:₹|(?<![${WORD}])rs\\.?|(?<![${WORD}])inr)\\s*$`, "iu");
+const MONEY_AFTER = new RegExp(`^\\s*(?:₹|rs(?![${WORD}])|rupees?|रुपये|रुपए|rupaye|/-)`, "iu");
+const isMoney = (text, start, end) => MONEY_BEFORE.test(text.slice(Math.max(0, start - 6), start)) || MONEY_AFTER.test(text.slice(end, end + 10));
+function mask(text, keep = [], account = false) {
+  text = String(text ?? "");
+  const kept = new Set(keep.filter(Boolean).map((k) => String(k).replace(/\P{Nd}/gu, "")));
+  const t = text.replace(ACCOUNT_NO, (all, word, num, at) => {
+    const groups = num.replace(/-/g, " ").split(" ");
+    const whole = groups[0].length >= 8; // already a whole number: later groups are something else (a date, an amount)
+    const digits = whole ? groups[0] : groups.join(""), rest = whole ? num.slice(groups[0].length) : "";
+    const start = at + word.length;
+    if (digits.length < 8 || digits.length > 18 || kept.has(digits) || isMoney(text, start, start + num.length)) return all;
+    return word + "XXXX" + digits.slice(-4) + rest;
+  });
+  return t.replace(LONG_NUMBER, (d, at) => {
+    if (kept.has(d) || (d.length === 10 && "6789".includes(d[0]))) return d;
+    if (!account && (d.length === 12 || (d.length === 14 && "23".includes(d[0])) || isMoney(t, at, at + d.length))) return d;
+    return "XXXX" + d.slice(-4);
+  });
+}
+const MASKED_BOXES = { "about.story": false, "intake:story": false, "intake:payee": true, "field:payee": true }; // box -> is an account field
+const maskedBox = (el) => MASKED_BOXES[el.dataset?.k ? `${el.dataset.in}:${el.dataset.k}` : el.dataset?.in];
 const bankShort = (b) => ({ "State Bank of India": "SBI", "HDFC Bank": "HDFC", "ICICI Bank": "ICICI", "Axis Bank": "Axis", "Kotak Mahindra Bank": "Kotak", "Punjab National Bank": "PNB", "Bank of Baroda": "BoB" }[b] || b || "your bank");
 
 async function api(method, path, body) {
@@ -241,10 +272,17 @@ const FIELDS = [
   { k: "datetime", label: "Date & time" },
   { k: "bank", label: "Bank" },
   { k: "utr", label: "UTR number" },
-  { k: "payee", label: "Paid to (UPI)" },
+  { k: "payee", label: "Paid to" },
   { k: "account_last4", label: "Your account", optional: true },
 ];
 
+/** A row's label; the payee says what it is (a UPI ID or an account), never "UPI" for an account number. */
+function fieldLabel(f) {
+  if (f.k !== "payee" || S.details.payee_unknown) return f.label;
+  const v = String(S.details.payee || "").trim();
+  return /@[a-z]/i.test(v) ? "Paid to (UPI ID)" : /^(?:\+91)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, "")) ? "Paid to (mobile number)"
+    : /\d{4}$/.test(v) ? "Paid to (account)" : f.label;
+}
 function fieldError(k) {
   const d = S.details;
   const v = String(d[k] ?? "").trim();
@@ -550,13 +588,13 @@ function intakeInput(k, kind) {
   if (kind === "coerced") return sel([["yes", "Yes"], ["no", "No"], ["not_sure", "Not sure"]]);
   if (kind === "payment") return sel(PAYMENT_METHODS.map((x) => [x, x]));
   if (kind === "bank") return sel(CFG.banks.map((x) => [x, x]));
-  if (kind === "story") return `<textarea class="input" ${a} maxlength="1000">${esc(v)}</textarea>`;
+  if (kind === "story") return `<textarea class="input" ${a} maxlength="1000">${esc(mask(v))}</textarea>`;
   if (kind === "datetime") {
     return `<div class="row"><input class="input" type="date" data-in="intake-date" id="i-datetime" aria-label="Date" max="${CFG.today.slice(0, 10)}" value="${esc(v.slice(0, 10))}">
       <input class="input" type="time" data-in="intake-time" aria-label="Time" value="${esc(v.slice(11, 16))}"></div>`;
   }
   const extra = kind === "amount" ? `inputmode="numeric" placeholder="e.g. 25000"` : kind === "utr" ? `inputmode="numeric" placeholder="${S.intake.fields.utr?.none ? "You said you don't have it yet" : "12 digits"}"` : kind === "tel" ? `inputmode="tel"` : "";
-  return `<input class="input" ${a} ${extra} autocomplete="off" value="${esc(v)}">`;
+  return `<input class="input" ${a} ${extra} autocomplete="off" value="${esc(k === "payee" ? mask(v, [], true) : v)}">`;
 }
 function reviewValues() {
   const o = {};
@@ -623,7 +661,7 @@ async function intakeTurn(text, viaVoice, alts) {
     const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, ai, alts }) => ({ role, slot, text, ...(ai !== undefined ? { ai } : {}), ...(alts ? { alts } : {}) })) });
     if (text && "ai" in r) I.msgs[I.msgs.length - 1].ai = r.ai; // keep the local AI's reading so it isn't asked again
     if (text && r.redacted) I.msgs[I.msgs.length - 1].text = r.redacted; // an OTP, PIN or password is never kept
-    if (text && r.heard && !r.redacted) { const m = I.msgs[I.msgs.length - 1]; m.text = r.heard; delete m.alts; } // what it understood
+    if (text && r.heard) { const m = I.msgs[I.msgs.length - 1]; m.text = r.heard; delete m.alts; } // what it understood (already scrubbed by the server)
     I.fields = r.fields;
     I.done = r.done;
     I.urgent = r.urgent;
@@ -800,7 +838,7 @@ function applyIntake() {
   const v = (k) => iv(k).trim();
   if (CFG.scam_types.includes(v("scam_type"))) a.scam_type = v("scam_type");
   if (["yes", "no", "not_sure"].includes(v("coerced"))) a.coerced = v("coerced");
-  a.name = v("name"); a.phone = v("phone"); a.story = v("story").slice(0, 1000);
+  a.name = v("name"); a.phone = v("phone"); a.story = mask(v("story")).slice(0, 1000);
   a.payment_method = v("payment"); a.payment_app = v("app");
   const dt = v("datetime");
   if (dt) {
@@ -812,7 +850,7 @@ function applyIntake() {
   const utr = v("utr").replace(/\D/g, "");
   I.told = {
     amount: v("amount").replace(/[^\d.]/g, ""), datetime: dt ? (dt.includes("T") ? dt : dt + "T00:00") : "", time_missing: Boolean(dt) && !dt.includes("T"),
-    bank: CFG.banks.includes(v("bank")) ? v("bank") : "", utr, utr_missing: !utr && Boolean(I.fields.utr?.none) && !("utr" in I.edits), payee: v("payee"),
+    bank: CFG.banks.includes(v("bank")) ? v("bank") : "", utr, utr_missing: !utr && Boolean(I.fields.utr?.none) && !("utr" in I.edits), payee: mask(v("payee"), [], true),
   };
   for (const k of ["amount", "datetime", "bank", "utr", "payee"]) if (I.told[k]) d[k] = I.told[k];
   if (I.told.utr_missing) d.utr_missing = true;
@@ -861,7 +899,7 @@ function view2() {
       <label class="fl" for="phone">Your mobile number</label>
       <input class="input" id="phone" data-in="about.phone" inputmode="tel" autocomplete="tel" placeholder="98XXXXXX10" value="${esc(a.phone)}">
       <label class="fl" for="story">In a few words, what happened?</label>
-      <textarea class="input" id="story" data-in="about.story" maxlength="1000" placeholder="I got an SMS that my account would be blocked and clicked the link…">${esc(a.story)}</textarea>
+      <textarea class="input" id="story" data-in="about.story" maxlength="1000" placeholder="I got an SMS that my account would be blocked and clicked the link…">${esc(mask(a.story))}</textarea>
       <p class="hint" style="margin-bottom:0">Leave these empty and the letters show blanks for you to fill in.</p>
     </details>
     ${adviceCard()}
@@ -938,7 +976,7 @@ function rowValue(k) {
   if (k === "datetime") return fmtDt(d.datetime);
   if (k === "bank") return d.bank ? bankShort(d.bank) : "";
   if (k === "utr") return d.utr_missing ? "I don't have it yet" : d.utr.replace(/\s/g, "").replace(/(\d{4})(?=\d)/g, "$1 ");
-  if (k === "payee") return d.payee_unknown ? "I don't know" : d.payee;
+  if (k === "payee") return d.payee_unknown ? "I don't know" : mask(d.payee, [], true);
   if (k === "account_last4") return d.account_last4 ? `•••• ${d.account_last4}` : "";
   return "";
 }
@@ -976,13 +1014,13 @@ function editor(k) {
   if (k === "utr") input = d.utr_missing ? `<p class="field-msg">The call script will say “I don't have the UTR yet.” Add it later if you find it.</p>`
     : `<input class="input" id="f-utr" data-in="field" data-k="utr" inputmode="numeric" placeholder="12 digits" autocomplete="off" value="${esc(d.utr)}">`;
   if (k === "payee") input = d.payee_unknown ? `<p class="field-msg">Marked as not known.</p>`
-    : `<input class="input" id="f-payee" data-in="field" data-k="payee" placeholder="e.g. name@ybl" autocomplete="off" value="${esc(d.payee)}">`;
+    : `<input class="input" id="f-payee" data-in="field" data-k="payee" placeholder="e.g. name@ybl" autocomplete="off" value="${esc(mask(d.payee, [], true))}">`;
   if (k === "account_last4") input = `<input class="input" id="f-account_last4" data-in="field" data-k="account_last4" inputmode="numeric" maxlength="4" placeholder="last 4 digits only" value="${esc(d.account_last4)}">`;
   const okLabel = fs.resolved || !["check", "missing"].includes(fs.status) ? "Done" : fs.status === "check" ? "Looks right" : "Save";
   const extra = k === "utr" ? `<button class="btn small secondary" data-act="toggle-flag" data-flag="utr_missing">${d.utr_missing ? "I have the UTR" : "I don't have it yet"}</button>`
     : k === "payee" ? `<button class="btn small secondary" data-act="toggle-flag" data-flag="payee_unknown">${d.payee_unknown ? "I know it" : "I don't know"}</button>` : "";
   return `<div class="editor">
-    <label class="sr-only" for="f-${k}">${esc(FIELDS.find((f) => f.k === k).label)}</label>
+    <label class="sr-only" for="f-${k}">${esc(fieldLabel(FIELDS.find((f) => f.k === k)))}</label>
     ${input}
     <p class="field-msg ${err ? "bad" : ""}" id="msg-${k}">${esc(err)}</p>
     <div class="row">${extra}<button class="btn small" data-act="field-ok" data-k="${k}" ${err ? "disabled" : ""}>${okLabel}</button></div>
@@ -1009,7 +1047,7 @@ function view4() {
     const why = open ? "" : rowWhy(f.k);
     return `<div class="frow ${cls}" id="row-${f.k}">
       <button class="head" data-act="row" data-k="${f.k}" aria-expanded="${open}">
-        <span class="lbl">${esc(f.label)}</span><span class="val ${val ? "" : "empty"}">${esc(val || (f.optional ? "—" : "Not found"))}</span>
+        <span class="lbl">${esc(fieldLabel(f))}</span><span class="val ${val ? "" : "empty"}">${esc(val || (f.optional ? "—" : "Not found"))}</span>
         <span class="tag">${esc(open ? "close" : rowTag(f.k))}</span></button>
       ${why ? `<p class="why" style="padding:0 14px 10px;margin:0">${esc(why)}</p>` : ""}
       ${open ? editor(f.k) : ""}</div>`;
@@ -1053,14 +1091,26 @@ function view5() {
       <div class="row" style="margin-top:12px"><button class="btn secondary small" data-act="copy-script">${esc(t("copyScript"))}</button>
       </div>
     </div>
+    <div class="card companion">
+      <h2>On the call</h2>
+      <p class="sub" style="margin:4px 0 8px">Tick each detail once you have said it, so you don't lose your place. Only to help you; nothing here is required.</p>
+      ${CALL_DETAILS.map(([k, label]) => `<label class="tick ${S.said[k] ? "is-on" : ""}" for="said-${k}">
+        <input type="checkbox" id="said-${k}" data-in="said" data-k="${k}" ${S.said[k] ? "checked" : ""}>
+        <span><b>${esc(label)}</b><br><span class="said-v">${esc(rowValue(k) || "—")}</span></span></label>`).join("")}
+    </div>
     <div class="card">
       <label class="fl" for="ack" style="margin-top:0">${esc(t("ackLabel"))} <span class="opt">(optional)</span></label>
       <input class="input ${S.ack ? (c.ok ? "good" : "bad") : ""}" id="ack" data-in="ack" inputmode="numeric" autocomplete="off" placeholder="e.g. 3120 1260 0123 45" value="${esc(S.ack)}" aria-describedby="ack-msg">
       <p class="field-msg ${S.ack ? (c.ok ? "good" : "bad") : ""}" id="ack-msg">${esc(S.ack ? (c.ok ? "✓ " + c.msg : c.msg) : "")}</p>
       <p class="hint" style="margin:0">Already reported? Add the 14-digit number from the SMS (it starts with 3 for a 1930 call, or 2 for cybercrime.gov.in). Not yet? Leave it empty and continue; you can still report later.</p>
+      <label class="fl" for="officer">What did the officer tell you to do? <span class="opt">(optional)</span></label>
+      <textarea class="input" id="officer" data-in="officer" maxlength="1000" placeholder="e.g. Visit the cyber cell with your bank statement">${esc(S.officer)}</textarea>
+      <p class="hint" style="margin:0">Saved with your case. Long numbers are hidden except the last 4 digits. The call is not recorded.</p>
     </div>
     ${footer(5, t("c5"))}`;
 }
+
+const CALL_DETAILS = [["amount", "Amount"], ["datetime", "Date & time"], ["utr", "UTR number"], ["bank", "Bank"], ["payee", "Where the money went"]];
 
 function view6() {
   const d = S.drafts;
@@ -1147,6 +1197,7 @@ function view7() {
     <div class="card"><b>Getting money back</b>
       <ul style="margin:6px 0 0;padding-left:20px"><li>${esc(v.restoration_note)}</li>
       <li>Only money that was put on hold can be restored. A 1930 call does not reverse the payment, and nobody can promise the money comes back.</li></ul></div>
+    ${v.officer_notes ? `<div class="card"><b>What the officer told you to do</b><p class="officer-notes" data-no-tr>${esc(v.officer_notes)}</p></div>` : ""}
     <details class="card"><summary>Case history</summary><ul>${v.history.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></details>
     ${hint(`${esc(v.bank_short)} replied? Update the case to close it or escalate.`)}
     <div class="row"><button class="btn secondary" data-act="start-over">Start over</button><button class="btn" data-act="update">Update case</button></div>`;
@@ -1222,7 +1273,9 @@ function overlayHtml() {
     const ok = updOk(u);
     return sheet(`<h2>Update your case</h2><p class="sub">Choose what happened.</p>
       <div role="radiogroup">${opts.map(([v, l, s]) => `<label class="radio-card ${u.outcome === v ? "on" : ""}"><input type="radio" name="outcome" value="${v}" data-in="upd-outcome" ${u.outcome === v ? "checked" : ""}><span><b>${esc(l)}</b><small>${esc(s)}</small></span></label>`).join("")}</div>
-      ${u.outcome === "reported_official" ? `<label class="fl" for="upd-ack">Acknowledgement number</label><input class="input" id="upd-ack" data-in="upd-ack" inputmode="numeric" autocomplete="off" placeholder="14 digits" value="${esc(u.ack || "")}">` : ""}
+      ${u.outcome === "reported_official" ? `<label class="fl" for="upd-ack">Acknowledgement number</label><input class="input" id="upd-ack" data-in="upd-ack" inputmode="numeric" autocomplete="off" placeholder="14 digits" value="${esc(u.ack || "")}">
+      <label class="fl" for="upd-officer">What did the officer tell you to do? <span class="opt">(optional)</span></label>
+      <textarea class="input" id="upd-officer" data-in="upd-officer" maxlength="1000">${esc(u.officer || "")}</textarea>` : ""}
       ${u.outcome === "reported_to_bank" ? `<label class="fl" for="upd-date">Date you reported to ${esc(bs)}</label><input class="input" type="date" id="upd-date" data-in="upd-date" max="${CFG.today.slice(0, 10)}" value="${esc(u.date || "")}">` : ""}
       <label class="fl" for="upd-ref">${esc(bs)} complaint reference (optional)</label>
       <input class="input" id="upd-ref" data-in="upd-ref" placeholder="e.g. ${esc(bs)}/CMS/…" value="${esc(u.ref || "")}">
@@ -1486,7 +1539,7 @@ async function onContinue() {
       return next(5);
     }
     if (step === 6) {
-      const view = await api("POST", "/api/case", { ...payload(), ack: S.ack.replace(/\s/g, ""), reviewed: S.reviewed, attachments: S.attachments });
+      const view = await api("POST", "/api/case", { ...payload(), ack: S.ack.replace(/\s/g, ""), officer_notes: S.officer, reviewed: S.reviewed, attachments: S.attachments });
       S.caseId = view.case_id;
       S.caseView = view;
       rememberCase(view);
@@ -1544,7 +1597,8 @@ function fullSummary() {
     `1930 / NCRP acknowledgement: ${v.ack || "not reported yet"}`, "", "DETAILS (confirmed by you)",
     ...(S.about.name ? [`  Name: ${S.about.name}`] : []), ...(S.about.phone ? [`  Phone: ${S.about.phone}`] : []),
     ...Object.entries(v.summary).map(([k, x]) => `  ${k}: ${x}`),
-    ...(S.about.story ? ["", "WHAT HAPPENED", "  " + S.about.story] : []),
+    ...(S.about.story ? ["", "WHAT HAPPENED", ...mask(S.about.story).split("\n").map((x) => "  " + x.trim())] : []), // a follow-up answer is its own line
+    ...(v.officer_notes ? ["", "WHAT THE OFFICER TOLD YOU TO DO", ...v.officer_notes.split("\n").map((x) => "  " + x)] : []),
     "", "DEADLINES", ...v.deadlines.map((d) => `  ${d.title} (${d.sub}): ${d.right}`), `  Next check: ${v.next_check_label}`,
     ...(v.attachments?.length ? ["", "SUPPORTING FILES (kept by you, not verified)", ...v.attachments.map((a) => `  ${a.name}`)] : []),
     ...(g ? ["", "WHAT TO DO NOW", ...g.steps.map((x) => "  • " + x)] : []),
@@ -1557,7 +1611,7 @@ function summaryText() {
   if (v) return [`Golden Hour case ${v.case_id}`, `1930 acknowledgement: ${v.ack}`, ...Object.entries(v.summary).map(([k, x]) => `${k}: ${x}`)].join("\n");
   const d = S.details;
   return [`Fraud report summary`, `Amount: ${d.amount ? "₹" + fmtInr(amountNum(d.amount)) : "?"}`, `Date & time: ${fmtDt(d.datetime) || "?"}`,
-    `Bank: ${d.bank || "?"}`, `UTR: ${d.utr_missing ? "not yet known" : d.utr || "?"}`, `Paid to: ${d.payee_unknown ? "not known" : d.payee || "?"}`,
+    `Bank: ${d.bank || "?"}`, `UTR: ${d.utr_missing ? "not yet known" : d.utr || "?"}`, `Paid to: ${d.payee_unknown ? "not known" : mask(d.payee, [], true) || "?"}`,
     `Scam type: ${S.about.scam_type || "?"}`, S.ack ? `1930 acknowledgement: ${S.ack}` : ""].filter(Boolean).join("\n");
 }
 function icsFor(dateIso, title, desc) {
@@ -1741,7 +1795,7 @@ const ACTIONS = {
   async "save-update"() {
     const f = ui.overlay.form;
     try {
-      const v = await api("POST", `/api/case/${encodeURIComponent(S.caseId)}/update`, { outcome: f.outcome, bank_reported_on: f.date, bank_reference: f.ref, ack: (f.ack || "").replace(/\s/g, "") });
+      const v = await api("POST", `/api/case/${encodeURIComponent(S.caseId)}/update`, { outcome: f.outcome, bank_reported_on: f.date, bank_reference: f.ref, ack: (f.ack || "").replace(/\s/g, ""), officer_notes: f.officer || "" });
       S.caseView = v;
       closeOverlay();
       render();
@@ -1819,7 +1873,7 @@ function onInput(ev) {
   }
   if (key === "intake" || key === "intake-date" || key === "intake-time") {
     const I = S.intake;
-    if (key === "intake") I.edits[el.dataset.k] = el.value;
+    if (key === "intake") I.edits[el.dataset.k] = maskedBox(el) === undefined ? el.value : mask(el.value, [], maskedBox(el));
     else {
       const [d, tm] = [$('[data-in="intake-date"]').value, $('[data-in="intake-time"]').value];
       I.edits.datetime = d ? d + (tm ? "T" + tm : "") : "";
@@ -1837,7 +1891,7 @@ function onInput(ev) {
     el.closest(".tick").classList.toggle("is-on", el.checked);
     touched(1);
   } else if (key.startsWith("about.")) {
-    S.about[key.slice(6)] = el.value;
+    S.about[key.slice(6)] = maskedBox(el) === undefined ? el.value : mask(el.value);
     touched(2);
   } else if (key === "sms") {
     if (S.proof.kind === "sample" && el.value === S.proof.text) return;
@@ -1864,7 +1918,7 @@ function onInput(ev) {
     return;
   } else if (key === "field") {
     const k = el.dataset.k;
-    S.details[k] = el.value;
+    S.details[k] = maskedBox(el) === undefined ? el.value : mask(el.value, [], true);
     const err = fieldError(k);
     S.fstate[k] = { ...(S.fstate[k] || { status: "missing" }), resolved: !err && S.fstate[k]?.resolved };
     const msg = $(`#msg-${k}`);
@@ -1873,7 +1927,10 @@ function onInput(ev) {
     const ok = $(`[data-act="field-ok"][data-k="${k}"]`);
     if (ok) ok.disabled = !!err;
     const row = $(`#row-${k}`);
-    if (row) { row.className = `frow ${rowClass(k)}`; const val = $(".val", row); const v = rowValue(k); val.textContent = v || "Not found"; val.classList.toggle("empty", !v); }
+    if (row) {
+      row.className = `frow ${rowClass(k)}`; const val = $(".val", row); const v = rowValue(k); val.textContent = v || "Not found"; val.classList.toggle("empty", !v);
+      $(".lbl", row).textContent = fieldLabel(FIELDS.find((f) => f.k === k));
+    }
     touched(4);
   } else if (key === "ack") {
     S.ack = el.value;
@@ -1883,6 +1940,13 @@ function onInput(ev) {
     msg.className = `field-msg ${S.ack ? (c.ok ? "good" : "bad") : ""}`;
     el.className = `input ${S.ack ? (c.ok ? "good" : "bad") : ""}`;
     touched(5);
+  } else if (key === "said") { // call companion: a helper only, not a gate
+    S.said[el.dataset.k] = el.checked;
+    el.closest(".tick").classList.toggle("is-on", el.checked);
+    save();
+  } else if (key === "officer") {
+    S.officer = el.value;
+    save();
   } else if (key === "reviewed") {
     if (!(S.reviewed.ncrp_viewed && S.reviewed.letter_viewed)) { el.checked = false; return; }
     S.reviewed.confirmed = el.checked;
@@ -1894,6 +1958,7 @@ function onInput(ev) {
     if (key === "upd-date") f.date = el.value;
     if (key === "upd-ref") f.ref = el.value;
     if (key === "upd-ack") f.ack = el.value;
+    if (key === "upd-officer") f.officer = el.value;
     const btn = $("#upd-save");
     if (btn) btn.disabled = !updOk(f);
     return;
@@ -1902,6 +1967,14 @@ function onInput(ev) {
 }
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
+// The story and payee boxes show what is typed, so it can be checked; on leaving the box an account number turns
+// into XXXX + its last 4 digits. Only the masked form is ever stored or sent (onInput above).
+document.addEventListener("focusout", (ev) => {
+  const el = ev.target, account = maskedBox(el);
+  if (account === undefined) return;
+  const masked = mask(el.value, [], account);
+  if (masked !== el.value) el.value = masked;
+});
 
 /* ---------------- bridge for the voice assistant (web/voice.js) ----------------
  * Read-only progress, going back to a step already reached (the same rule as the step menu),

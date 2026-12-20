@@ -2,24 +2,51 @@
 
 Helps someone who has just lost money to an online payment scam: they talk to an AI assistant (voice or text, English or Hindi), confirm a structured incident summary, and get guidance on what to do now, the details for 1930 and cybercrime.gov.in, a bank dispute letter, a deadline tracker and a case summary. It never files, calls or contacts a bank for anyone, and never asks for an OTP or PIN. How the agents work together: [ADR 015](docs/adr/015-ai-first-step-1-and-agent-coordination.md). [ADR 016](docs/adr/016-natural-step-1-conversation.md) makes the conversation more natural: urgent advice first, amounts in words, answers to questions, empathy, natural speech and interrupting by voice.
 
-Booth website: [`site/`](site/README.md) · Design: [docs/DESIGN.md](docs/DESIGN.md) · Rules for contributors and Claude Code: [CLAUDE.md](CLAUDE.md)
+It is an 8-day student demo (16–23 Dec 2026) on **synthetic cases only**, not a live service.
+
+**Watch the 3-minute demo:** [docs/demo/golden-hour-demo-3min.mp4](docs/demo/golden-hour-demo-3min.mp4) (1280×720, captions burned in: first screen with “Call 1930 now”, the conversation, review, proof, call script and call companion, checked documents, the case with deadlines and letters, then the Streamlit app).
+
+Booth website: [`site/`](site/README.md) · Design: [docs/DESIGN.md](docs/DESIGN.md) · Rules for contributors and Claude Code: [CLAUDE.md](CLAUDE.md) · Public links: [how to switch them on](#public-links)
 
 Progress by milestone: [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Quick start (Mac, Linux or Windows)
 
-Needs Python 3.9 or newer (the one that comes with macOS works). No API key is needed for the demo.
+Needs Python 3.9 or newer (the one that comes with macOS works). No API key or account is needed for the demo.
 
 ```bash
 git clone https://github.com/NisuTanmay1234/ISP-project.git
 cd ISP-project
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install pydantic pytest
+pip install -r requirements.txt  # or just: pip install pydantic pytest  (enough for the web app)
+```
+
+**Web app (the full version, with voice):**
+
+```bash
 python3 server.py
 ```
 
 Then open **http://localhost:8000**: one website with the project showcase and, under **Get help**, the working assistant (the app on its own is at http://localhost:8000/app/). Stop it with Ctrl+C. Use `python3 server.py --port 8080` if 8000 is taken.
+
+**Streamlit app (simpler, no voice; the same agents):**
+
+```bash
+streamlit run app.py             # opens http://localhost:8501
+```
+
+### Talking to the Step 1 assistant (free, no key)
+
+The Step 1 conversation can be typed or spoken. Speaking uses the browser's own speech recognition and speech
+synthesis (Chrome, Edge, Safari): no account, no key, no cost ([ADR 015](docs/adr/015-ai-first-step-1-and-agent-coordination.md),
+[ADR 016](docs/adr/016-natural-step-1-conversation.md)). In Chrome, the browser sends the audio to Google's speech service.
+The voice intake from issue #35 was built this way, **without Sarvam AI**: there is no Sarvam key to set up, and
+`server.py` calls no paid service.
+
+The optional voice assistant **PaisaBodyguard** (a separate talking guide that explains scams and the steps) has three
+providers, chosen with `VOICE_PROVIDER` in `.env`: `local` (free, on a Mac), `anvevoice` (free plan) or `openai` (paid).
+With none set up, the app works the same without it.
 
 ### Voice assistant: free and local (recommended)
 
@@ -84,7 +111,7 @@ times, Back/Help taps and a 1–7 ease score are kept, in the git-ignored `study
 
 ### The seven steps
 
-The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`:
+The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`. Its home screen offers **Call 1930 now** (free, 24 hours; a plain `tel:1930` link, never a gate) above **Talk to the assistant** (PR #55, ADR 017, proposed). Then:
 
 | Step | Screen | You can't continue until… |
 |---|---|---|
@@ -105,28 +132,54 @@ anyone, files anything or asks for an OTP, PIN or fee.
 Demo clock: “today” is 6 Jan 2027, so the sample cases fall under the 2027 rules. Run
 `GHA_REAL_CLOCK=1 python3 server.py` to use the real time in India.
 
-## Full setup (for building the AI agents)
+## Settings (`.env`, optional)
 
-Needs Python 3.11 or 3.12 and an Anthropic API key.
+Nothing needs a key. `.env` only chooses the voice assistant and the optional free local AI:
 
 ```bash
-git clone https://github.com/NisuTanmay1234/ISP-project.git
-cd ISP-project
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env             # then put your key after ANTHROPIC_API_KEY=
+cp .env.example .env             # then edit VOICE_PROVIDER, ANVEVOICE_EMBED_ID, LOCAL_AI, …
 ```
 
-Never commit `.env`. If a key leaks, delete it in the Anthropic Console at once.
+The Triage, Drafter and separate Checker run on a free local model when `scripts/local_voice/run.sh` is running
+([ADR 014](docs/adr/014-local-ai-agents.md)); otherwise fixed templates and code checks stand in. No Anthropic key is
+used by the current code (`ANTHROPIC_API_KEY` in `.env.example` is kept for the agents planned in docs/DESIGN.md).
+Never commit `.env` or any key. If a key leaks, revoke it at once.
 
 ## Run
 
 ```bash
 python3 server.py      # the website at http://localhost:8000 (the app alone at /app/)
-streamlit run app.py   # the earlier Streamlit prototype
-pytest
+streamlit run app.py   # the simple Streamlit version (no voice) at http://localhost:8501
+python3 -m pytest -q   # the tests
 ```
+
+## Tests
+
+```bash
+python3 -m pytest -q             # 500+ tests, about 15 s, no network or key needed
+```
+
+Browser tests (need Node.js and Playwright: `npm install -g playwright && npx playwright install chromium`). Start
+`python3 server.py` first (or `--port N` and `BASE=http://localhost:N`), then:
+
+| Test | Checks |
+|---|---|
+| `node tests/e2e/journeys_e2e.js` | Eight customer journeys end to end (UPI scam, unauthorised debit, no UTR, missing answers, corrections, Hindi, voice and text, going back), the website's embedded assistant, phone and desktop layouts |
+| `node tests/e2e/intake_e2e.js` | Step 1 conversation, review, editing and confirming |
+| `node tests/e2e/voice_turns_e2e.js` | Talk mode turn-taking with stand-in speech services |
+| `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
+| `node tests/e2e/mask_e2e.js` | Account masking in the browser matches Python |
+| `node tests/e2e/study_e2e.js` | The booth timed test |
+| `node tests/e2e/anvevoice_e2e.js`, `voice_e2e.js`, `local_voice_e2e.js` | The PaisaBodyguard providers (see the voice sections above) |
+
+## Safety rules
+
+- Only synthetic data: never real screenshots, account numbers, UTRs, UPI IDs, OTPs or PINs.
+- The app never files a complaint, calls anyone, freezes or moves money, asks for an OTP, PIN, password or fee, or promises recovery. 1930, cybercrime.gov.in, the bank and the police are the only official channels, and the app keeps pointing to them.
+- An OTP or PIN typed by mistake is hidden (`••••`) before anything is stored or drafted; account and phone numbers are masked to the last 4 digits.
+- No step can be skipped: every gate in `agents/shared/validation.py` is checked by the server as well as the browser. The voice assistant can explain and guide, never fill, tick or continue; the app ignores clicks and typing that don't come from a real person.
+- Deadlines are plain code (`agents/tracker/`), rules come from the dated `rules/rulebook.json`, and every draft is checked by a separate checker.
+- Keys stay in `.env` (git-ignored); only the public AnveVoice embed id reaches the page.
 
 ## Demo mode
 
@@ -136,23 +189,83 @@ screenshot reader, simple triage rules and fixed draft templates), and `agents/d
 for the confirmed amount and UTR and for unsafe wording. Deadlines come from
 `rules/rulebook.json`, checked against the RBI and MHA documents on 19 Dec 2026.
 
-## Public link on Streamlit Community Cloud
+## Public links
 
-1. Sign in at share.streamlit.io with the GitHub account that can see this repo.
-2. Click **Create app** → **Deploy a public app from GitHub**.
-3. Repository `NisuTanmay1234/ISP-project`, branch `main` (or the branch you want to show), main file `app.py`.
-4. Under **Advanced settings**, pick Python 3.12. No secrets are needed for demo mode.
-   When the AI agents are added, put `ANTHROPIC_API_KEY = "..."` under **Secrets**, never in the repo.
-5. Click **Deploy**. Every push to that branch updates the link.
+Both links are free and need the repository owner's login once. Both publish the `main` branch, so merge the
+finished work into `main` first.
 
-Saved cases live on the app's disk and can be wiped when the app restarts.
+### The booth website on GitHub Pages
+
+The workflow `.github/workflows/pages.yml` (“Deploy booth site to GitHub Pages”) publishes the `site/` folder. Its
+recent runs failed only because Pages is not switched on for the repository yet. To fix it (about 2 minutes):
+
+1. On GitHub, open the repository → **Settings** → **Pages** (left menu, under “Code and automation”).
+2. Under **Build and deployment** → **Source**, choose **GitHub Actions**.
+3. Open the **Actions** tab → **Deploy booth site to GitHub Pages** → the latest run → **Re-run all jobs**
+   (or **Run workflow** on `main`).
+4. When it turns green, the site is at **https://nisutanmay1234.github.io/ISP-project/**. Every push to `main` that
+   changes `site/` updates it.
+
+GitHub Pages only serves static files, so there the website shows the recorded walkthrough and a simpler in-browser
+copy of the sample cases instead of the live assistant; the live app needs `python3 server.py` (or the Streamlit link).
+
+### The Streamlit app on Streamlit Community Cloud
+
+`app.py` is a simple Streamlit version of the same flow (no voice): sample cases, the SMS reader, triage,
+the 1930 call script, the checked NCRP fields and bank letter, deadlines, the restoration claim and
+escalation letter, and the case summary. It calls the same code as `server.py`, so both give the same
+results. The full app with the voice assistant needs `python3 server.py` on your own computer.
+
+Run it on your computer first:
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py          # opens http://localhost:8501
+```
+
+Then make a public link (free, about 5 minutes):
+
+1. Go to **share.streamlit.io** and click **Continue with GitHub**. Use a GitHub account that can see
+   `NisuTanmay1234/ISP-project`, and allow Streamlit to read your repositories when GitHub asks.
+2. Click **Create app** (top right), then **Deploy a public app from GitHub**.
+3. Fill in: **Repository** `NisuTanmay1234/ISP-project`, **Branch** `main`, **Main file path** `app.py`.
+   Optionally pick a name under **App URL** (for example `golden-hour-assistant`).
+4. Click **Advanced settings**, choose **Python 3.12**, leave **Secrets** empty (demo mode needs no key),
+   and click **Save**.
+5. Click **Deploy**. The first start takes 2–3 minutes while it installs `requirements.txt`; then the app
+   opens at your `….streamlit.app` link. Share that link.
+6. Every push to `main` updates the app. If it ever shows an error, open **Manage app** (bottom right) to
+   see the log, and click **⋮ → Reboot app** to restart it.
+
+Good to know:
+- Saved cases live on the app's temporary disk and disappear when Streamlit restarts the app (the app says so on
+  the case screen). Use **Download summary** to keep a copy.
+- "Today" is the demo date 6 Jan 2027, like `server.py`, so the sample cases fall under the 2027 rules.
+- Only synthetic data. Never put a real `.env`, key or bank detail in the repository; any future key goes under
+  **Secrets** in the app's settings (the local `.streamlit/secrets.toml` is git-ignored).
+- Free apps go to sleep after a few days without visitors; the first visitor then clicks **Yes, get this app back
+  up!** and waits a minute.
+
+## Demo video
+
+[docs/demo/golden-hour-demo-3min.mp4](docs/demo/golden-hour-demo-3min.mp4): about 3 minutes, H.264, under 4 MB, on
+synthetic case “Fake KYC call” (₹48,500, HDFC). It was recorded with Playwright and captioned with ffmpeg by
+`scripts/demo_video/`. To record it again (needs Node.js, Playwright, ffmpeg and the Inter font):
+
+```bash
+python3 server.py --port 8741                                      # window 1
+streamlit run app.py --server.port 8742 --server.headless true     # window 2
+node scripts/demo_video/record.js
+python3 scripts/demo_video/make_video.py docs/demo/golden-hour-demo-3min.mp4
+```
 
 ## Repository map
 
 ```
 ISP-project/
 ├── server.py              # runs everything: the website, the app and the JSON API (python3 server.py)
-├── app.py                 # earlier Streamlit prototype (kept for Streamlit Cloud)
+├── app.py                 # simple Streamlit version (no voice), same code as server.py; for Streamlit Cloud
+├── .streamlit/config.toml # theme for app.py
 ├── requirements.txt · pytest.ini · .env.example (copy to .env; never commit .env)
 ├── README.md · CLAUDE.md · PRIVACY.md
 │
@@ -179,6 +292,7 @@ ISP-project/
 │
 ├── scripts/
 │   ├── booth_data.py · capture_booth_media.js   # website numbers and screenshots
+│   ├── demo_video/        # records and captions the 3-minute demo video
 │   ├── reader_eval.py · study_report.py          # accuracy and timed-test reports
 │   ├── anvevoice_knowledge.py                    # knowledge file for the AnveVoice widget
 │   ├── i18n/              # Hindi text for the app and website (build.py makes the files)
@@ -189,6 +303,7 @@ ISP-project/
 ├── docs/
 │   ├── DESIGN.md · MILESTONES.md
 │   ├── adr/               # decisions, 011 onward
+│   ├── demo/              # the 3-minute demo video
 │   ├── research/          # product report, product ideas, research notes
 │   ├── review/            # Hindi review sheets, rulebook source check
 │   ├── testing/           # booth timed test: how to run it, results

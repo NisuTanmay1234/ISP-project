@@ -80,6 +80,10 @@ class CaseFile(BaseModel):
     bank_reported_on: Optional[date] = None
     bank_reference: Optional[str] = None
     victim: dict[str, str] = {}
+    # Call companion (step 5): what the 1930 officer told the person to do, masked (demo.mask) before saving.
+    officer_notes: Optional[str] = None
+    # How the money went, as confirmed (a key of demo.CHANNELS, "" if not known): the letters name only this channel.
+    payment_method: str = ""
 
 
 class Guidance(BaseModel):
