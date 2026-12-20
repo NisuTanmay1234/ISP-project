@@ -618,3 +618,9 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
 .call1930 .icon-phone { width: 22px; height: 22px; }
 .call-now p { margin: 10px 2px 0; font-size: .9rem; line-height: 1.45; color: #e4ecfb; }
 .call-now p b { color: #fff; margin-right: 4px; }
+
+/* "Call 1930 now" on the first screen (ADR 017) follows the colour rule: gold = act now */
+.hero-home .btn.call1930 { background: linear-gradient(120deg, #f4c04f, #e39a1f) !important; border-color: transparent; color: #3b2500 !important;
+  box-shadow: 0 12px 26px -14px rgba(214, 140, 20, 0.95); font-weight: 700; }
+.hero-home .btn.call1930:hover { filter: brightness(1.05); background: linear-gradient(120deg, #f4c04f, #e39a1f) !important; }
+.hero-home .btn.call1930 svg, .hero-home .btn.call1930 .icon-phone { color: #3b2500 !important; stroke: currentColor; }

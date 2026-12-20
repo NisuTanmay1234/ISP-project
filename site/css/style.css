@@ -639,3 +639,8 @@ body[data-view="team"] { background: linear-gradient(180deg, #f3f1fb 0%, #f4f7fc
   .key-human { background: #0f342f; color: #8fe8d8; border-color: #1f6b60; }
   .key-ai { background: #1b2a52; color: #c6d5ff; border-color: #2c3d6b; }
 }
+
+/* "Call 1930 now" in the hero follows the colour rule: gold = act now */
+.btn-call { background: linear-gradient(120deg, #f4c04f, #e39a1f); color: #3b2500; border-color: transparent; font-weight: 700;
+  box-shadow: 0 12px 26px -14px rgba(214, 140, 20, 0.95); }
+.btn-call:hover { background: linear-gradient(120deg, #f6c95f, #e8a42c); border-color: transparent; color: #3b2500; }
