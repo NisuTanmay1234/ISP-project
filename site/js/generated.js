@@ -16,7 +16,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Intake agent (code rules)",
-      "ms": 14.5,
+      "ms": 13.3,
       "note": "Asked 6 questions, one at a time, and noted: ₹48,500; 5 Jan 2027, 11:05; Fake KYC call; HDFC Bank; 633820147755; kyc.update.help@okaxis. Nothing it wasn't told."
     },
     {
@@ -26,7 +26,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Extractor (code stand-in)",
-      "ms": 0.2,
+      "ms": 0.3,
       "note": "Read 5 of 5 fields. None marked “please check”.",
       "out": [
         [
@@ -258,9 +258,9 @@ window.RESULTS = {
   "metrics": [
     {
       "label": "Fields read: unseen message styles",
-      "measured": "43 / 50",
+      "measured": "47 / 50",
       "target": "≥ 90% of fields",
-      "note": "Styles in no tuning set, run once. All 7 misses are blanks the person fills in, never wrong values. Payee names are the weak spot."
+      "note": "Styles in no tuning set (written for issue #12; one wrong UTR it exposed was then fixed). All 3 misses are blanks the person fills in, never wrong values. Payee names are the weak spot."
     },
     {
       "label": "Fields read: held-out messages",
@@ -282,7 +282,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "1.3 ms",
+      "measured": "1.2 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },

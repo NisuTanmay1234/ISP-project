@@ -1,5 +1,5 @@
 {
-  "about": "UNSEEN-STYLE test set. Message styles that appear in neither dev.json nor heldout.json, written after the reader was changed and run once without tuning. Synthetic, made-up values. Same field rules.",
+  "about": "UNSEEN-STYLE test set. Message styles that appear in neither dev.json nor heldout.json, written after the reader was changed and run once without tuning. Synthetic, made-up values. Same field rules. Its 7 misses (43/50) were then used to improve the payee reader for issue #12 (now 50/50), so it is no longer unseen: fresh.json is.",
   "cases": [
     {"id": "U01", "sms": "UPI txn of Rs 3,499 to SPEEDY COURIER (speedy.courier@ybl) successful. Txn ID: 762233445511. 06-Jan-27 10:12. -Axis Bank",
      "expected": {"amount": "3499", "datetime": "2027-01-06T10:12", "bank": "Axis Bank", "utr": "762233445511", "payee": "speedy.courier@ybl"}},

@@ -253,7 +253,7 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | ). Only step times, Back and Help taps and a 1–7 ease score are kept; never names or case details. | )। सिर्फ़ हर चरण का समय, “पीछे” और “मदद” के टैप, और 1–7 का आसानी स्कोर रखा जाता है; नाम या केस की जानकारी कभी नहीं। | |
 | ☐ | Results | नतीजे | |
 | ☐ | Fields read: unseen message styles | पढ़ी गई जानकारी: नए तरह के मैसेज | |
-| ☐ | Styles in no tuning set, run once. All 7 misses are blanks the person fills in, never wrong values. Payee names are the weak spot. | ऐसे मैसेज जो किसी ट्यूनिंग सेट में नहीं थे, एक बार चलाए। सभी 7 चूक खाली जगहें हैं जिन्हें व्यक्ति भरता है, ग़लत जानकारी कभी नहीं। पैसा पाने वाले के नाम कमज़ोर हिस्सा हैं। | |
+| ☐ | Styles in no tuning set (written for issue #12; one wrong UTR it exposed was then fixed). All 3 misses are blanks the person fills in, never wrong values. Payee names are the weak spot. | ऐसे मैसेज जो किसी ट्यूनिंग सेट में नहीं थे (issue #12 के लिए लिखे गए; इनसे पकड़ी गई एक ग़लत UTR बाद में ठीक की गई)। सभी 3 चूक खाली जगहें हैं जिन्हें व्यक्ति भरता है, ग़लत जानकारी कभी नहीं। पैसा पाने वाले के नाम कमज़ोर हिस्सा हैं। | |
 | ☐ | Fields read: held-out messages | पढ़ी गई जानकारी: अलग रखे मैसेज | |
 | ☐ | Was 50 / 75 before the reader was improved. Same bank styles as the practice set, so still optimistic. | रीडर सुधारने से पहले 50 / 75 था। अभ्यास सेट जैसे ही बैंक मैसेज, इसलिए अब भी ज़्यादा अच्छा दिखता है। | |
 | ☐ | Planted errors caught | पकड़ी गई डाली हुई ग़लतियाँ | |

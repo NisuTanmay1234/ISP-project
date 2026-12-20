@@ -36,6 +36,20 @@
     {"id": "D17", "sms": "Your a/c no. XXXXXX4521 is debited for Rs.2,750.00 on 04.01.2027 and a/c XXXXXX8890 credited (UPI Ref no 701344556677) -Central Bank of India",
      "expected": {"amount": "2750", "datetime": "2027-01-04", "bank": "Central Bank of India", "utr": "701344556677", "payee": "A/c XXXXXX8890"}},
     {"id": "D18", "sms": "INR 640.00 debited from AU Small Finance Bank A/c XX1100 on 04/01/27 22:10 to VPA pizza.hub@ybl. UPI Ref 701455667788.",
-     "expected": {"amount": "640", "datetime": "2027-01-04T22:10", "bank": "AU Small Finance Bank", "utr": "701455667788", "payee": "pizza.hub@ybl"}}
+     "expected": {"amount": "640", "datetime": "2027-01-04T22:10", "bank": "AU Small Finance Bank", "utr": "701455667788", "payee": "pizza.hub@ybl"}},
+    {"id": "D19", "sms": "Money sent: ₹2,300 sent to Sunil P via Google Pay from ICICI Bank XX4410 on 4 Jan 2027 at 6:12 pm. UTR: 701566778899",
+     "expected": {"amount": "2300", "datetime": "2027-01-04T18:12", "bank": "ICICI Bank", "utr": "701566778899", "payee": "Sunil P"}},
+    {"id": "D20", "sms": "Your Axis Bank account XX7712 has been debited for INR 9,000.00 towards IMPS to beneficiary GOLD LOAN DESK on 04JAN2027. IMPS Ref 701677889900.",
+     "expected": {"amount": "9000", "datetime": "2027-01-04", "bank": "Axis Bank", "utr": "701677889900", "payee": "GOLD LOAN DESK"}},
+    {"id": "D21", "sms": "Dear Customer, your Bank of Maharashtra a/c XXXXXX2201 is debited for Rs. 1,450/- on 04-01-2027 through UPI txn 701788990011 to WATER BILL SEVA. Avl Bal Rs. 900.00",
+     "expected": {"amount": "1450", "datetime": "2027-01-04", "bank": "Bank of Maharashtra", "utr": "701788990011", "payee": "WATER BILL SEVA"}},
+    {"id": "D22", "sms": "Txn of INR 2,199 on RBL Bank Credit Card XX5521 at GADGET WORLD on 04-JAN-27 19:40:10. Avl lmt INR 30,000. Not you? Call 1800 121 9050",
+     "expected": {"amount": "2199", "datetime": "2027-01-04T19:40", "bank": "RBL Bank", "utr": null, "payee": "GADGET WORLD"}},
+    {"id": "D23", "sms": "तुरंत सूचना: आपके यूनियन बैंक खाते *7781 से 04-01-2027 11:20 को ₹4,500 इनाम केंद्र को भेजे गए। यूपीआई रेफ: 701899001122",
+     "expected": {"amount": "4500", "datetime": "2027-01-04T11:20", "bank": "Union Bank of India", "utr": "701899001122", "payee": "इनाम केंद्र"}},
+    {"id": "D24", "sms": "INR 6,000.00 sent by NEFT from your Kotak a/c XX3302 on 04/01/2027 16:05 to beneficiary RENT HOUSE. Ref KKBK270041234567",
+     "expected": {"amount": "6000", "datetime": "2027-01-04T16:05", "bank": "Kotak Mahindra Bank", "utr": null, "payee": "RENT HOUSE"}},
+    {"id": "D25", "sms": "Rs 2,000.00 withdrawn at ATM on 04-01-27 10:00 from SBI A/c XX1187. Not you? Call us at Customer Care on 1800 1234",
+     "expected": {"amount": "2000", "datetime": "2027-01-04T10:00", "bank": "State Bank of India", "utr": null, "payee": null}}
   ]
 }

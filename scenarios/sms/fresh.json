@@ -1,0 +1,25 @@
+{
+  "about": "FRESH test set (20 Dec 2026). Written for issue #12 before the payee-reader change and never used to tune it: 40/50 before, 46/50 after (payee 2/10 -> 8/10). It did expose one wrong value (F03: a UTR cut out of the NEFT reference SBIN2270...), which was then fixed: 47/50. Synthetic, made-up values. Same field rules.",
+  "cases": [
+    {"id": "F01", "sms": "INR 2,450.00 spent on ICICI Bank Card XX3321 on 07-Jan-27 at FLIPKART INTERNET. Avl Lmt: INR 45,210.00. If not you, call 1800 2662.",
+     "expected": {"amount": "2450", "datetime": "2027-01-07", "bank": "ICICI Bank", "utr": null, "payee": "FLIPKART INTERNET"}},
+    {"id": "F02", "sms": "You've sent ₹5,500 to Meena Traders using Google Pay. UPI transaction ID 771234509876. Debited from Axis Bank a/c ••4410 on 7 Jan 2027, 4:18 PM",
+     "expected": {"amount": "5500", "datetime": "2027-01-07T16:18", "bank": "Axis Bank", "utr": "771234509876", "payee": "Meena Traders"}},
+    {"id": "F03", "sms": "Rs 15000 transferred via NEFT from your SBI A/c XX9012 to beneficiary ANIL KUMAR SHARMA on 07/01/2027 11:30. Ref No SBIN227007123456",
+     "expected": {"amount": "15000", "datetime": "2027-01-07T11:30", "bank": "State Bank of India", "utr": null, "payee": "ANIL KUMAR SHARMA"}},
+    {"id": "F04", "sms": "Dear Customer, Rs.999.00 has been debited from your Bank of Maharashtra a/c XX7788 towards UPI payment to lottery.claim@okaxis on 07-01-2027 at 09:05. UPI Ref 772345610987.",
+     "expected": {"amount": "999", "datetime": "2027-01-07T09:05", "bank": "Bank of Maharashtra", "utr": "772345610987", "payee": "lottery.claim@okaxis"}},
+    {"id": "F05", "sms": "Acct XX1109 debited Rs 3,200.00 on 07Jan27 UPI Ref 773456721098 Payee QUICK REFUND CELL -Kotak",
+     "expected": {"amount": "3200", "datetime": "2027-01-07", "bank": "Kotak Mahindra Bank", "utr": "773456721098", "payee": "QUICK REFUND CELL"}},
+    {"id": "F06", "sms": "आपके एचडीएफसी बैंक खाते XX3390 से 07-01-2027 को ₹12,000 रिफंड सेल को भेजे गए। यूपीआई संदर्भ 774567832109",
+     "expected": {"amount": "12000", "datetime": "2027-01-07", "bank": "HDFC Bank", "utr": "774567832109", "payee": "रिफंड सेल"}},
+    {"id": "F07", "sms": "IMPS of Rs 7,000.00 from A/c XX5521 to A/c XX8813 (IFSC YESB0000123) done on 07-01-27 18:44. IMPS Ref 700778899001. -Yes Bank",
+     "expected": {"amount": "7000", "datetime": "2027-01-07T18:44", "bank": "Yes Bank", "utr": "700778899001", "payee": "A/c XX8813"}},
+    {"id": "F08", "sms": "Rs.1,850 debited from your RBL Bank a/c XX4471 on 07/01/27 for UPI txn to BHARAT GAS AGENCY. RRN 775678943210.",
+     "expected": {"amount": "1850", "datetime": "2027-01-07", "bank": "RBL Bank", "utr": "775678943210", "payee": "BHARAT GAS AGENCY"}},
+    {"id": "F09", "sms": "Transaction alert: INR 640 debited from Federal Bank A/c XX2001 on 07-01-2027 13:12 towards Swiggy. UPI Ref 776789054321",
+     "expected": {"amount": "640", "datetime": "2027-01-07T13:12", "bank": "Federal Bank", "utr": "776789054321", "payee": "Swiggy"}},
+    {"id": "F10", "sms": "₹ 20,000.00 debited from IndusInd Bank A/c XX6650 on 07-JAN-2027 at 20:05 to Mr VIKRAM SINGH (UPI Ref 777890165432)",
+     "expected": {"amount": "20000", "datetime": "2027-01-07T20:05", "bank": "IndusInd Bank", "utr": "777890165432", "payee": "Mr VIKRAM SINGH"}}
+  ]
+}

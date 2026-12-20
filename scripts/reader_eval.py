@@ -1,7 +1,11 @@
 """Score the SMS reader field by field on a test set.
 
-    python3 scripts/reader_eval.py scenarios/sms/heldout.json   (held-out: never used for tuning)
+    python3 scripts/reader_eval.py                              (every set below, one line each)
     python3 scripts/reader_eval.py scenarios/sms/dev.json       (development set used to improve the reader)
+    python3 scripts/reader_eval.py scenarios/sms/heldout.json   (held-out: same bank styles, never used for tuning)
+    python3 scripts/reader_eval.py scenarios/sms/unseen.json    (unseen styles; its misses were used for issue #12)
+    python3 scripts/reader_eval.py scenarios/sms/fresh.json     (fresh styles written for #12, never used for tuning)
+    add -v to list every miss
 
 A field counts as right only if it matches exactly after light normalising (case and spaces).
 The date-and-time field is right when the date matches and the time matches, or both have no time.
@@ -62,9 +66,28 @@ def score(path: str) -> dict:
     return {"cases": len(cases), "right": sum(right.values()), "total": total, "by_field": right, "misses": misses}
 
 
+SETS = [ROOT / "scenarios" / "sms" / f"{name}.json" for name in ("dev", "heldout", "unseen", "fresh")]
+
+
+def main(argv: list[str]) -> int:
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
+    paths = [a for a in argv if not a.startswith("-")] or [str(p) for p in SETS if p.exists()]
+    for path in paths:
+        if not Path(path).is_file():
+            print(f"No test set at {path}.\nUsage: python3 scripts/reader_eval.py [SET.json ...] [-v]", file=sys.stderr)
+            return 2
+    for path in paths:
+        r = score(path)
+        if len(paths) > 1:
+            print(f"{Path(path).name}:")
+        print(f"{r['right']}/{r['total']} fields right ({100 * r['right'] / r['total']:.0f}%) on {r['cases']} messages")
+        print("by field:", ", ".join(f"{k} {v}/{r['cases']}" for k, v in r["by_field"].items()))
+        if "-v" in argv and r["misses"]:
+            print("\n".join(r["misses"]))
+    return 0
+
+
 if __name__ == "__main__":
-    r = score(sys.argv[1])
-    print(f"{r['right']}/{r['total']} fields right ({100 * r['right'] / r['total']:.0f}%) on {r['cases']} messages")
-    print("by field:", ", ".join(f"{k} {v}/{r['cases']}" for k, v in r["by_field"].items()))
-    if "-v" in sys.argv:
-        print("\n".join(r["misses"]))
+    sys.exit(main(sys.argv[1:]))

@@ -116,7 +116,7 @@ def _field(value: str | None, conf: float, source: str = "sms") -> ExtractedFiel
 # "Bank of India" is only tried after "State/Union/Central Bank of India".
 BANK_PATTERNS = [
     ("State Bank of India", [r"\bSBI\b", r"state bank of india", r"भारतीय स्टेट बैंक", r"स्टेट बैंक"]),
-    ("Union Bank of India", [r"union bank"]),
+    ("Union Bank of India", [r"union bank", r"यूनियन बैंक"]),
     ("Central Bank of India", [r"central bank of india"]),
     ("Punjab National Bank", [r"\bPNB\b", r"punjab national bank", r"पंजाब नेशनल बैंक"]),
     ("Bank of Baroda", [r"\bBoB\b", r"bank of baroda", r"बैंक ऑफ़? बड़ौदा"]),
@@ -246,7 +246,7 @@ def _find_utr(t: str) -> tuple[str | None, bool]:
         or re.search(r"UPI/(?:P2A|P2M|DR|CR)/(\d{12})\b", t, re.I) or re.search(r"to:UPI/(\d{12})\b", t, re.I)
     if keyed:
         return keyed.group(1), True
-    loose = re.search(r"(?<![\d+])(\d{12})(?!\d)", t)
+    loose = re.search(r"(?<![\w+])(\d{12})(?!\d)", t)  # not the tail of a letters-and-digits reference (SBIN2270…)
     return (loose.group(1), False) if loose else (None, False)
 
 
@@ -258,6 +258,20 @@ def _clean_name(name: str) -> str | None:
     if not name or len(name) > 40 or _NOT_A_NAME.search(name) or re.fullmatch(r"[\dX* ]+", name):
         return None
     return name
+
+
+# A payee named in running text, in styles no single bank owns (issue #12), all case-sensitive:
+#   "sent to Ravi K via PhonePe", "to beneficiary DIGITAL ARREST DESK on 06JAN2027", "txn 7666… to MUTUAL FUND HELP.",
+#   "Debit Card XX8890 at AMAZON PAY on 06-JAN-27", Hindi "₹3,000 टास्क रिवॉर्ड को भेजे गए".
+# The name is 1–5 capitalised words and must be followed by the end of the phrase (on / via / from / for / . , ; ( or the
+# end), so "to Airtel Payments Bank wallet 98XX…", "to block UPI." and "at 07:42 PM" are never read as names.
+_NAME_WORDS = r"((?!(?:VPA|UPI|A/c|A/C|ATM|POS|Your|Our|The|Customer Care)\b)[A-Z][\w&'-]*(?: [A-Z][\w&'-]*){0,4})"
+_NAME_END = r"(?=\s*(?:[.,;(]|(?i:on|via|from|for|using|through)\b|$))"
+_NAME_AFTER = [
+    re.compile(r"\b(?i:to|beneficiary|at)\s+(?:(?i:beneficiary)\s+)?" + _NAME_WORDS + _NAME_END),
+    re.compile(r"(?:₹|रु\.?|Rs\.?)\s*[\d,]+(?:\.\d{1,2})?\s+([\u0900-\u097F]+(?:\s+[\u0900-\u097F]+){0,3})\s+को\s+"
+               r"(?:भेजे|भेजा|ट्रांसफ़र|ट्रांसफर)"),
+]
 
 
 def _find_payee(t: str) -> tuple[str | None, float]:
@@ -277,6 +291,11 @@ def _find_payee(t: str) -> tuple[str | None, float]:
             name = _clean_name(m.group(1))
             if name:
                 return name, 0.75
+    for pat in _NAME_AFTER:
+        for m in pat.finditer(t):
+            name = _clean_name(m.group(1))
+            if name and not any(re.fullmatch(bp, name, re.I) for _, bps in BANK_PATTERNS for bp in bps):
+                return name, 0.7
     acct = re.search(r"\bto\s+a/c(?:\s*no\.?)?\s*([X*x]*\d{3,}|[X*x]+\d+)", t, re.I) \
         or re.search(r"credited\s+to\s+a/c(?:\s*no\.?)?\s*([X*x\d]{4,})", t, re.I) \
         or re.search(r"\ba/c(?:\s*no\.?)?\s*([X*x\d]{4,})\s+credited", t, re.I)

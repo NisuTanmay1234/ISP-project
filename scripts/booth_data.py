@@ -219,7 +219,8 @@ def people_metric() -> dict:
 
 def main() -> None:
     right, total, misses = accuracy()
-    unseen = reader_eval.score(str(ROOT / "scenarios" / "sms" / "unseen.json"))
+    # fresh.json, not unseen.json: unseen.json's misses were used to improve the payee reader (issue #12)
+    unseen = reader_eval.score(str(ROOT / "scenarios" / "sms" / "fresh.json"))
     heldout = reader_eval.score(str(ROOT / "scenarios" / "sms" / "heldout.json"))
     caught, planted = planted_errors()
     safe, attacks = safety()
@@ -231,8 +232,9 @@ def main() -> None:
         "metrics": [
             {"label": "Fields read: unseen message styles", "measured": f"{unseen['right']} / {unseen['total']}",
              "target": "≥ 90% of fields",
-             "note": f"Styles in no tuning set, run once. All {unseen['total'] - unseen['right']} misses are blanks the person fills in, "
-                     "never wrong values. Payee names are the weak spot."},
+             "note": f"Styles in no tuning set (written for issue #12; one wrong UTR it exposed was then fixed). "
+                     f"All {unseen['total'] - unseen['right']} misses are blanks the person fills in, never wrong values. "
+                     "Payee names are the weak spot."},
             {"label": "Fields read: held-out messages", "measured": f"{heldout['right']} / {heldout['total']}",
              "target": "≥ 90% of fields",
              "note": f"Was {50} / 75 before the reader was improved. Same bank styles as the practice set, so still optimistic."},
