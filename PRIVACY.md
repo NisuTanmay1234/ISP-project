@@ -1,27 +1,24 @@
-# Privacy policy: Golden Hour Assistant booth site
+# Privacy policy: Golden Hour Assistant
 
-Last updated: 19 December 2026 · ISP138 Group 3 (Kritika Lunkad, Hiya Shah, Nisarg Patel, Tanmay Ashiya)
+Last updated: 20 December 2026 · ISP138 Group 3
 
-Golden Hour Assistant is a student project and a demo on made-up (synthetic) data. It is not a live service.
+Golden Hour Assistant is a student project. Do not enter real banking credentials, OTPs, PINs, passwords, or full card details.
 
 ## What we collect
-- **Sign-in only.** If you sign in to use the live sandbox, our sign-in provider, Supabase, keeps your email address.
-  If you use **Continue with Google**, Google shares your name, email address and profile picture with Supabase.
-  We use these only to let you sign in. We do not send you email except sign-in links you ask for.
-- **No bank or case data.** The sandbox works on sample cases. Never enter real account numbers, UTRs, UPI IDs,
-  OTPs, PINs or passwords. Cases made in the app are saved only on the booth laptop and can be deleted in the app.
-- **Booth timed test (optional).** If you agree to the timed test, we keep only how long each step took, how often
-  Back and Help were tapped, and a 1–7 ease score, on the booth laptop. No names, typed values or case details.
-- **Voice assistant (optional).** By default it runs on the booth laptop. If the team switches to a hosted voice
-  service, what you say is sent to that service while you talk.
+- **Sign-in.** Supabase Auth stores the email address and authentication data needed to sign in. If Google sign-in is enabled, Google may share basic profile information as described in the sign-in flow.
+- **Cases.** When the live case-saving feature is enabled, the app stores case information you submit, such as incident details, transaction references, complaint acknowledgement numbers, case status, generated documents and case history, in the project's Supabase database.
+- **Evidence.** If evidence upload is enabled, uploaded files are stored in a private Supabase Storage bucket with access restricted to the signed-in account that owns the case.
+- **Usability testing.** Optional usability metrics may include language, device type, proof category, completion status, step timings and ease scores. Avoid including names or case details in test metrics.
+- **Voice and AI.** If an external voice or AI provider is configured, the information needed for that feature may be sent to that provider while it is used. Check the provider's own privacy terms.
 
-## What we do not do
-We do not sell or share your data, show ads, or use it to train AI models.
+## How access is restricted
+Case, event and attachment records use Supabase Row Level Security so signed-in users can access only records associated with their own account. The API also validates the signed-in user's Supabase session. This is a student project and should not be treated as a bank, police or government reporting channel.
 
-## Keeping and deleting
-Accounts are kept until the project ends (31 January 2027) and then deleted. To have your account deleted earlier,
-open an issue at https://github.com/NisuTanmay1234/ISP-project/issues or tell us at the booth. You can also remove
-the app's access from your Google account at https://myaccount.google.com/permissions.
+## What we do not ask for
+Never share an OTP, UPI PIN, ATM PIN, password, CVV or full card number with the assistant or anyone claiming to help recover money. The assistant does not guarantee recovery of funds.
 
-## Services we use
-Supabase (sign-in), Google (only if you choose Google sign-in), and GitHub (hosts this code).
+## Retention and deletion
+Records remain in the project database until deleted through the app or by the project administrators. Contact the project team through the repository issues page to request help: https://github.com/NisuTanmay1234/ISP-project/issues.
+
+## Services
+The project uses Supabase for authentication, database, file storage and Edge Functions; GitHub for source code; and any optional voice or AI provider explicitly configured by the project team.
