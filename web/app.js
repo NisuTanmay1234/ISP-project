@@ -272,10 +272,17 @@ const FIELDS = [
   { k: "datetime", label: "Date & time" },
   { k: "bank", label: "Bank" },
   { k: "utr", label: "UTR number" },
-  { k: "payee", label: "Paid to (UPI)" },
+  { k: "payee", label: "Paid to" },
   { k: "account_last4", label: "Your account", optional: true },
 ];
 
+/** A row's label; the payee says what it is (a UPI ID or an account), never "UPI" for an account number. */
+function fieldLabel(f) {
+  if (f.k !== "payee" || S.details.payee_unknown) return f.label;
+  const v = String(S.details.payee || "").trim();
+  return /@[a-z]/i.test(v) ? "Paid to (UPI ID)" : /^(?:\+91)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, "")) ? "Paid to (mobile number)"
+    : /\d{4}$/.test(v) ? "Paid to (account)" : f.label;
+}
 function fieldError(k) {
   const d = S.details;
   const v = String(d[k] ?? "").trim();
@@ -1002,7 +1009,7 @@ function editor(k) {
   const extra = k === "utr" ? `<button class="btn small secondary" data-act="toggle-flag" data-flag="utr_missing">${d.utr_missing ? "I have the UTR" : "I don't have it yet"}</button>`
     : k === "payee" ? `<button class="btn small secondary" data-act="toggle-flag" data-flag="payee_unknown">${d.payee_unknown ? "I know it" : "I don't know"}</button>` : "";
   return `<div class="editor">
-    <label class="sr-only" for="f-${k}">${esc(FIELDS.find((f) => f.k === k).label)}</label>
+    <label class="sr-only" for="f-${k}">${esc(fieldLabel(FIELDS.find((f) => f.k === k)))}</label>
     ${input}
     <p class="field-msg ${err ? "bad" : ""}" id="msg-${k}">${esc(err)}</p>
     <div class="row">${extra}<button class="btn small" data-act="field-ok" data-k="${k}" ${err ? "disabled" : ""}>${okLabel}</button></div>
@@ -1029,7 +1036,7 @@ function view4() {
     const why = open ? "" : rowWhy(f.k);
     return `<div class="frow ${cls}" id="row-${f.k}">
       <button class="head" data-act="row" data-k="${f.k}" aria-expanded="${open}">
-        <span class="lbl">${esc(f.label)}</span><span class="val ${val ? "" : "empty"}">${esc(val || (f.optional ? "—" : "Not found"))}</span>
+        <span class="lbl">${esc(fieldLabel(f))}</span><span class="val ${val ? "" : "empty"}">${esc(val || (f.optional ? "—" : "Not found"))}</span>
         <span class="tag">${esc(open ? "close" : rowTag(f.k))}</span></button>
       ${why ? `<p class="why" style="padding:0 14px 10px;margin:0">${esc(why)}</p>` : ""}
       ${open ? editor(f.k) : ""}</div>`;
@@ -1579,7 +1586,7 @@ function fullSummary() {
     `1930 / NCRP acknowledgement: ${v.ack || "not reported yet"}`, "", "DETAILS (confirmed by you)",
     ...(S.about.name ? [`  Name: ${S.about.name}`] : []), ...(S.about.phone ? [`  Phone: ${S.about.phone}`] : []),
     ...Object.entries(v.summary).map(([k, x]) => `  ${k}: ${x}`),
-    ...(S.about.story ? ["", "WHAT HAPPENED", "  " + mask(S.about.story)] : []),
+    ...(S.about.story ? ["", "WHAT HAPPENED", ...mask(S.about.story).split("\n").map((x) => "  " + x.trim())] : []), // a follow-up answer is its own line
     ...(v.officer_notes ? ["", "WHAT THE OFFICER TOLD YOU TO DO", ...v.officer_notes.split("\n").map((x) => "  " + x)] : []),
     "", "DEADLINES", ...v.deadlines.map((d) => `  ${d.title} (${d.sub}): ${d.right}`), `  Next check: ${v.next_check_label}`,
     ...(v.attachments?.length ? ["", "SUPPORTING FILES (kept by you, not verified)", ...v.attachments.map((a) => `  ${a.name}`)] : []),
@@ -1909,7 +1916,10 @@ function onInput(ev) {
     const ok = $(`[data-act="field-ok"][data-k="${k}"]`);
     if (ok) ok.disabled = !!err;
     const row = $(`#row-${k}`);
-    if (row) { row.className = `frow ${rowClass(k)}`; const val = $(".val", row); const v = rowValue(k); val.textContent = v || "Not found"; val.classList.toggle("empty", !v); }
+    if (row) {
+      row.className = `frow ${rowClass(k)}`; const val = $(".val", row); const v = rowValue(k); val.textContent = v || "Not found"; val.classList.toggle("empty", !v);
+      $(".lbl", row).textContent = fieldLabel(FIELDS.find((f) => f.k === k));
+    }
     touched(4);
   } else if (key === "ack") {
     S.ack = el.value;

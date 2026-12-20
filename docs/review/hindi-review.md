@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-550 lines and 84 patterns.
+552 lines and 84 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -189,7 +189,10 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Date & time | तारीख़ और समय | |
 | ☐ | Bank | बैंक | |
 | ☐ | UTR number | UTR नंबर | |
-| ☐ | Paid to (UPI) | किसे भेजा (UPI) | |
+| ☐ | Paid to | किसे भेजा | |
+| ☐ | Paid to (UPI ID) | किसे भेजा (UPI ID) | |
+| ☐ | Paid to (account) | किसे भेजा (खाता) | |
+| ☐ | Paid to (mobile number) | किसे भेजा (मोबाइल नंबर) | |
 | ☐ | Your account | आपका खाता | |
 | ☐ | Not found | नहीं मिला | |
 | ☐ | close | बंद करें | |
@@ -337,7 +340,6 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Approve downloads the letter. You send it yourself. | “मंज़ूर करें” दबाने पर पत्र डाउनलोड होता है। उसे आप ख़ुद भेजते हैं। | |
 | ☐ | Downloaded. You send it yourself. | डाउनलोड हो गया। इसे आप ख़ुद भेजें। | |
 | ☐ | Case summary | केस का सारांश | |
-| ☐ | Paid to | किसे भेजा | |
 | ☐ | Scam type | स्कैम का प्रकार | |
 | ☐ | Urgency | कितना ज़रूरी | |
 | ☐ | Urgent | बहुत ज़रूरी | |

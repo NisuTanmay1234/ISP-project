@@ -202,3 +202,51 @@ def test_call_companion_and_officer_notes_masked(at, tmp_path):
     assert "9876543210" not in shown and "50100123456789" not in shown
     saved = next(tmp_path.glob("GH-*.json")).read_text(encoding="utf-8")
     assert "9876543210" not in saved and "50100123456789" not in saved
+
+
+def test_card_payment_letter_date_format_and_summary(at):
+    """The confirmed payment method reaches the letter (no "through UPI" for a card, #14), the call companion
+    shows the date as the web app does (6 Jan 2027, 10:15), and the story's follow-up line stays indented."""
+    click(at, "start")
+    at.selectbox(key="scam_type").select("Other")
+    at.radio(key="when").set_value("today")
+    at.radio(key="coerced").set_value("not_sure")
+    at.selectbox(key="payment_method").select("Debit or credit card")
+    click(at, "next1")
+    at.radio(key="sample").set_value("UPI payment link")
+    click(at, "use_sample")
+    at.checkbox(key="checked_all").check()
+    click(at, "confirm")
+    labels = [str(c.label) for c in at.checkbox if str(c.key).startswith("said_")]
+    when = next(x for x in labels if x.startswith("**Date & time**"))
+    assert re.search(r"· \d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$", when) and not re.search(r"\d{4}-\d{2}-\d{2}", when), when
+    body = " ".join(texts(at))
+    assert "It was a card payment on" in body and "UPI transfer" not in body
+    click(at, "next4")
+    letter = " ".join(str(c.value) for c in at.code)
+    assert "through my debit or credit card" in letter and "through UPI" not in letter and "UPI transaction" not in letter
+
+
+def _app_functions(names, **env):
+    """Functions from app.py, run against stand-ins (app.py is a Streamlit script, not a module)."""
+    import ast
+    src = Path(APP).read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    code = ast.Module(body=[n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names], type_ignores=[])
+    ns = dict(env)
+    exec(compile(code, APP, "exec"), ns)
+    return ns
+
+
+def test_summary_indents_the_follow_up_line():
+    import server
+    from types import SimpleNamespace
+    from agents.shared import validation
+    ss = SimpleNamespace(about={"name": "", "phone": "", "story": "A caller said my KYC would expire.\nThey called from a private number."})
+    ns = _app_functions({"summary_text", "human_dt"}, ss=ss, server=server, validation=validation)
+    view = {"case_id": "GH-TEST", "pill": {"text": "Reported"}, "ack": "", "summary": {}, "deadlines": [],
+            "next_check_label": "Fri, 08 Jan"}
+    lines = ns["summary_text"](view).split("\n")
+    i = lines.index("WHAT HAPPENED")
+    assert lines[i + 1] == "  A caller said my KYC would expire." and lines[i + 2] == "  They called from a private number."
+    assert ns["human_dt"]("2027-01-06T10:15") == "6 Jan 2027, 10:15"

@@ -19,6 +19,7 @@ import streamlit.components.v1 as components
 
 import server
 from agents import coordinator
+from agents.intake import intake
 from agents.shared import demo, validation
 from agents.tracker import tracker
 
@@ -69,6 +70,12 @@ def call_1930() -> None:
                    use_container_width=True)
 
 
+def human_dt(iso: str) -> str:
+    """'2027-01-06T10:15' as the web app shows it: '6 Jan 2027, 10:15'."""
+    dt = validation.parse_txn_datetime(iso) if iso else None
+    return f"{dt.day} {dt:%b %Y, %H:%M}" if dt else iso
+
+
 def summary_text(v: dict) -> str:
     """The downloadable case summary, like the web app's."""
     name, phone, story = (ss.about.get(k, "") for k in ("name", "phone", "story"))
@@ -77,7 +84,7 @@ def summary_text(v: dict) -> str:
     lines += [f"  Name: {name}"] if name else []
     lines += [f"  Phone: {phone}"] if phone else []
     lines += [f"  {k}: {x}" for k, x in v["summary"].items()]
-    lines += ["", "WHAT HAPPENED", "  " + server.safe_story(story)] if story else []
+    lines += ["", "WHAT HAPPENED"] + ["  " + x.strip() for x in server.safe_story(story).split("\n")] if story else []
     lines += ["", "WHAT THE OFFICER TOLD YOU TO DO"] + ["  " + x for x in v["officer_notes"].split("\n")] \
         if v.get("officer_notes") else []
     lines += ["", "DEADLINES"] + [f"  {d['title']} ({d['sub']}): {d['right']}" for d in v["deadlines"]]
@@ -158,6 +165,9 @@ elif ss.step == 1:
     coerced_keys = list(COERCED)
     coerced = st.radio("Were you threatened or forced to pay?", coerced_keys, format_func=COERCED.get, key="coerced",
                        index=coerced_keys.index(a["coerced"]) if a.get("coerced") in COERCED else None, horizontal=True)
+    pay = st.selectbox("How did the money go? (optional)", intake.PAYMENT_METHODS, key="payment_method",
+                       index=intake.PAYMENT_METHODS.index(a["payment_method"]) if a.get("payment_method") in intake.PAYMENT_METHODS
+                       else None, placeholder="UPI, net banking, card or wallet")
     story = st.text_area("In a few words, what happened? (optional)", value=a.get("story", ""), key="story",
                          placeholder="I got an SMS that my account would be blocked and clicked the link…")
     st.caption("For your letters (optional):")
@@ -169,7 +179,8 @@ elif ss.step == 1:
         go(0)
     if b2.button("Next: add proof  →", type="primary", key="next1"):
         about = {"scam_type": scam, "when": when, "when_date": when_date.isoformat() if when_date else "",
-                 "coerced": coerced, "story": story.strip(), "name": name.strip(), "phone": phone.strip()}
+                 "coerced": coerced, "story": story.strip(), "name": name.strip(), "phone": phone.strip(),
+                 "payment_method": pay or ""}
         errors = validation.step2(about, server.now().date())
         if errors:
             show_errors(errors)
@@ -333,7 +344,7 @@ elif ss.step == 4:
         st.caption("Tick each detail once you have said it, so you don't lose your place. Nothing here is required.")
         said = {"Amount": f"₹{int(str(d['amount']).replace(',', '')):,}" if str(d.get("amount", "")).replace(",", "").isdigit()
                 else d.get("amount", ""),
-                "Date & time": d.get("datetime", "").replace("T", " "),
+                "Date & time": human_dt(d.get("datetime", "")),
                 "UTR number": demo.spaced_utr(d["utr"]) if d.get("utr") else "—",
                 "Bank": d.get("bank", ""),
                 "Where the money went": demo.mask(d.get("payee") or "", account=True) or "—"}
