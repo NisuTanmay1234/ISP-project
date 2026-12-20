@@ -138,6 +138,35 @@ def test_full_case_saved_and_updated(base):
     assert call(base, "GET", f"/api/case/{view['case_id']}")[0] == 404
 
 
+def test_officer_notes_saved_masked_and_shown(base):
+    """Call companion: what the officer said is saved with the case, long numbers masked, UTR and ack kept."""
+    notes = "Bring a statement of account 123456789012 and call 9876543210. UTR 412809375521."
+    status, view = call(base, "POST", "/api/case", {**CASE, "ack": "", "officer_notes": notes})
+    assert status == 200, view
+    assert view["officer_notes"] == "Bring a statement of account 123456789012 and call XXXX3210. UTR 412809375521."
+    assert "9876543210" not in json.dumps(view)
+    assert any("Noted what the officer told you to do" in h for h in view["history"])
+    status, again = call(base, "GET", f"/api/case/{view['case_id']}")
+    assert status == 200 and again["officer_notes"] == view["officer_notes"]
+    saved = tracker.load_case(view["case_id"])
+    assert saved.officer_notes == view["officer_notes"] and "9876543210" not in saved.model_dump_json()
+    # reported later from the case page: the officer's advice from that call is added too
+    status, upd = call(base, "POST", f"/api/case/{view['case_id']}/update",
+                       {"outcome": "reported_official", "ack": "31201260012345", "officer_notes": "Visit cyber cell 98765432"})
+    assert status == 200 and upd["ack"] == "31201260012345"
+    assert upd["officer_notes"].endswith("\nVisit cyber cell XXXX5432")
+    assert call(base, "POST", f"/api/case/{view['case_id']}/update",
+                {"outcome": "reported_official", "ack": ""})[0] == 422
+
+
+def test_officer_notes_are_optional_and_bounded(base):
+    status, view = call(base, "POST", "/api/case", CASE)
+    assert status == 200 and view["officer_notes"] == ""
+    assert not any("officer" in h for h in view["history"])
+    status, res = call(base, "POST", "/api/case", {**CASE, "officer_notes": "x" * 1001})
+    assert status == 422 and "officer_notes" in res["errors"]
+
+
 def test_drafts_pass_the_check_for_every_sample(base):
     for sample in ("UPI payment link", "Job scam", "Forced to pay", "Before 2027", "Hindi SMS", "Missing UTR"):
         _, read = call(base, "POST", "/api/read", {"kind": "sample", "sample_id": sample})

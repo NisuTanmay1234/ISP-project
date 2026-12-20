@@ -28,7 +28,7 @@ function freshState() {
     details: { amount: "", datetime: "", bank: "", utr: "", utr_missing: false, payee: "", payee_unknown: false, account_last4: "" },
     fstate: {},
     serverErrors: {},
-    ack: "",
+    ack: "", said: {}, officer: "",
     drafts: null, draftsKey: "", checkedKey: "",
     reviewed: { ncrp_viewed: false, letter_viewed: false, confirmed: false },
     caseId: null, caseView: null,
@@ -1042,14 +1042,26 @@ function view5() {
       <div class="row" style="margin-top:12px"><button class="btn secondary small" data-act="copy-script">${esc(t("copyScript"))}</button>
       </div>
     </div>
+    <div class="card companion">
+      <h2>On the call</h2>
+      <p class="sub" style="margin:4px 0 8px">Tick each detail once you have said it, so you don't lose your place. Only to help you; nothing here is required.</p>
+      ${CALL_DETAILS.map(([k, label]) => `<label class="tick ${S.said[k] ? "is-on" : ""}" for="said-${k}">
+        <input type="checkbox" id="said-${k}" data-in="said" data-k="${k}" ${S.said[k] ? "checked" : ""}>
+        <span><b>${esc(label)}</b><br><span class="said-v">${esc(rowValue(k) || "—")}</span></span></label>`).join("")}
+    </div>
     <div class="card">
       <label class="fl" for="ack" style="margin-top:0">${esc(t("ackLabel"))} <span class="opt">(optional)</span></label>
       <input class="input ${S.ack ? (c.ok ? "good" : "bad") : ""}" id="ack" data-in="ack" inputmode="numeric" autocomplete="off" placeholder="e.g. 3120 1260 0123 45" value="${esc(S.ack)}" aria-describedby="ack-msg">
       <p class="field-msg ${S.ack ? (c.ok ? "good" : "bad") : ""}" id="ack-msg">${esc(S.ack ? (c.ok ? "✓ " + c.msg : c.msg) : "")}</p>
       <p class="hint" style="margin:0">Already reported? Add the 14-digit number from the SMS (it starts with 3 for a 1930 call, or 2 for cybercrime.gov.in). Not yet? Leave it empty and continue; you can still report later.</p>
+      <label class="fl" for="officer">What did the officer tell you to do? <span class="opt">(optional)</span></label>
+      <textarea class="input" id="officer" data-in="officer" maxlength="1000" placeholder="e.g. Visit the cyber cell with your bank statement">${esc(S.officer)}</textarea>
+      <p class="hint" style="margin:0">Saved with your case. Long numbers are hidden except the last 4 digits. The call is not recorded.</p>
     </div>
     ${footer(5, t("c5"))}`;
 }
+
+const CALL_DETAILS = [["amount", "Amount"], ["datetime", "Date & time"], ["utr", "UTR number"], ["bank", "Bank"], ["payee", "Where the money went"]];
 
 function view6() {
   const d = S.drafts;
@@ -1136,6 +1148,7 @@ function view7() {
     <div class="card"><b>Getting money back</b>
       <ul style="margin:6px 0 0;padding-left:20px"><li>${esc(v.restoration_note)}</li>
       <li>Only money that was put on hold can be restored. A 1930 call does not reverse the payment, and nobody can promise the money comes back.</li></ul></div>
+    ${v.officer_notes ? `<div class="card"><b>What the officer told you to do</b><p class="officer-notes" data-no-tr>${esc(v.officer_notes)}</p></div>` : ""}
     <details class="card"><summary>Case history</summary><ul>${v.history.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></details>
     ${hint(`${esc(v.bank_short)} replied? Update the case to close it or escalate.`)}
     <div class="row"><button class="btn secondary" data-act="start-over">Start over</button><button class="btn" data-act="update">Update case</button></div>`;
@@ -1211,7 +1224,9 @@ function overlayHtml() {
     const ok = updOk(u);
     return sheet(`<h2>Update your case</h2><p class="sub">Choose what happened.</p>
       <div role="radiogroup">${opts.map(([v, l, s]) => `<label class="radio-card ${u.outcome === v ? "on" : ""}"><input type="radio" name="outcome" value="${v}" data-in="upd-outcome" ${u.outcome === v ? "checked" : ""}><span><b>${esc(l)}</b><small>${esc(s)}</small></span></label>`).join("")}</div>
-      ${u.outcome === "reported_official" ? `<label class="fl" for="upd-ack">Acknowledgement number</label><input class="input" id="upd-ack" data-in="upd-ack" inputmode="numeric" autocomplete="off" placeholder="14 digits" value="${esc(u.ack || "")}">` : ""}
+      ${u.outcome === "reported_official" ? `<label class="fl" for="upd-ack">Acknowledgement number</label><input class="input" id="upd-ack" data-in="upd-ack" inputmode="numeric" autocomplete="off" placeholder="14 digits" value="${esc(u.ack || "")}">
+      <label class="fl" for="upd-officer">What did the officer tell you to do? <span class="opt">(optional)</span></label>
+      <textarea class="input" id="upd-officer" data-in="upd-officer" maxlength="1000">${esc(u.officer || "")}</textarea>` : ""}
       ${u.outcome === "reported_to_bank" ? `<label class="fl" for="upd-date">Date you reported to ${esc(bs)}</label><input class="input" type="date" id="upd-date" data-in="upd-date" max="${CFG.today.slice(0, 10)}" value="${esc(u.date || "")}">` : ""}
       <label class="fl" for="upd-ref">${esc(bs)} complaint reference (optional)</label>
       <input class="input" id="upd-ref" data-in="upd-ref" placeholder="e.g. ${esc(bs)}/CMS/…" value="${esc(u.ref || "")}">
@@ -1475,7 +1490,7 @@ async function onContinue() {
       return next(5);
     }
     if (step === 6) {
-      const view = await api("POST", "/api/case", { ...payload(), ack: S.ack.replace(/\s/g, ""), reviewed: S.reviewed, attachments: S.attachments });
+      const view = await api("POST", "/api/case", { ...payload(), ack: S.ack.replace(/\s/g, ""), officer_notes: S.officer, reviewed: S.reviewed, attachments: S.attachments });
       S.caseId = view.case_id;
       S.caseView = view;
       rememberCase(view);
@@ -1534,6 +1549,7 @@ function fullSummary() {
     ...(S.about.name ? [`  Name: ${S.about.name}`] : []), ...(S.about.phone ? [`  Phone: ${S.about.phone}`] : []),
     ...Object.entries(v.summary).map(([k, x]) => `  ${k}: ${x}`),
     ...(S.about.story ? ["", "WHAT HAPPENED", "  " + S.about.story] : []),
+    ...(v.officer_notes ? ["", "WHAT THE OFFICER TOLD YOU TO DO", ...v.officer_notes.split("\n").map((x) => "  " + x)] : []),
     "", "DEADLINES", ...v.deadlines.map((d) => `  ${d.title} (${d.sub}): ${d.right}`), `  Next check: ${v.next_check_label}`,
     ...(v.attachments?.length ? ["", "SUPPORTING FILES (kept by you, not verified)", ...v.attachments.map((a) => `  ${a.name}`)] : []),
     ...(g ? ["", "WHAT TO DO NOW", ...g.steps.map((x) => "  • " + x)] : []),
@@ -1730,7 +1746,7 @@ const ACTIONS = {
   async "save-update"() {
     const f = ui.overlay.form;
     try {
-      const v = await api("POST", `/api/case/${encodeURIComponent(S.caseId)}/update`, { outcome: f.outcome, bank_reported_on: f.date, bank_reference: f.ref, ack: (f.ack || "").replace(/\s/g, "") });
+      const v = await api("POST", `/api/case/${encodeURIComponent(S.caseId)}/update`, { outcome: f.outcome, bank_reported_on: f.date, bank_reference: f.ref, ack: (f.ack || "").replace(/\s/g, ""), officer_notes: f.officer || "" });
       S.caseView = v;
       closeOverlay();
       render();
@@ -1872,6 +1888,13 @@ function onInput(ev) {
     msg.className = `field-msg ${S.ack ? (c.ok ? "good" : "bad") : ""}`;
     el.className = `input ${S.ack ? (c.ok ? "good" : "bad") : ""}`;
     touched(5);
+  } else if (key === "said") { // call companion: a helper only, not a gate
+    S.said[el.dataset.k] = el.checked;
+    el.closest(".tick").classList.toggle("is-on", el.checked);
+    save();
+  } else if (key === "officer") {
+    S.officer = el.value;
+    save();
   } else if (key === "reviewed") {
     if (!(S.reviewed.ncrp_viewed && S.reviewed.letter_viewed)) { el.checked = false; return; }
     S.reviewed.confirmed = el.checked;
@@ -1883,6 +1906,7 @@ function onInput(ev) {
     if (key === "upd-date") f.date = el.value;
     if (key === "upd-ref") f.ref = el.value;
     if (key === "upd-ack") f.ack = el.value;
+    if (key === "upd-officer") f.officer = el.value;
     const btn = $("#upd-save");
     if (btn) btn.disabled = !updOk(f);
     return;

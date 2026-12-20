@@ -77,9 +77,10 @@ async function resolve4(p) {
     await p.click(`#row-${k} [data-act="field-ok"]`);
   }
 }
-async function finish(p) {
+async function finish(p, onStep5) {
   await p.waitForSelector("#primary:not([disabled])"); await p.click("#primary");
   await p.waitForSelector("#ack");
+  if (onStep5) await onStep5();
   await p.click("#primary");
   await p.waitForSelector('[data-act="view-ncrp"]', { timeout: 60000 });
   await p.click('[data-act="view-ncrp"]'); await p.click('#layer [data-act="close"]');
@@ -116,18 +117,33 @@ const clean = async (p, label) => {
   ok(await p.locator(".docs .files li").count() === 1, "1: a PNG is accepted, a text file is refused");
   await p.click('[data-act="manual"]'); await p.waitForSelector(".frow");
   await resolve4(p);
-  await finish(p);
+  const OFFICER = "Go to the cyber cell with your bank statement. Call back on 9876543210.";
+  await finish(p, async () => {
+    // call companion: a tick box beside each detail (helpers, not gates) and the officer's advice
+    ok(await p.locator('[data-in="said"]').count() === 5 && /₹25,000/.test(await p.textContent(".companion")) && /Where the money went/.test(await p.textContent(".companion")), "1: call companion lists the 5 details to read out");
+    ok(await p.isEnabled("#primary"), "1: details need not be ticked to continue");
+    await p.evaluate(() => document.querySelector("#said-amount").click()); // a script's click is not the person's
+    await p.waitForTimeout(100);
+    ok(!(await p.isChecked("#said-amount")), "1: a scripted click cannot tick a detail");
+    for (const k of ["amount", "datetime", "utr", "bank", "payee"]) await p.click(`label[for="said-${k}"]`);
+    ok(await p.locator('.companion .tick.is-on').count() === 5, "1: each detail ticks as it is said");
+    await p.fill("#officer", OFFICER);
+  });
   ok(/Not reported yet/.test(await p.textContent("#app")) && /bank-statement\.png/.test(await p.textContent("#app")), "1: case saved without a 1930 number, file listed");
+  const notes = await p.textContent(".officer-notes").catch(() => "");
+  ok(/cyber cell with your bank statement/.test(notes) && /XXXX3210/.test(notes) && !/9876543210/.test(notes), "1: officer's advice shown on the case, long number masked");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click('[data-act="download-summary"]')]);
   const summary = fs.readFileSync(await dl.path(), "utf8");
   ok(/₹25,000/.test(summary) && /Ravi Kumar/.test(summary) && /not reported yet/.test(summary) && /has not filed a complaint/.test(summary), "1: downloaded case summary is complete and honest");
   if (!/Ravi Kumar/.test(summary) || !/not reported yet/.test(summary)) console.log(summary);
+  ok(/WHAT THE OFFICER TOLD YOU TO DO\n  Go to the cyber cell/.test(summary) && !/9876543210/.test(summary), "1: officer's advice in the downloaded summary");
   await clean(p, "1: final case");
   // add the 1930 acknowledgement later from the case page
   await p.click('[data-act="update"]'); await p.click('#layer input[value="reported_official"]');
-  await p.fill("#upd-ack", "31201260012345"); await p.click("#upd-save");
+  await p.fill("#upd-ack", "31201260012345"); await p.fill("#upd-officer", "Bring ID card 12345678"); await p.click("#upd-save");
   await p.waitForFunction(() => /3120 1260 0123 45/.test(document.querySelector("#app").textContent));
   ok(true, "1: acknowledgement number added after reporting");
+  ok(/Bring ID card XXXX5678/.test(await p.textContent(".officer-notes")), "1: officer's advice from a later call added to the case");
   ok(p.errors.length === 0, `1: no page errors or console output ${p.errors.join("; ")}`);
 
   // 2 · unauthorised bank debit (net banking)
@@ -186,6 +202,9 @@ const clean = async (p, label) => {
   ok(/अपनी जानकारी जाँचें/.test(await p.textContent("h1")) && await val(p, "name") === "सीता", "6: Hindi review screen");
   await confirm(p);
   ok(/क्या हुआ/.test(await p.textContent("h1")), "6: step 2 in Hindi");
+  await step2to4(p); await resolve4(p);
+  await p.waitForSelector("#primary:not([disabled])"); await p.click("#primary"); await p.waitForSelector("#officer");
+  ok(/कॉल के दौरान/.test(await p.textContent(".companion")) && /अधिकारी ने आपको क्या करने को कहा\?/.test(await p.textContent("#app")), "6: call companion in Hindi");
 
   // 7 · switching between voice and text
   p = await open(b, { voice: true });

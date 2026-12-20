@@ -107,13 +107,20 @@ def step4(details: dict, now: datetime) -> dict[str, str]:
     return errors
 
 
-def step5(ack: str) -> dict[str, str]:
+OFFICER_NOTES_MAX = 1000
+
+
+def step5(ack: str, officer_notes: str = "") -> dict[str, str]:
     """The acknowledgement number is optional (reporting to 1930 is never required to use the app);
-    if the person types one, it must be a real 14-digit number."""
-    if not re.sub(r"\s", "", ack or ""):
-        return {}
-    ok, msg = tracker.check_ack_number(ack or "")
-    return {} if ok else {"ack": msg}
+    if the person types one, it must be a real 14-digit number. The officer's advice is optional too."""
+    errors = {}
+    if len((officer_notes or "").strip()) > OFFICER_NOTES_MAX:
+        errors["officer_notes"] = "Keep it under 1,000 characters."
+    if re.sub(r"\s", "", ack or ""):
+        ok, msg = tracker.check_ack_number(ack or "")
+        if not ok:
+            errors["ack"] = msg
+    return errors
 
 
 def step6(reviewed: dict) -> dict[str, str]:
