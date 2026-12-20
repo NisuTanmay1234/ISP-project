@@ -62,7 +62,7 @@ def _rule_amounts() -> set[str]:
     """Rupee amounts the letters quote from rules/rulebook.json (e.g. the ₹50,000 FIR limit). Not a mismatch."""
     import json
     from pathlib import Path
-    rules = json.loads((Path(__file__).resolve().parents[1] / "rules" / "rulebook.json").read_text(encoding="utf-8"))["rules"]
+    rules = json.loads((Path(__file__).resolve().parents[2] / "rules" / "rulebook.json").read_text(encoding="utf-8"))["rules"]
     return {str(v) for r in rules for k, v in (r.get("value") or {}).items() if k.endswith("_inr")}
 
 

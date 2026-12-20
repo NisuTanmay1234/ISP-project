@@ -21,15 +21,17 @@ ISP-project/
 ├── web/                   # the app itself (the seven steps), served at /app/
 │   ├── index.html · app.js · styles.css · voice.js · voice.css · i18n-hi.js
 │
-├── agents/                # the AI and code agents, coordinated by coordinator.py (ADR 015)
-│   ├── coordinator.py     # passes a case between the agents
-│   ├── intake.py          # Step 1 conversation: reads answers, asks one question at a time
-│   ├── triage.py · guidance.py · review.py · documents.py
-│   ├── drafter.py · checker.py · prechecks.py   # documents, and the separate check of them
-│   ├── tracker.py         # deadlines, plain code (no AI for dates)
-│   ├── validation.py      # step gates, enforced by the server too
-│   ├── models.py          # the contracts every agent uses
-│   ├── llm.py · voice.py · demo.py · study.py
+├── agents/                # one folder per agent, coordinated by coordinator.py (ADR 015); see agents/README.md
+│   ├── coordinator.py     # passes a case between the agents, in order
+│   ├── intake/            # Step 1 conversation: reads answers, asks one question at a time
+│   ├── triage/            # scam type, urgency, which rules apply
+│   ├── guidance/          # what to do now, safety-checked
+│   ├── review/            # checks the incident summary before it is confirmed
+│   ├── documents/         # what to keep ready; uploaded proof
+│   ├── drafting/          # drafter.py, prechecks.py and the separate checker.py
+│   ├── tracker/           # deadlines, plain code (no AI for dates)
+│   ├── voice/             # voice assistant providers (local, AnveVoice, OpenAI)
+│   └── shared/            # models.py (contracts), llm.py, demo.py (code stand-ins), validation.py (step gates), study.py
 ├── prompts/               # one system prompt per AI agent
 ├── rules/rulebook.json    # dated rules with their sources
 ├── scenarios/             # synthetic cases: SMS, screenshots, expected answers (generate.py)
@@ -59,13 +61,13 @@ ISP-project/
 
 - Never commit `.env` or any API key.
 - Only synthetic data, never real screenshots or bank details.
-- Agents talk only through the models in `agents/models.py`.
+- Agents talk only through the models in `agents/shared/models.py`.
 - The Checker is always a separate API call from the Drafter.
 - `tracker.py` uses no AI for dates.
 - Rules come from `rules/rulebook.json`, never from memory.
 - The app never files, calls, freezes money, asks for OTP/PIN/fees, or promises recovery.
-- No step can be skipped: every gate in `agents/validation.py` is enforced by the server, not only the UI.
-- Step 1 is an intake conversation (`agents/intake.py`, `/api/intake`): it may only note what the person said (never invent), never keeps an OTP/PIN, and its details count only after the person checks them on the review screen and presses “Confirm details” (the server requires `start.details_confirmed`).
+- No step can be skipped: every gate in `agents/shared/validation.py` is enforced by the server, not only the UI.
+- Step 1 is an intake conversation (`agents/intake/intake.py`, `/api/intake`): it may only note what the person said (never invent), never keeps an OTP/PIN, and its details count only after the person checks them on the review screen and presses “Confirm details” (the server requires `start.details_confirmed`).
 - The voice assistant guides only: it may read, explain, go back, highlight or open Help, never fill, tick or continue. `app.js` ignores clicks and input that are not `isTrusted`, so no widget or script can pass a gate. Keys stay in `.env`; only the public AnveVoice embed id reaches the page.
 
 ## Working here

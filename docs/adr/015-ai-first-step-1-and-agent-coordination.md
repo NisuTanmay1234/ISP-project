@@ -11,21 +11,21 @@ official channels, and the app keeps telling people to use them, especially when
 ## Decision
 **Step 1** is a conversation (typed or spoken, English or Hindi) and then an incident summary the person
 reviews, edits and confirms. Confirmation (`start.details_confirmed`) is the step's only requirement, checked
-by the server (`agents/validation.py`). The 1930 tick is gone; the acknowledgement number is optional on step 5
+by the server (`agents/shared/validation.py`). The 1930 tick is gone; the acknowledgement number is optional on step 5
 and can be added later from the case page ("Update case" → "I reported it").
 
 **Agents** (all free, behind the scenes; customers never see their names). The coordinator
-(`agents/coordinator.py`) passes each case between them through the pydantic contracts in `agents/models.py`:
+(`agents/coordinator.py`) passes each case between them through the pydantic contracts in `agents/shared/models.py`:
 
 | Responsibility | Module | What it does |
 |---|---|---|
-| Conversational intake + information extraction | `agents/intake.py` | One question at a time; reads each answer (rules, plus the free local AI for unclear answers); asks again when unclear; asks which value is right when two answers contradict; never keeps an OTP/PIN; never invents a value |
-| Scam classification | `agents/triage.py` | Scam type, coercion, urgency (hours since the payment), rule regime |
-| Guidance and safety | `agents/guidance.py` | What to do now for this scam and urgency; every reply passes a safety check (no secret requests, no promises, no "we reported") |
-| Review and validation | `agents/review.py`, `agents/validation.py` | Errors that block confirmation, warnings that don't; server-side gates for every step |
-| Document assistance | `agents/documents.py` | What to keep ready for this scam; uploads checked by content (PNG, JPEG, WebP, PDF), size and count; stored, never "verified" |
-| Report preparation | `agents/demo.py` (templates from the rulebook), `agents/drafter.py` + `agents/checker.py` (local AI with a separate checker), `agents/prechecks.py` | Call script, NCRP fields, bank letter, restoration and escalation letters, downloadable case summary |
-| Workflow | `agents/validation.py`, `agents/tracker.py`, `web/app.js` gates | Progress, back/forward navigation, deadlines, saved cases |
+| Conversational intake + information extraction | `agents/intake/intake.py` | One question at a time; reads each answer (rules, plus the free local AI for unclear answers); asks again when unclear; asks which value is right when two answers contradict; never keeps an OTP/PIN; never invents a value |
+| Scam classification | `agents/triage/triage.py` | Scam type, coercion, urgency (hours since the payment), rule regime |
+| Guidance and safety | `agents/guidance/guidance.py` | What to do now for this scam and urgency; every reply passes a safety check (no secret requests, no promises, no "we reported") |
+| Review and validation | `agents/review/review.py`, `agents/shared/validation.py` | Errors that block confirmation, warnings that don't; server-side gates for every step |
+| Document assistance | `agents/documents/documents.py` | What to keep ready for this scam; uploads checked by content (PNG, JPEG, WebP, PDF), size and count; stored, never "verified" |
+| Report preparation | `agents/shared/demo.py` (templates from the rulebook), `agents/drafting/drafter.py` + `agents/drafting/checker.py` (local AI with a separate checker), `agents/drafting/prechecks.py` | Call script, NCRP fields, bank letter, restoration and escalation letters, downloadable case summary |
+| Workflow | `agents/shared/validation.py`, `agents/tracker/tracker.py`, `web/app.js` gates | Progress, back/forward navigation, deadlines, saved cases |
 
 **Voice** uses the browser's own speech recognition and speech synthesis (Chrome, Edge, Safari): listening,
 thinking and speaking states, a microphone level meter, interrupt ("Stop speaking"), "End conversation", and a

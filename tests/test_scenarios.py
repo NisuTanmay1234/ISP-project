@@ -6,9 +6,9 @@ from datetime import datetime
 
 import pytest
 
-from agents.demo import BANKS, SCAM_TYPES
-from agents.models import ExtractedRecord, TriageResult
-from agents.tracker import regime_for
+from agents.shared.demo import BANKS, SCAM_TYPES
+from agents.shared.models import ExtractedRecord, TriageResult
+from agents.tracker.tracker import regime_for
 from scenarios import generate
 
 CASES = generate.case_dirs()

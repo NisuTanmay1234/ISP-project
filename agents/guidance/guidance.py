@@ -1,14 +1,14 @@
 """Guidance and Safety agent: what this person should do now, for their kind of scam and how recent it is.
 
-Input: the classification (TriageResult, from agents/triage.py) and the payment method. Output: a Guidance
-object (agents/models.py), in English or Hindi. Fixed, reviewed sentences only: the assistant never
+Input: the classification (TriageResult, from agents/triage/triage.py) and the payment method. Output: a Guidance
+object (agents/shared/models.py), in English or Hindi. Fixed, reviewed sentences only: the assistant never
 improvises advice, never asks for an OTP/PIN, never promises money back and never says it reported anything.
 """
 from __future__ import annotations
 
 import re
 
-from agents.models import Guidance, TriageResult
+from agents.shared.models import Guidance, TriageResult
 
 T = {
     "urgent": ("Act now: call 1930 as soon as you can. While the money is still in an account, a quick report "

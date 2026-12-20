@@ -10,7 +10,9 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 
-from agents import demo, prechecks, tracker
+from agents.shared import demo
+from agents.drafting import prechecks
+from agents.tracker import tracker
 
 WHEN_CHOICES = ("just_now", "1_2_hours", "today", "earlier")
 COERCED_CHOICES = ("yes", "no", "not_sure")

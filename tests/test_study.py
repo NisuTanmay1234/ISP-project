@@ -2,7 +2,7 @@
 import pytest
 from pydantic import ValidationError
 
-from agents import study
+from agents.shared import study
 from scripts import study_report
 
 GOOD = {"session": "a1b2c3d4", "lang": "hi", "device": "phone", "proof_kind": "sample", "finished": True,

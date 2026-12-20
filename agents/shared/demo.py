@@ -8,7 +8,7 @@
 All sample data is synthetic: names, amounts, UTRs and UPI IDs are made up. The sample
 list follows wireframe 03a and stays a placeholder until issue #10 defines the six scenarios.
 Replace each function when its agent is built; the app only depends on the models in
-agents/models.py.
+agents/shared/models.py.
 """
 
 from __future__ import annotations
@@ -16,9 +16,9 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 
-from agents.models import DraftPack, ExtractedField, ExtractedRecord, TriageResult
-from agents.prechecks import fmt_inr
-from agents.tracker import regime_for
+from agents.shared.models import DraftPack, ExtractedField, ExtractedRecord, TriageResult
+from agents.drafting.prechecks import fmt_inr
+from agents.tracker.tracker import regime_for
 
 SCAM_TYPES = [
     "UPI / payment link",
@@ -409,7 +409,7 @@ def call_script_lines(amount: int, utr: str, txn_dt: datetime, bank: str, payee:
 def rule_paragraphs(regime: str, amount: int, rules: dict | None = None) -> list[str]:
     """The rulebook sentences for the bank letter, by the regime of the loss date (from PR #37).
     Every number comes from rules/rulebook.json, so changing a rule there changes the letters."""
-    from agents.tracker import load_rules
+    from agents.tracker.tracker import load_rules
     r = rules if rules is not None else load_rules()
     if regime == "from_2027":
         report, resolve, c = r["bank_report_from_2027"], r["bank_resolution_from_2027"], r["compensation_from_2027"]
@@ -479,7 +479,7 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
 
 def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, today: date,
                       rules: dict | None = None) -> str:
-    from agents.tracker import load_rules
+    from agents.tracker.tracker import load_rules
     rule = (rules if rules is not None else load_rules())["restoration_fir_threshold"]
     limit = rule["value"]["no_fir_below_inr"]
     fir = (f"My loss is below ₹{fmt_inr(limit)}, so this restoration needs no FIR." if amount < limit else
@@ -508,7 +508,7 @@ def restoration_claim(name: str, amount: int, utr: str, bank: str, ack: str, tod
 
 def escalation_letter(name: str, amount: int, utr: str, bank: str, ack: str, reported_on: date,
                       txn_date: date | None = None, rules: dict | None = None) -> str:
-    from agents.tracker import load_rules, regime_for
+    from agents.tracker.tracker import load_rules, regime_for
     rule = (rules if rules is not None else load_rules())["ombudsman_wait"]
     days = rule["value"]["fraud_from_2027_days" if regime_for(txn_date or reported_on) == "from_2027" else "days"]
     return "\n".join([

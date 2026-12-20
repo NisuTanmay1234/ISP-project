@@ -1,6 +1,6 @@
 """Checker agent: a separate model call that reviews the drafts against the confirmed facts.
 
-The code checks in agents/prechecks.py always run too; a draft passes only if both agree.
+The code checks in agents/drafting/prechecks.py always run too; a draft passes only if both agree.
 """
 
 from __future__ import annotations
@@ -8,10 +8,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agents import llm
-from agents.models import CheckResult
+from agents.shared import llm
+from agents.shared.models import CheckResult
 
-PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "checker.md"
+PROMPT = Path(__file__).resolve().parents[2] / "prompts" / "checker.md"
 
 
 def check(facts: dict, texts: dict[str, str]) -> CheckResult:

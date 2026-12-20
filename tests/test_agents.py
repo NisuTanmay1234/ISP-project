@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 import server
-from agents import llm
+from agents.shared import llm
 
 GOOD = {"description": "I got a call saying my KYC would expire. I paid ₹25,000 by UPI on 5 January 2027 at 14:05 "
                        "from my State Bank of India account to refund.help@ybl. The UTR is 412809375521.",

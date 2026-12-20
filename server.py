@@ -4,7 +4,7 @@ Run:  python3 server.py            -> http://localhost:8000
       python3 server.py --port 8080
 
 Serves the web app in web/ and a small JSON API around the agents. Needs only Python 3.11+
-and pydantic. Every step's rules are checked again here (agents/validation.py), so a step
+and pydantic. Every step's rules are checked again here (agents/shared/validation.py), so a step
 cannot be skipped by calling the API directly. Demo mode: synthetic cases, no API key,
 and "today" is the demo date 6 Jan 2027 (set GHA_REAL_CLOCK=1 to use the real time in India).
 """
@@ -24,11 +24,16 @@ from pydantic import ValidationError
 
 import hashlib
 
-from agents import checker as checker_agent
-from agents import coordinator, demo, documents, llm, prechecks, study, tracker, validation, voice
-from agents import drafter as drafter_agent
-from agents import triage as triage_agent
-from agents.models import Attachment, CaseFile, ExtractedField, ExtractedRecord
+from agents import coordinator
+from agents.documents import documents
+from agents.drafting import checker as checker_agent
+from agents.drafting import drafter as drafter_agent
+from agents.drafting import prechecks
+from agents.shared import demo, llm, study, validation
+from agents.shared.models import Attachment, CaseFile, ExtractedField, ExtractedRecord
+from agents.tracker import tracker
+from agents.triage import triage as triage_agent
+from agents.voice import voice
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -136,7 +141,7 @@ def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
 
 
 def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "") -> list[str]:
-    """The code checks (agents/prechecks.py) over every finished draft. They always run."""
+    """The code checks (agents/drafting/prechecks.py) over every finished draft. They always run."""
     texts = {
         "call script": pack.call_script,
         "Hindi call script": "\n".join(x["text"] for x in lines["hi"]),

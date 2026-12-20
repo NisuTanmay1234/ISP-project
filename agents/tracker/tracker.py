@@ -11,9 +11,9 @@ import secrets
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from agents.models import CaseFile
+from agents.shared.models import CaseFile
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 RULEBOOK = ROOT / "rules" / "rulebook.json"
 CASES_DIR = ROOT / "cases"
 REGIME_SWITCH = date(2027, 1, 1)

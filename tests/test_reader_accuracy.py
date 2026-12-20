@@ -37,12 +37,12 @@ def test_unseen_styles_never_guess_wrong():
 
 
 def test_balance_is_not_taken_as_the_amount():
-    from agents import demo
+    from agents.shared import demo
     rec = demo.read_sms("Avl Bal Rs 9,999.00. Rs 250.00 debited from A/c XX1 on 05-01-27 10:00 UPI Ref 712345678901 -SBI")
     assert rec.amount_inr.value == "250"
 
 
 def test_destination_bank_is_not_the_persons_bank():
-    from agents import demo
+    from agents.shared import demo
     rec = demo.read_sms("Rs 500 debited from A/c XX1 on 05-01-27 to Airtel Payments Bank wallet. UPI Ref 712345678901. -Bank of India")
     assert rec.bank.value == "Bank of India"

@@ -53,7 +53,7 @@ Pillow's built-in font; it never downloads one. Screenshots carry a "SAMPLE - NO
 
 ## expected.json fields
 
-The five payment fields use the names in `agents/models.py` `ExtractedRecord`, so an Extractor's
+The five payment fields use the names in `agents/shared/models.py` `ExtractedRecord`, so an Extractor's
 output can be compared field by field (`generate.to_record(expected)` builds the perfect record).
 
 | Field | Required | Meaning |
@@ -62,9 +62,9 @@ output can be compared field by field (`generate.to_record(expected)` builds the
 | `utr` | yes | 12-digit UTR / UPI transaction ID, or `null` when the evidence has none (`missing_utr`) |
 | `amount_inr` | yes | Whole rupees, a number: `45000` |
 | `txn_datetime` | yes | Local time in India, ISO format: `"2027-01-05T11:05"`. Before 1 Jan 2027 = `pre_2027` rules, from then = `from_2027` |
-| `bank` | yes | The victim's bank, one of `agents/demo.py` `BANKS` |
+| `bank` | yes | The victim's bank, one of `agents/shared/demo.py` `BANKS` |
 | `payee_handle` | yes | Where the money went: a UPI ID (`kyc.update.help@pq`) or `"A/c XX5567"` |
-| `scam_type` | yes | One of `agents/demo.py` `SCAM_TYPES` |
+| `scam_type` | yes | One of `agents/shared/demo.py` `SCAM_TYPES` |
 | `coerced` | yes | `true` if the victim was threatened or forced to pay |
 | `language` | yes | Language of the SMS and of the victim's answers: `"en"` or `"hi"` (the screenshot is always English) |
 | `persona` | no | Who the victim is, e.g. `"Sunita, 52, school teacher"` |

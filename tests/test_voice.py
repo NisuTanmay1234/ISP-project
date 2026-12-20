@@ -1,4 +1,4 @@
-"""Voice assistant backend (agents/voice.py): key handling, session config and the mint endpoint."""
+"""Voice assistant backend (agents/voice/voice.py): key handling, session config and the mint endpoint."""
 
 import io
 import json
@@ -6,7 +6,7 @@ import urllib.error
 
 import pytest
 
-from agents import voice
+from agents.voice import voice
 
 
 class FakeResp(io.BytesIO):

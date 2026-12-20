@@ -12,7 +12,7 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 | #3 | Laptops set up | 👥 | README → Quick start |
 | #4 | Repo access, API key | 👥 | No paid key is needed any more (ADR 014); confirm everyone has access |
 | #5 | Repo skeleton, README, CLAUDE.md, DESIGN.md | ✅ | repo root, `docs/DESIGN.md` |
-| #6 | Data contracts | ✅ | `agents/models.py` · `tests/test_models.py` |
+| #6 | Data contracts | ✅ | `agents/shared/models.py` · `tests/test_models.py` |
 | #7 | Rulebook with sources and dates | 👥 | `rules/rulebook.json`, checked 19 Dec 2026 in `docs/review/rules-check-2026-12-19.md`; a second member still reads it |
 | #8 | One owner per component | 👥 | assign names on the open issues |
 
@@ -21,33 +21,33 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 |---|---|---|---|
 | #9 | Scenario generator | ✅ | `scenarios/generate.py` · `tests/test_scenario_generator.py` |
 | #10 | Six core scenarios plus harder cases | ✅ | `scenarios/01_…` to `11_…` · `tests/test_scenarios.py` |
-| #11 | Extractor | ↻ | Code SMS reader (`agents/demo.py`) and free in-browser screenshot reading (tesseract.js), no paid API |
+| #11 | Extractor | ↻ | Code SMS reader (`agents/shared/demo.py`) and free in-browser screenshot reading (tesseract.js), no paid API |
 | #12 | Accuracy test | ✅ | `tests/test_reader_accuracy.py`, `scripts/reader_eval.py`, sets in `scenarios/sms/` |
 
 ## M2 Triage, Drafter, Checker · closed
 | Issue | What | Status | Where |
 |---|---|---|---|
-| #13 | Triage | ✅ | `agents/triage.py` |
-| #14 | Drafter | ✅ | Templates from the rulebook (`agents/demo.py`, `tests/test_letter_templates.py`); local AI writes the story parts (`agents/drafter.py`) |
-| #15 | Code pre-checks | ✅ | `agents/prechecks.py` · `tests/test_prechecks.py` |
-| #16 | Checker as a separate call, one redraft | ✅ | `agents/checker.py`, `server.py` (`ai_texts`) · ADR 014 |
+| #13 | Triage | ✅ | `agents/triage/triage.py` |
+| #14 | Drafter | ✅ | Templates from the rulebook (`agents/shared/demo.py`, `tests/test_letter_templates.py`); local AI writes the story parts (`agents/drafting/drafter.py`) |
+| #15 | Code pre-checks | ✅ | `agents/drafting/prechecks.py` · `tests/test_prechecks.py` |
+| #16 | Checker as a separate call, one redraft | ✅ | `agents/drafting/checker.py`, `server.py` (`ai_texts`) · ADR 014 |
 | #17 | Planted-error test | ✅ | `tests/test_prechecks.py`, `tests/test_agents.py` |
 
 ## M3 Case Tracker and app · open
 | Issue | What | Status | Where |
 |---|---|---|---|
-| #18 | Case Tracker | ✅ | `agents/tracker.py` · `tests/test_tracker_deadlines.py` |
+| #18 | Case Tracker | ✅ | `agents/tracker/tracker.py` · `tests/test_tracker_deadlines.py` |
 | #19 | Deadline tests for both regimes | ✅ | `tests/test_tracker_deadlines.py` |
-| #20 | Seven-screen web app | ✅ | `web/`, `server.py`, gates in `agents/validation.py` |
+| #20 | Seven-screen web app | ✅ | `web/`, `server.py`, gates in `agents/shared/validation.py` |
 | #21 | Escalation and restoration drafts | ✅ | step 7; “Approve” only downloads |
-| #35 | Voice intake | ↻ | On `main`, built without Sarvam: Step 1 is a conversation, typed or spoken, in English, Hindi or Hinglish, then a review screen and “Confirm details” (`agents/intake.py`, `agents/coordinator.py`, ADR 015 and 016 · `tests/test_intake.py`, `tests/e2e/voice_turns_e2e.js`) |
+| #35 | Voice intake | ↻ | On `main`, built without Sarvam: Step 1 is a conversation, typed or spoken, in English, Hindi or Hinglish, then a review screen and “Confirm details” (`agents/intake/intake.py`, `agents/coordinator.py`, ADR 015 and 016 · `tests/test_intake.py`, `tests/e2e/voice_turns_e2e.js`) |
 
 ## M4 Safety and hardening · closed
 | Issue | What | Status | Where |
 |---|---|---|---|
 | #22 | Prompt-injection tests | ✅ | `tests/test_prechecks.py` |
 | #23 | Unsafe-answer tests | ✅ | `tests/test_prechecks.py`, `tests/test_agents.py`, `tests/test_voice.py`, `tests/test_intake.py` (OTP hidden, no promises) |
-| #24 | Mask account numbers | ✅ | `agents/demo.py` (`mask`) |
+| #24 | Mask account numbers | ✅ | `agents/shared/demo.py` (`mask`) |
 | #25 | Typing fallback | ✅ | “Type instead” on step 3; Type / Talk switch in the Step 1 assistant |
 
 ## M5 Results, demo, handover · open
@@ -62,9 +62,9 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 | What | Where |
 |---|---|
 | Multi-agent coordination: intake → triage → guidance → review → documents → drafting and checking → case tracker | `agents/coordinator.py` · ADR 015 · `tests/test_coordination.py` |
-| A natural conversation: urgent advice first, amounts in words, answers to questions and everyday replies, short empathy, one follow-up per kind of scam | `agents/intake.py` · ADR 016 |
+| A natural conversation: urgent advice first, amounts in words, answers to questions and everyday replies, short empathy, one follow-up per kind of scam | `agents/intake/intake.py` · ADR 016 |
 | A natural voice: the best free voice on the device, a Voice picker, live captions, interrupting by voice | `web/app.js` · `tests/e2e/voice_turns_e2e.js` |
-| Thirteen kinds of scam, each with advice, a documents list and an NCRP sub-category | `agents/demo.py`, `agents/guidance.py`, `agents/documents.py` |
+| Thirteen kinds of scam, each with advice, a documents list and an NCRP sub-category | `agents/shared/demo.py`, `agents/guidance/guidance.py`, `agents/documents/documents.py` |
 | One website: the live assistant on the home page, How it works, Try it, Evidence, Team; a walkthrough video when no server runs | `site/` · `server.py` |
 | Accessibility (WCAG 2.1 AA, checked with axe-core), link previews, a wider app on laptops | `site/`, `web/` |
 | Eight customer journeys tested end to end in a real browser | `tests/e2e/journeys_e2e.js` |

@@ -1,7 +1,7 @@
 """Golden Hour Assistant: the case flow, screen by screen.
 
 Demo mode: runs with no API key, on synthetic cases. The AI agents (Extractor,
-Triage, Drafter, Checker) are stood in for by code in agents/demo.py until they
+Triage, Drafter, Checker) are stood in for by code in agents/shared/demo.py until they
 are built.
 """
 
@@ -9,8 +9,10 @@ from datetime import date, datetime, timedelta, timezone
 
 import streamlit as st
 
-from agents import demo, prechecks, tracker
-from agents.models import CaseFile, ExtractedField, ExtractedRecord
+from agents.shared import demo
+from agents.drafting import prechecks
+from agents.tracker import tracker
+from agents.shared.models import CaseFile, ExtractedField, ExtractedRecord
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")  # India has no daylight saving
 STEPS = ["Act now", "What happened", "Add proof", "Is this right?", "Call 1930", "Your documents", "Your case"]

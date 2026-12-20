@@ -9,8 +9,8 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
-from agents import demo
-from agents.models import ReviewIssue
+from agents.shared import demo
+from agents.shared.models import ReviewIssue
 
 M = {
     "story": ("Tell us in a few words what happened.", "कुछ शब्दों में बताएँ कि क्या हुआ।"),

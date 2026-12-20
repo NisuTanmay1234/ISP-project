@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agents import llm
-from agents.models import DraftPack
+from agents.shared import llm
+from agents.shared.models import DraftPack
 
-PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "drafter.md"
+PROMPT = Path(__file__).resolve().parents[2] / "prompts" / "drafter.md"
 
 
 def write_texts(facts: dict, story: str, problems: list[str] | None = None) -> dict:

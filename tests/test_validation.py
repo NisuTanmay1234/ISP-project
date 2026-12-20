@@ -1,8 +1,8 @@
-"""Step gates: each screen's required information (agents/validation.py)."""
+"""Step gates: each screen's required information (agents/shared/validation.py)."""
 
 from datetime import date, datetime
 
-from agents import validation
+from agents.shared import validation
 
 NOW = datetime(2027, 1, 6, 10, 30)
 ABOUT = {"scam_type": "UPI / payment link", "when": "today", "coerced": "no"}

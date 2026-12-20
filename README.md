@@ -97,7 +97,7 @@ The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/w
 | 7 | Your case | the case is saved with its ID, deadlines, letters and a downloadable summary |
 
 The browser keeps the Continue button disabled until a step is complete, and the server checks every
-step again (`agents/validation.py`), so no step can be skipped. You can go back to any step you have
+step again (`agents/shared/validation.py`), so no step can be skipped. You can go back to any step you have
 reached; if you change an answer, the later steps must be confirmed again. The headset **Help** button
 on every screen lists 1930, cybercrime.gov.in, 112 and the RBI complaint portal. The app never calls
 anyone, files anything or asks for an OTP, PIN or fee.
@@ -131,8 +131,8 @@ pytest
 ## Demo mode
 
 The app runs with no API key: try the sample cases, paste a bank SMS, or type the details.
-When the local AI is not running, `agents/demo.py` stands in for the agents (an SMS and
-screenshot reader, simple triage rules and fixed draft templates), and `agents/prechecks.py` checks every draft
+When the local AI is not running, `agents/shared/demo.py` stands in for the agents (an SMS and
+screenshot reader, simple triage rules and fixed draft templates), and `agents/drafting/prechecks.py` checks every draft
 for the confirmed amount and UTR and for unsafe wording. Deadlines come from
 `rules/rulebook.json`, checked against the RBI and MHA documents on 19 Dec 2026.
 
@@ -162,15 +162,17 @@ ISP-project/
 ├── web/                   # the app itself (the seven steps), served at /app/
 │   ├── index.html · app.js · styles.css · voice.js · voice.css · i18n-hi.js
 │
-├── agents/                # the AI and code agents, coordinated by coordinator.py (ADR 015)
-│   ├── coordinator.py     # passes a case between the agents
-│   ├── intake.py          # Step 1 conversation: reads answers, asks one question at a time
-│   ├── triage.py · guidance.py · review.py · documents.py
-│   ├── drafter.py · checker.py · prechecks.py   # documents, and the separate check of them
-│   ├── tracker.py         # deadlines, plain code (no AI for dates)
-│   ├── validation.py      # step gates, enforced by the server too
-│   ├── models.py          # the contracts every agent uses
-│   ├── llm.py · voice.py · demo.py · study.py
+├── agents/                # one folder per agent, coordinated by coordinator.py (ADR 015); see agents/README.md
+│   ├── coordinator.py     # passes a case between the agents, in order
+│   ├── intake/            # Step 1 conversation: reads answers, asks one question at a time
+│   ├── triage/            # scam type, urgency, which rules apply
+│   ├── guidance/          # what to do now, safety-checked
+│   ├── review/            # checks the incident summary before it is confirmed
+│   ├── documents/         # what to keep ready; uploaded proof
+│   ├── drafting/          # drafter.py, prechecks.py and the separate checker.py
+│   ├── tracker/           # deadlines, plain code (no AI for dates)
+│   ├── voice/             # voice assistant providers (local, AnveVoice, OpenAI)
+│   └── shared/            # models.py (contracts), llm.py, demo.py (code stand-ins), validation.py (step gates), study.py
 ├── prompts/               # one system prompt per AI agent
 ├── rules/rulebook.json    # dated rules with their sources
 ├── scenarios/             # synthetic cases: SMS, screenshots, expected answers (generate.py)

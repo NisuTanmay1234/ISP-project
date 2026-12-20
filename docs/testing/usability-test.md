@@ -20,7 +20,7 @@ For each run, in `study/results.csv` (git-ignored, never committed):
 date, a random 8-letter run ID, language, phone or computer, sample or typed, finished or not,
 seconds to reach the call script ("ready to call"), total seconds, seconds on each step,
 number of Back and Help taps, and the 1–7 ease answer. No names, typed values or case details.
-The server accepts only these fields (`agents/study.py`).
+The server accepts only these fields (`agents/shared/study.py`).
 
 ## After
 `python3 scripts/study_report.py` writes `docs/testing/usability-results.md` (medians, ranges, how many were under 3 minutes).

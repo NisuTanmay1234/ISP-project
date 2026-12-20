@@ -13,7 +13,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 STUDY_DIR = ROOT / "study"
 RESULTS = STUDY_DIR / "results.csv"
 _LOCK = threading.Lock()

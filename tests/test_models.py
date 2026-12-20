@@ -1,10 +1,10 @@
-"""The data contracts in agents/models.py (issue #6)."""
+"""The data contracts in agents/shared/models.py (issue #6)."""
 
 import pytest
 from pydantic import ValidationError
 
 import server
-from agents.models import ExtractedField, IntakeAnswer
+from agents.shared.models import ExtractedField, IntakeAnswer
 from tests.test_server import CASE
 
 

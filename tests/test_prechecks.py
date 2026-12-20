@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from agents import demo, prechecks
+from agents.shared import demo
+from agents.drafting import prechecks
 
 
 def test_utr_and_amount():

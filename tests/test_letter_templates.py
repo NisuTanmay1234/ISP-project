@@ -5,7 +5,9 @@ from datetime import date, datetime
 
 import pytest
 
-from agents import demo, prechecks, tracker
+from agents.shared import demo
+from agents.drafting import prechecks
+from agents.tracker import tracker
 
 NOW = datetime(2027, 1, 5, 15, 10)
 

@@ -9,7 +9,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from agents import study  # noqa: E402
+from agents.shared import study  # noqa: E402
 
 TARGET_S = 180  # DESIGN.md: "ready to call 1930" in under 3 minutes
 STEPS = ["Call 1930", "What happened", "Add proof", "Check details", "Call script", "Documents", "Your case"]

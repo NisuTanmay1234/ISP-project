@@ -4,8 +4,11 @@ from datetime import datetime
 
 import pytest
 
-from agents import coordinator, documents, guidance, review
-from agents.models import Attachment
+from agents import coordinator
+from agents.documents import documents
+from agents.guidance import guidance
+from agents.review import review
+from agents.shared.models import Attachment
 from tests.test_server import CASE, base, call  # noqa: F401  (shared server fixture)
 
 NOW = datetime(2027, 1, 6, 10, 30)
@@ -103,7 +106,8 @@ def test_urgent_advice_comes_early_and_only_once():
 
 
 def test_new_scam_types_reach_guidance_and_documents():
-    from agents import demo, intake
+    from agents.shared import demo
+    from agents.intake import intake
     assert intake._scam("I called a customer care number I found on Google") == "Fake customer care"
     assert intake._scam("my boss messaged from a new number asking for gift cards") == "Impersonation (relative, friend or boss)"
     assert intake._scam("I ordered a phone on OLX and paid the seller") == "Online shopping / marketplace"

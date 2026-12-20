@@ -1,7 +1,7 @@
 /* Golden Hour Assistant: the seven-step case flow (wireframes v2).
  *
  * Every step has a gate. The Continue button stays disabled until the gate passes, and the
- * server checks the same rules again (agents/validation.py), so no step can be skipped.
+ * server checks the same rules again (agents/shared/validation.py), so no step can be skipped.
  * Going back to edit an earlier step is allowed; changing it means the later steps must be
  * passed again (their answers are kept, so this is quick).
  */
@@ -216,7 +216,7 @@ function download(name, text, type = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/* ---------------- validation (same rules as agents/validation.py) ---------------- */
+/* ---------------- validation (same rules as agents/shared/validation.py) ---------------- */
 
 const WHEN = [["just_now", "Just now"], ["1_2_hours", "1–2 hours ago"], ["today", "Today"], ["earlier", "Earlier: pick date"]];
 const COERCED = [["yes", "Yes"], ["no", "No"], ["not_sure", "Not sure"]];
@@ -445,7 +445,7 @@ function viewWelcome() {
 }
 
 /* ---------------- step 1: conversation, then review ----------------
- * The intake agent (/api/intake, agents/intake.py) asks one question at a time and notes the details.
+ * The intake agent (/api/intake, agents/intake/intake.py) asks one question at a time and notes the details.
  * The person checks and edits them on the review screen and confirms; only then do they fill later steps.
  * Voice uses the browser's own speech recognition and speech, where the browser has them. */
 const INTAKE = [

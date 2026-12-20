@@ -18,9 +18,10 @@ import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from agents import demo, llm, prechecks
+from agents.shared import demo, llm
+from agents.drafting import prechecks
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SLOTS = ["story", "datetime", "amount", "scam_type", "payment", "bank", "utr", "payee", "coerced", "followup", "name"]
 FACTS = ("datetime", "amount", "scam_type", "payment", "bank", "utr", "payee", "coerced", "name")
 PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "Wallet", "Other"]

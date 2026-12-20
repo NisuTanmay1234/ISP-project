@@ -83,7 +83,7 @@ class CaseFile(BaseModel):
 
 
 class Guidance(BaseModel):
-    """What the person should do now (Guidance and Safety agent, agents/guidance.py)."""
+    """What the person should do now (Guidance and Safety agent, agents/guidance/guidance.py)."""
     urgent: bool
     headline: str
     steps: list[str]
@@ -91,7 +91,7 @@ class Guidance(BaseModel):
 
 
 class ReviewIssue(BaseModel):
-    """A problem with the confirmed summary (Review agent, agents/review.py)."""
+    """A problem with the confirmed summary (Review agent, agents/review/review.py)."""
     field: str
     level: Literal["error", "warning"]
     message: str

@@ -120,7 +120,7 @@ Each component is one Python file with one job, a typed input and a typed output
 
 ### Data contracts
 
-**Data contracts** (in `agents/models.py`). Write these first, on day 1, because every other file depends on them.
+**Data contracts** (in `agents/shared/models.py`). Write these first, on day 1, because every other file depends on them.
 
 - `ExtractedField`: value, confidence (0–1), source ("screenshot", "sms", "voice" or "typed")
 - `IntakeAnswer`: question\_id, transcript, value (parsed, or empty), source ("voice" or "typed"), confirmed (false until the victim confirms it on step 4)
@@ -220,7 +220,7 @@ Read docs/DESIGN.md. It is the design for our project.
    and these rules:
    - never commit .env or any API key
    - only synthetic data, never real screenshots or bank details
-   - agents talk only through the models in agents/models.py
+   - agents talk only through the models in agents/shared/models.py
    - the Checker is always a separate API call from the Drafter
    - tracker.py uses no AI for dates
    - rules come from rules/rulebook.json, never from memory
@@ -228,7 +228,7 @@ Read docs/DESIGN.md. It is the design for our project.
      or promises recovery
 2. Create the folder skeleton, requirements.txt, .gitignore, .env.example
    and a README with setup steps.
-3. Write agents/models.py with the data contracts from the design.
+3. Write agents/shared/models.py with the data contracts from the design.
 
 Show me your plan before writing any files.
 ```
@@ -290,7 +290,7 @@ The project runs in three phases over 8 days: Pre (day 1), Working (days 2–7) 
 - [ ] \#1 Set up laptops: Python, Git, VS Code, Claude Code, GitHub CLI
 - [ ] \#2 Accounts: add group members to the repo; create the Anthropic API key with a spending limit; put it in `.env`
 - [ ] \#3 Repo skeleton, `requirements.txt`, `.gitignore`, README, CLAUDE.md and `docs/DESIGN.md`
-- [ ] \#4 Data contracts in `agents/models.py`, agreed by the whole group
+- [ ] \#4 Data contracts in `agents/shared/models.py`, agreed by the whole group
 - [ ] \#5 Rulebook JSON with source and effective date for every rule, checked by a second member
 - [ ] \#6 Assign one owner per component and write names on the issues
 

@@ -37,8 +37,8 @@ HERE = Path(__file__).resolve().parent
 if str(HERE.parent) not in sys.path:  # allow `python3 scenarios/generate.py` from anywhere
     sys.path.insert(0, str(HERE.parent))
 
-from agents.models import ExtractedField, ExtractedRecord  # noqa: E402
-from agents.prechecks import fmt_inr  # noqa: E402
+from agents.shared.models import ExtractedField, ExtractedRecord  # noqa: E402
+from agents.drafting.prechecks import fmt_inr  # noqa: E402
 
 FLAGS = {"blurry", "cropped", "two_transfers", "missing_utr", "sms_only"}
 LANGUAGES = {"en", "hi"}
@@ -52,7 +52,7 @@ W, H = 540, 1000
 BANK_SHORT = {"State Bank of India": "SBI", "HDFC Bank": "HDFC", "ICICI Bank": "ICICI", "Axis Bank": "Axis",
               "Kotak Mahindra Bank": "Kotak", "Punjab National Bank": "PNB", "Bank of Baroda": "BoB"}
 
-# One English SMS style per bank, in the style of agents/demo.py. {ref} is empty when there is no UTR.
+# One English SMS style per bank, in the style of agents/shared/demo.py. {ref} is empty when there is no UTR.
 SMS_EN = {
     "State Bank of India": "Rs.{amt_c}.00 debited from A/c XX{acct} on {when} to {to}{ref}. "
                            "Not you? Call 1800-XXX-XXXX -SBI",

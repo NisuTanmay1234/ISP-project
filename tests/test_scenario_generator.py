@@ -5,7 +5,7 @@ import shutil
 
 import pytest
 
-from agents.prechecks import fmt_inr
+from agents.drafting.prechecks import fmt_inr
 
 Image = pytest.importorskip("PIL.Image", reason="Pillow is only needed for the scenario generator")
 from scenarios import generate  # noqa: E402

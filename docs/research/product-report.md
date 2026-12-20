@@ -121,7 +121,7 @@ Four use AI; the Case Tracker uses plain code for dates (DESIGN §3).
 
 ### 5.4 Data contracts
 
-Written first, in `agents/models.py`, because every file depends on them.
+Written first, in `agents/shared/models.py`, because every file depends on them.
 
 - `ExtractedField`: value, confidence (0–1), source
 - `ExtractedRecord`: utr, amount_inr, txn_datetime, bank, payee_handle, missing_fields
@@ -198,7 +198,7 @@ GitHub issue number = plan number + 2, on [github.com/NisuTanmay1234/ISP-project
 | M0 | 1 | 3 | Set up laptops: Python, Git, VS Code, Claude Code, GitHub CLI |
 | M0 | 2 | 4 | Accounts: add members; API key with spending limit in `.env` |
 | M0 | 3 | 5 | Repo skeleton, requirements, `.gitignore`, README, CLAUDE.md, DESIGN.md |
-| M0 | 4 | 6 | Data contracts in `agents/models.py`, agreed by the group |
+| M0 | 4 | 6 | Data contracts in `agents/shared/models.py`, agreed by the group |
 | M0 | 5 | 7 | Rulebook JSON with source and date per rule, checked by a second member |
 | M0 | 6 | 8 | One owner per component, names on issues |
 | M1 | 7 | 9 | Scenario generator from `expected.json` |

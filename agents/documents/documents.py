@@ -10,9 +10,9 @@ import os
 import re
 from pathlib import Path
 
-from agents.models import Attachment
+from agents.shared.models import Attachment
 
-UPLOADS = Path(__file__).resolve().parents[1] / "cases" / "uploads"
+UPLOADS = Path(__file__).resolve().parents[2] / "cases" / "uploads"
 MAX_BYTES = 5 * 1024 * 1024
 MAX_FILES = 6
 MAGIC = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"), (b"%PDF-", "pdf")]

@@ -1,6 +1,6 @@
 # Golden Hour Assistant: guide for the voice assistant (PaisaBodyguard)
 
-Generated 19 Dec 2026 from the project's code. Student project by ISP138 Group 3: Kritika Lunkad, Hiya Shah, Nisarg Patel, Tanmay Ashiya. Demo on synthetic (made-up) data. Not financial or legal advice.
+Generated 20 Dec 2026 from the project's code. Student project by ISP138 Group 3: Kritika Lunkad, Hiya Shah, Nisarg Patel, Tanmay Ashiya. Demo on synthetic (made-up) data. Not financial or legal advice.
 
 ## What Golden Hour Assistant is
 Golden Hour Assistant walks people in India who have just lost money to a UPI scam from the 1930 helpline call to a checked complaint, a bank letter and a deadline tracker, in seven steps they cannot skip. It never files, calls, moves money, or asks for an OTP, PIN or fee. The person makes every call and submits everything themselves.
@@ -55,14 +55,14 @@ Precautions: never share an OTP, PIN, CVV or password; check UPI collect request
 - Acknowledgement number: the 14-digit number sent by SMS after a 1930 call or online complaint.
 
 ## How the project was tested (measured, from the booth website)
-Tested on 25 synthetic bank SMS from 15+ banks the reader was never tuned on, plus the 9 demo samples; measured with scripts/booth_data.py, measured 19 Dec 2026.
+Tested on 25 synthetic bank SMS from 15+ banks the reader was never tuned on, plus the 9 demo samples; measured with scripts/booth_data.py, measured 20 Dec 2026.
 - Fields read: unseen message styles: 43 / 50 (target ≥ 90% of fields). Styles in no tuning set, run once. All 7 misses are blanks the person fills in, never wrong values. Payee names are the weak spot.
 - Fields read: held-out messages: 75 / 75 (target ≥ 90% of fields). Was 50 / 75 before the reader was improved. Same bank styles as the practice set, so still optimistic.
 - Planted errors caught: 6 / 6 (target all). Wrong amount, wrong UTR, OTP, PIN, fee and recovery promise
 - Scam-text attacks handled: 4 / 4 (target all). Orders inside the SMS are flagged and never reach a draft
-- Server time per case: 0.8 ms (target < 2 s). Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on
+- Server time per case: 1.3 ms (target < 2 s). Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on
 - AI cost per case: ₹0 (target < ₹10). Free models on the laptop: tesseract.js for screenshots, Qwen3 for drafting and checking
-- Ready to call 1930: real people: not yet (target < 3 min). The booth timed test (?study=1) is ready; results appear here after the booth
+- Time to finish: real people: not yet (target < 3 min). The booth timed test (?study=1) is ready; results appear here after the booth
 Honest limits: the accuracy is flattering because the sample texts and the reader were written together; the AI agents are code stand-ins for now; screenshots are not read automatically yet; Hindi is partial; tested only on synthetic cases, never with real victims.
 
 ## Safety rules for the assistant

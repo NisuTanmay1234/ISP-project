@@ -8,7 +8,7 @@ import urllib.request
 import pytest
 
 import server
-from agents import tracker
+from agents.tracker import tracker
 
 CASE = {
     "start": {"called_1930": True, "details_confirmed": True},
@@ -50,7 +50,7 @@ def test_index_and_config(base):
 
 
 def test_voice_endpoints_without_key(base, monkeypatch):
-    from agents import voice
+    from agents.voice import voice
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setattr(voice, "load_dotenv", lambda *a, **k: None)
     status, res = call(base, "GET", "/api/voice/status")
@@ -67,7 +67,7 @@ def test_voice_loader_served_as_javascript(base):
 
 
 def test_local_voice_routes(base, monkeypatch):
-    from agents import voice
+    from agents.voice import voice
     monkeypatch.setattr(voice, "load_dotenv", lambda *a, **k: None)
     monkeypatch.setenv("LOCAL_VOICE_URL", "http://127.0.0.1:9")  # nothing listens there
     req = lambda: urllib.request.Request(base + "/api/voice/local/calls", data=b"v=0\r\n", method="POST",

@@ -9,10 +9,10 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from agents import demo, llm
-from agents.models import TriageResult
+from agents.shared import demo, llm
+from agents.shared.models import TriageResult
 
-PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "triage.md"
+PROMPT = Path(__file__).resolve().parents[2] / "prompts" / "triage.md"
 
 
 def triage(scam_type: str, coerced: bool, txn_dt: datetime, now: datetime, story: str = "") -> tuple[TriageResult, dict]:

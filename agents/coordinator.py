@@ -1,4 +1,4 @@
-"""Coordinator: passes one case between the agents, in order, through the contracts in agents/models.py.
+"""Coordinator: passes one case between the agents, in order, through the contracts in agents/shared/models.py.
 
 Step 1 conversation, each turn:
   intake (asks, reads answers, catches contradictions)  →  triage (scam type, urgency, rule regime)
@@ -10,8 +10,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from agents import demo, documents, guidance, intake, review, triage
-from agents.models import TriageResult
+from agents.documents import documents
+from agents.guidance import guidance
+from agents.intake import intake
+from agents.review import review
+from agents.shared import demo
+from agents.shared.models import TriageResult
+from agents.triage import triage
 
 
 def _when(value: str) -> datetime | None:

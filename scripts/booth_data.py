@@ -20,7 +20,11 @@ sys.path.insert(0, str(ROOT))
 
 import server  # noqa: E402
 import reader_eval  # noqa: E402  (scripts/reader_eval.py)
-from agents import coordinator, demo, intake, prechecks, study, tracker  # noqa: E402
+from agents import coordinator  # noqa: E402
+from agents.shared import demo, study  # noqa: E402
+from agents.intake import intake  # noqa: E402
+from agents.drafting import prechecks  # noqa: E402
+from agents.tracker import tracker  # noqa: E402
 
 # What each synthetic sample was written to contain (the "expected.json" for this demo build).
 EXPECTED = {

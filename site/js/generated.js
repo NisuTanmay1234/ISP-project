@@ -2,7 +2,7 @@
 window.EXAMPLE_RUN = {
   "scenario": "Fake KYC call · synthetic sample",
   "isRecorded": true,
-  "recordedOn": "19 Dec 2026, demo clock 06 Jan 2027 10:30",
+  "recordedOn": "20 Dec 2026, demo clock 06 Jan 2027 10:30",
   "input": {
     "kind": "Bank SMS (pasted)",
     "text": "Dear Customer, INR 48,500.00 debited from a/c **7730 on 05-01-27 at 11:05. UPI:633820147755 to kyc.update.help@okaxis. -HDFC Bank",
@@ -16,7 +16,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Intake agent (code rules)",
-      "ms": 17.6,
+      "ms": 14.5,
       "note": "Asked 6 questions, one at a time, and noted: ₹48,500; 5 Jan 2027, 11:05; Fake KYC call; HDFC Bank; 633820147755; kyc.update.help@okaxis. Nothing it wasn't told."
     },
     {
@@ -26,7 +26,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Extractor (code stand-in)",
-      "ms": 0.3,
+      "ms": 0.2,
       "note": "Read 5 of 5 fields. None marked “please check”.",
       "out": [
         [
@@ -68,7 +68,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Drafter (templates) + check",
-      "ms": 1.5,
+      "ms": 1.2,
       "note": "Wrote the call script (English and Hindi), 9 NCRP fields and a bank letter, then checked them: passed."
     },
     {
@@ -253,7 +253,7 @@ window.SAMPLE_CASES = [
   }
 ];
 window.RESULTS = {
-  "measuredOn": "19 Dec 2026",
+  "measuredOn": "20 Dec 2026",
   "tested": "25 synthetic bank SMS from 15+ banks the reader was never tuned on, plus the 9 demo samples; measured with scripts/booth_data.py",
   "metrics": [
     {
@@ -282,7 +282,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "1.5 ms",
+      "measured": "1.3 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },

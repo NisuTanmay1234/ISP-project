@@ -1,7 +1,8 @@
 """Step 1 intake: reads answers, never invents, never keeps an OTP, asks again when unclear, sounds like a person."""
 from datetime import datetime
 
-from agents import guidance, intake
+from agents.guidance import guidance
+from agents.intake import intake
 
 NOW = datetime(2027, 1, 6, 10, 30)
 
@@ -129,7 +130,7 @@ def test_no_utr_then_payee():
 
 
 def test_local_ai_reads_unclear_answers_but_cannot_invent(monkeypatch):
-    from agents import llm
+    from agents.shared import llm
     monkeypatch.setattr(llm, "available", lambda: True)
     replies = iter([{"value": "Ramesh Gupta"}, {"value": "90000"}])
     monkeypatch.setattr(llm, "json_reply", lambda *a, **k: next(replies))

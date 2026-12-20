@@ -3,7 +3,7 @@
 The model runs on this computer: `mlx_lm.server` (MIT) with Qwen3 (Apache-2.0), started by
 scripts/local_voice/run.sh next to the voice engine. It speaks the OpenAI-compatible Chat Completions
 API, so this module only needs urllib. No account, no key, no cost. If it isn't running, every agent
-falls back to the code stand-ins in agents/demo.py, which are tested and always safe.
+falls back to the code stand-ins in agents/shared/demo.py, which are tested and always safe.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.request
 
-from agents.voice import load_dotenv
+from agents.voice.voice import load_dotenv
 
 DEFAULT_URL = "http://127.0.0.1:8766/v1"
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never via a system proxy
