@@ -77,6 +77,7 @@ async function say(p, text) {
   ok((await p.textContent("#row-payee .val")).trim() === "XXXX6789" && noRaw(await stored(p)), "4: the row and the stored value are masked straight away");
   await p.keyboard.press("Tab");
   ok(await p.inputValue("#f-payee") === "XXXX6789", "4: on leaving the box the payee is masked");
+  ok((await p.textContent("#row-payee .lbl")).trim() === "Paid to (account)", "4: an account payee is labelled as an account, not UPI");
   await p.click('#row-payee [data-act="field-ok"]');
   for (const k of ["amount", "datetime", "bank", "utr"]) {
     if (!(await p.locator(`#row-${k}.check, #row-${k}.missing, #row-${k}.bad`).count())) continue;
