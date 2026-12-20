@@ -66,12 +66,15 @@ def _rule_amounts() -> set[str]:
     return {str(v) for r in rules for k, v in (r.get("value") or {}).items() if k.endswith("_inr")}
 
 
-def check_draft_text(text: str, amount_inr: int, utr: str, allowed: str = "") -> list[str]:
+def check_draft_text(text: str, amount_inr: int, utr: str, allowed: str = "", quoted: tuple = ()) -> list[str]:
     """Fail a draft that lost the facts, states different ones, or says something unsafe.
 
     allowed: text the person wrote themselves (their story). Amounts or numbers that appear there may
     also appear in a draft; any other amount or 12-digit reference that differs from the confirmed one
     is a problem.
+    quoted: values the draft repeats rather than says: the person's story, the payee's UPI ID or account,
+    the fixed scam-type label ("OTP or card fraud"). They are left out of the unsafe-word check only; the
+    app's own wording, and any AI-written text around them, is still checked.
     """
     problems = []
     allowed_digits = set(re.findall(r"\d+", (allowed or "").replace(",", ""))) | _rule_amounts()
@@ -89,7 +92,10 @@ def check_draft_text(text: str, amount_inr: int, utr: str, allowed: str = "") ->
         problems.append("The draft does not state the confirmed amount.")
     if utr and utr not in text and utr not in "".join(text.split()):
         problems.append("The draft does not state the confirmed UTR.")
-    for line in text.splitlines():
+    own = text
+    for q in sorted({q.strip() for q in quoted if q and q.strip()}, key=len, reverse=True):
+        own = own.replace(q, " ")
+    for line in own.splitlines():
         if "never" in line.lower() or "कभी" in line:  # "never share your OTP" reminders are fine
             continue
         for pattern, label in UNSAFE_PATTERNS:

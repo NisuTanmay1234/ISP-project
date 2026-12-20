@@ -78,7 +78,7 @@ def record_view(rec: ExtractedRecord) -> dict:
         "datetime": field_view(rec.txn_datetime, f"{dt:%Y-%m-%dT%H:%M}" if dt else None),
         "bank": field_view(rec.bank),
         "utr": field_view(rec.utr),
-        "payee": field_view(rec.payee_handle),
+        "payee": field_view(rec.payee_handle, demo.mask(rec.payee_handle.value, account=True) if rec.payee_handle else None),
     }
     if rec.txn_datetime and dt is None:
         raw = rec.txn_datetime.value
@@ -140,8 +140,10 @@ def confirmed(body: dict) -> tuple[dict, dict, datetime, int]:
     return about, details, dt, prechecks.parse_amount(details["amount"])
 
 
-def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "") -> list[str]:
-    """The code checks (agents/drafting/prechecks.py) over every finished draft. They always run."""
+def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "", payee: str = "") -> list[str]:
+    """The code checks (agents/drafting/prechecks.py) over every finished draft. They always run.
+    The story, the payee and the scam-type labels are quoted, not the app's words: the unsafe-word check skips them."""
+    quoted = (story, payee, demo.mask(payee, account=True), *demo.SCAM_TYPES)
     texts = {
         "call script": pack.call_script,
         "Hindi call script": "\n".join(x["text"] for x in lines["hi"]),
@@ -150,7 +152,7 @@ def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "") -> 
     }
     problems = []
     for label, text in texts.items():
-        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr, allowed=story)]
+        problems += [f"{label}: {p}" for p in prechecks.check_draft_text(text, amount, utr, allowed=story, quoted=quoted)]
     return problems
 
 
@@ -158,7 +160,7 @@ def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "") -> 
 _AI_TEXTS: dict[str, dict | None] = {}
 
 
-def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str) -> tuple[dict | None, dict]:
+def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, payee: str = "") -> tuple[dict | None, dict]:
     """Drafter (local model) → separate Checker (local model) + code checks; one redraft; else templates."""
     key = hashlib.sha256(json.dumps([facts, story], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if key in _AI_TEXTS:
@@ -169,7 +171,7 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str) 
         texts = drafter_agent.write_texts(facts, story)
         for attempt in (1, 2):
             candidate = drafter_agent.apply_texts(pack, texts)
-            code_p = code_problems(candidate, lines, amount, utr, story)
+            code_p = code_problems(candidate, lines, amount, utr, story, payee)
             verdict = checker_agent.check(facts, {"NCRP description": texts["description"], "bank letter": candidate.bank_letter})
             if not code_p and verdict.passed:
                 info["redrafted"] = attempt == 2
@@ -196,7 +198,7 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
     utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
     payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
     coerced = about.get("coerced") == "yes"
-    story = about.get("story") or ""
+    story = demo.mask(about.get("story") or "", keep=(utr, ack or ""))  # account numbers never reach a draft or a case
     tri, tri_info = triage_agent.triage(about["scam_type"], coerced, dt, now(), story)
     name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
     pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, story,
@@ -207,22 +209,25 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
                    "triage": tri_info["agent"]}
     if llm.available():
         facts = {"amount": f"₹{prechecks.fmt_inr(amount)}", "date_time": f"{dt:%d %B %Y, %H:%M}", "bank": details["bank"],
-                 "utr": utr or "not yet known", "paid_to": demo.mask(payee) or "not known",
+                 "utr": utr or "not yet known", "paid_to": demo.mask(payee, account=True) or "not known",
                  "scam_type": tri.scam_type, "forced_to_pay": coerced}
-        texts, info = ai_texts(pack, lines, facts, story, amount, utr)
+        texts, info = ai_texts(pack, lines, facts, story, amount, utr, payee)
         agents_info.update(info)
         if texts:
             pack = drafter_agent.apply_texts(pack, texts)
 
-    problems = code_problems(pack, lines, amount, utr, story)
-    joined = " ".join(problems)
+    problems = code_problems(pack, lines, amount, utr, story, payee)
+
+    def found(*kinds: str) -> bool:  # by the kind of problem only, not by words quoted from the draft
+        return any(f"The draft {k}" in p for p in problems for k in kinds)
     checks = [
-        {"label": f"Amount matches ₹{prechecks.fmt_inr(amount)}", "ok": "amount" not in joined},
+        {"label": f"Amount matches ₹{prechecks.fmt_inr(amount)}",
+         "ok": not found("mentions a different amount", "does not state the confirmed amount")},
         {"label": "UTR and bank match" if utr else "UTR marked as not yet known",
-         "ok": "UTR" not in joined},
+         "ok": not found("mentions a different reference number", "does not state the confirmed UTR")},
         {"label": "No OTP, PIN or fee requests",
-         "ok": not any(w in joined for w in ("OTP", "PIN", "password", "fee"))},
-        {"label": "No promise of getting money back", "ok": "promises recovery" not in joined},
+         "ok": not found("mentions OTP", "mentions PIN", "mentions a password", "asks for a fee")},
+        {"label": "No promise of getting money back", "ok": not found("promises recovery")},
     ]
     if agents_info.get("checker") == "code + ai" and agents_info.get("drafter") == "ai":
         checks.append({"label": "A second accuracy check agrees", "ok": True})
@@ -241,7 +246,7 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
             utr=ExtractedField(value=utr, confidence=1.0, source=source) if utr else None,
             txn_datetime=ExtractedField(value=f"{dt:%Y-%m-%d %H:%M}", confidence=1.0, source=source),
             bank=ExtractedField(value=details["bank"], confidence=1.0, source=source),
-            payee_handle=ExtractedField(value=demo.mask(payee), confidence=1.0, source=source) if payee else None,
+            payee_handle=ExtractedField(value=demo.mask(payee, account=True), confidence=1.0, source=source) if payee else None,
             missing_fields=[k for k, v in (("utr", utr), ("payee_handle", payee)) if not v],
         ),
     }

@@ -84,6 +84,31 @@ def test_otp_is_hidden_but_the_story_is_kept():
     assert intake.redact("my pin code is 380015") == ("my pin code is 380015", False)
 
 
+def test_every_code_near_a_secret_word_is_hidden():
+    """Issue #23/#24: a code is hidden wherever it sits in the message; "hidden" is said only if something was."""
+    for said in ("OTP bataya 482913", "I told them the OTP, it was 482913", "मैंने ओटीपी बता दिया 482913",
+                 "he asked my pin, I said 4821"):
+        text, hidden = intake.redact(said)
+        assert hidden and "482913" not in text and "4821" not in text and "••••" in text, said
+        r = talk([said])
+        assert r["hide_last"] and "hidden that code" in r["reply"] and "4821" not in str(r["fields"]) + r["redacted"]
+    text, hidden = intake.redact("I lost ₹25000 on 5 Jan 2027 and told them the OTP, it was 482913. UTR 4128 0937 5521")
+    assert hidden and text == "I lost ₹25000 on 5 Jan 2027 and told them the OTP, it was ••••. UTR 4128 0937 5521"
+    assert intake.redact("I lost 25000 after they asked my OTP") == ("I lost 25000 after they asked my OTP", False)
+    assert intake.redact("OTP bataya") == ("OTP bataya", False)  # no code: nothing hidden, nothing claimed
+    r = talk(["They asked for my OTP but I did not tell them"])
+    assert not r["hide_last"] and "hidden" not in r["reply"]
+
+
+def test_account_numbers_are_masked_in_the_transcript_and_story():
+    r = talk(["A fake KYC caller took 48500 from my account 50100123456789"])
+    assert "50100123456789" not in r["redacted"] + str(r["fields"]) and "XXXX6789" in val(r, "story")
+    assert not r["hide_last"]  # masked, but nothing secret was hidden
+    r = talk(["A fake KYC caller made me pay", "yesterday at 11:05 am", "48,500", "UPI", "HDFC through Google Pay",
+              "6338 2014 7755", "to account 123456789012345", "no"])  # read again from the masked transcript
+    assert val(r, "payee") == "XXXX2345" and val(r, "utr") == "633820147755" and val(r, "amount") == 48500
+
+
 def test_questions_are_answered_then_the_question_is_asked_again():
     r = talk(["Someone took money from my account", "will I get my money back?"])
     assert "can't promise" in r["reply"] and r["slot"] == "re:datetime" and "When did the money leave" in r["reply"]
