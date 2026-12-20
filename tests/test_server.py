@@ -251,6 +251,20 @@ def test_account_numbers_are_masked_in_the_saved_case(base):
     assert "A/c XXXX6789" in read["evidence_text"] and "Rs.45000" in read["evidence_text"]
 
 
+def test_the_reader_shows_a_pasted_sms_with_the_otp_hidden(base):
+    """The evidence box and the scam-sign quotes the browser shows never carry an OTP or a full account number;
+    the reader itself still reads the raw SMS (issue #23)."""
+    sms = ("Rs.25000.00 debited from A/c 90100123456785 on 19-12-26 to VPA refund.help@ybl UPI Ref 412809375521. "
+           "Not you? Never share OTP 771122.")
+    status, read = call(base, "POST", "/api/read", {"kind": "sms", "text": sms})
+    assert status == 200, read
+    shown = json.dumps({"e": read["evidence_text"], "s": read["scam_signs"]}, ensure_ascii=False)
+    assert "771122" not in shown and "90100123456785" not in shown
+    assert "OTP ••••" in read["evidence_text"] and "A/c XXXX6785" in read["evidence_text"]
+    assert any("OTP ••••" in s["quote"] for s in read["scam_signs"])
+    assert read["fields"]["utr"]["value"] == "412809375521" and read["fields"]["payee"]["value"] == "refund.help@ybl"
+
+
 def test_otp_typed_in_the_story_box_never_reaches_drafts_or_the_case(base):
     """A story typed straight into the story box (web step 2, Streamlit step 1) gets the same OTP hiding as
     the intake chat: the code is hidden, the words stay, and the case still gets its documents."""

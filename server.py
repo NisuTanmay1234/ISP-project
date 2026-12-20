@@ -114,7 +114,7 @@ def api_read(body: dict) -> dict:
                 if v["status"] == "clear":
                     v["status"] = "check"
             found = sum(1 for v in fields.values() if v["value"])
-            return {"fields": fields, "evidence_text": "", "scam_signs": demo.scam_signs(ocr_text), "readable": found > 0,
+            return {"fields": fields, "evidence_text": "", "scam_signs": shown_signs(ocr_text), "readable": found > 0,
                     "note": (f"Read {found} of 5 details from your screenshot. Check each one against it." if found
                              else "We couldn't find payment details in the screenshot. Type them from it.")}
         empty = {"value": "", "status": "missing", "confidence": 0}
@@ -125,7 +125,7 @@ def api_read(body: dict) -> dict:
         raise ApiError(400, "Unknown kind of proof.")
     rec = demo.read_sms(text, bank_hint)
     readable = rec.amount_inr is not None or rec.utr is not None
-    return {"fields": record_view(rec), "evidence_text": demo.mask(text), "scam_signs": demo.scam_signs(text),
+    return {"fields": record_view(rec), "evidence_text": intake.scrub(text)[0], "scam_signs": shown_signs(text),
             "readable": readable,
             "note": "" if readable else "We couldn't find payment details in this text."}
 
@@ -202,6 +202,11 @@ def source_for(proof: dict) -> str:
     """Where the confirmed details came from, for the case record."""
     kind = (proof or {}).get("kind")
     return "sms" if kind in ("sms", "sample") else "screenshot" if kind == "image" else "typed"
+
+
+def shown_signs(text: str) -> list[dict]:
+    """Scam signs in the proof, with each quote as the browser may show it: an OTP/PIN/CVV hidden, accounts masked."""
+    return [{**s, "quote": intake.scrub(s["quote"])[0]} for s in demo.scam_signs(text)]
 
 
 def safe_story(story: str, utr: str = "", ack: str | None = None) -> str:
