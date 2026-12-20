@@ -124,7 +124,7 @@ Never commit `.env`. If a key leaks, delete it in the Anthropic Console at once.
 
 ```bash
 python3 server.py      # the website at http://localhost:8000 (the app alone at /app/)
-streamlit run app.py   # the earlier Streamlit prototype
+streamlit run app.py   # the simple Streamlit version (no voice) at http://localhost:8501
 pytest
 ```
 
@@ -138,21 +138,48 @@ for the confirmed amount and UTR and for unsafe wording. Deadlines come from
 
 ## Public link on Streamlit Community Cloud
 
-1. Sign in at share.streamlit.io with the GitHub account that can see this repo.
-2. Click **Create app** → **Deploy a public app from GitHub**.
-3. Repository `NisuTanmay1234/ISP-project`, branch `main` (or the branch you want to show), main file `app.py`.
-4. Under **Advanced settings**, pick Python 3.12. No secrets are needed for demo mode.
-   When the AI agents are added, put `ANTHROPIC_API_KEY = "..."` under **Secrets**, never in the repo.
-5. Click **Deploy**. Every push to that branch updates the link.
+`app.py` is a simple Streamlit version of the same flow (no voice): sample cases, the SMS reader, triage,
+the 1930 call script, the checked NCRP fields and bank letter, deadlines, the restoration claim and
+escalation letter, and the case summary. It calls the same code as `server.py`, so both give the same
+results. The full app with the voice assistant needs `python3 server.py` on your own computer.
 
-Saved cases live on the app's disk and can be wiped when the app restarts.
+Run it on your computer first:
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py          # opens http://localhost:8501
+```
+
+Then make a public link (free, about 5 minutes):
+
+1. Go to **share.streamlit.io** and click **Continue with GitHub**. Use a GitHub account that can see
+   `NisuTanmay1234/ISP-project`, and allow Streamlit to read your repositories when GitHub asks.
+2. Click **Create app** (top right), then **Deploy a public app from GitHub**.
+3. Fill in: **Repository** `NisuTanmay1234/ISP-project`, **Branch** `main`, **Main file path** `app.py`.
+   Optionally pick a name under **App URL** (for example `golden-hour-assistant`).
+4. Click **Advanced settings**, choose **Python 3.12**, leave **Secrets** empty (demo mode needs no key),
+   and click **Save**.
+5. Click **Deploy**. The first start takes 2–3 minutes while it installs `requirements.txt`; then the app
+   opens at your `….streamlit.app` link. Share that link.
+6. Every push to `main` updates the app. If it ever shows an error, open **Manage app** (bottom right) to
+   see the log, and click **⋮ → Reboot app** to restart it.
+
+Good to know:
+- Saved cases live on the app's temporary disk and disappear when Streamlit restarts the app (the app says so on
+  the case screen). Use **Download summary** to keep a copy.
+- "Today" is the demo date 6 Jan 2027, like `server.py`, so the sample cases fall under the 2027 rules.
+- Only synthetic data. Never put a real `.env`, key or bank detail in the repository; any future key goes under
+  **Secrets** in the app's settings (the local `.streamlit/secrets.toml` is git-ignored).
+- Free apps go to sleep after a few days without visitors; the first visitor then clicks **Yes, get this app back
+  up!** and waits a minute.
 
 ## Repository map
 
 ```
 ISP-project/
 ├── server.py              # runs everything: the website, the app and the JSON API (python3 server.py)
-├── app.py                 # earlier Streamlit prototype (kept for Streamlit Cloud)
+├── app.py                 # simple Streamlit version (no voice), same code as server.py; for Streamlit Cloud
+├── .streamlit/config.toml # theme for app.py
 ├── requirements.txt · pytest.ini · .env.example (copy to .env; never commit .env)
 ├── README.md · CLAUDE.md · PRIVACY.md
 │

@@ -1,0 +1,13 @@
+# Streamlit settings for app.py (locally and on Streamlit Community Cloud). Colours follow web/styles.css.
+[theme]
+base = "light"
+primaryColor = "#1b3f8b"
+backgroundColor = "#f4f7fc"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#14213b"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
