@@ -126,6 +126,7 @@ def save_case(case, user: dict, token: str) -> None:
         "officer_notes": case.officer_notes, "history": case.history,
     }
     found = _rest("cases", token, f"?case_id=eq.{urllib.parse.quote(case.case_id)}&select=id", prefer="return=representation")
+    is_new = not bool(found)
     if found:
         case_uuid = found[0]["id"]
         _rest("cases", token, f"?id=eq.{case_uuid}", method="PATCH", body=row, prefer="return=minimal")
@@ -134,13 +135,19 @@ def save_case(case, user: dict, token: str) -> None:
         if not created:
             raise SupabaseError("The case could not be saved.")
         case_uuid = created[0]["id"]
-        for item in case.attachments:
-            path = _storage_path(user["id"], item.id, item.kind)
+
+    # Idempotently ensure each uploaded object has metadata linked to this case.
+    for item in case.attachments:
+        path = _storage_path(user["id"], item.id, item.kind)
+        encoded_path = urllib.parse.quote(path, safe="")
+        existing = _rest("case_attachments", token, f"?storage_path=eq.{encoded_path}&select=id")
+        if not existing:
             mime = {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "pdf": "application/pdf"}[item.kind]
             _rest("case_attachments", token, "", method="POST", body={
                 "case_id": case_uuid, "owner_id": user["id"], "storage_path": path,
                 "original_name": item.name, "mime_type": mime, "byte_size": item.size,
             }, prefer="return=minimal")
+    if is_new:
         _rest("case_events", token, "", method="POST", body={
             "case_id": case_uuid, "owner_id": user["id"], "event_type": "case_created",
             "description": "Case created in Golden Hour Assistant",
