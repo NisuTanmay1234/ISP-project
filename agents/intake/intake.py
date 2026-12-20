@@ -382,7 +382,10 @@ def _payee(text: str) -> str | None:
     if m:
         return m[1]
     m = re.search(r"(?<!\d)(\d{9,18})(?!\d)", text.replace(" ", ""))
-    return m[1] if m and len(m[1]) != 12 else None
+    if m and len(m[1]) != 12:
+        return demo.mask(m[1], account=True)  # the same helper as the drafts: only the last 4 digits are kept
+    m = re.search(r"(?<![\w])[Xx*]{2,}\d{4}(?!\d)", text)  # already masked in an earlier turn
+    return "XXXX" + m[0][-4:] if m else None
 
 
 def _scam(text: str) -> str | None:
@@ -496,7 +499,13 @@ def _when(text: str, now: datetime, known_day: date | None = None) -> tuple[str 
 
 STOP = {"and", "to", "for", "the", "i", "it", "from", "was", "is", "on", "by", "which", "that", "so", "but", "they", "he", "she",
         "me", "my", "also", "too", "of", "in", "a", "an", "or", "with", "them", "him", "her", "then", "because", "when", "code",
-        "number", "no", "yes", "aur", "ko", "ka", "ki", "ke", "diya", "de", "di", "mang", "manga", "maanga", "भी", "और", "को", "दिया"}
+        "number", "no", "yes", "aur", "ko", "ka", "ki", "ke", "diya", "de", "di", "mang", "manga", "maanga", "भी", "और", "को", "दिया",
+        "bataya", "batayi", "bata", "btaya", "told", "gave", "shared", "share", "asked", "said", "kiya", "poocha", "pucha", "puchha",
+        "बताया", "बता", "बताई", "मांगा", "माँगा"}
+SECRET_WORD = re.compile(r"(?i)\b(?:otp|o\.t\.p|pin|m-?pin|cvv|password|pasword|passwd|passcode)\b(?!\s*-?\s*code)|ओटीपी|पिन(?!\s*कोड)|पासवर्ड")
+_DIGITS = re.compile(r"(?<![\w@./-])\d{4,8}(?![\w@]|[./-]\d)")
+_MONTH_BEFORE = re.compile(r"(?i)(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*$|(?:"
+                           + "|".join(demo.HI_MONTHS) + r")\s*$")
 SECRET_VALUE = re.compile(
     r"(?i)(\b(?:otp|o\.t\.p|upi\s?pin|atm\s?pin|m-?pin|pin|cvv|password|passcode)\b(?!\s*-?\s*code)|ओटीपी|पिन|पासवर्ड)"
     r"(\s*(?:is|was|number|no\.?|:|=|-|था|है|tha|hai)?\s*(?:is|was|:)?\s*)"
@@ -504,17 +513,44 @@ SECRET_VALUE = re.compile(
 
 
 def redact(text: str) -> tuple[str, bool]:
-    """Hide a secret that follows 'OTP', 'PIN', 'password' or 'CVV'; keep the rest of the story ('they asked for my OTP' stays)."""
+    """Hide a secret that follows 'OTP', 'PIN', 'password' or 'CVV'; keep the rest of the story ('they asked for my OTP' stays).
+
+    When the message names a secret anywhere, every 4–8-digit number in it is hidden too ("I told them the OTP,
+    it was 482913"), except the amount, a UTR, a date's year or an acknowledgement number. hidden is True only
+    if something was actually removed.
+    """
     hidden = False
 
     def hide(m: re.Match) -> str:
         nonlocal hidden
         value = m[3]
-        if value.lower() in STOP or (not re.search(r"\d", value) and len(value) < 4):
+        word = not re.search(r"\d", value)  # only a password can be a word; "OTP bataya" names no code
+        if value.lower() in STOP or (word and (len(value) < 4 or not re.search(r"(?i)pass|पासवर्ड", m[1]))):
             return m[0]
         hidden = True
         return m[1] + m[2] + "••••"
-    return SECRET_VALUE.sub(hide, text), hidden
+    out = SECRET_VALUE.sub(hide, text)
+    if not SECRET_WORD.search(text):
+        return out, hidden
+    amount = _amount(text, loose=False)
+    utrs = [m.span() for m in re.finditer(r"(?<!\d)\d{4}\s?\d{4}\s?\d{4}(?!\d)", out)]
+
+    def hide_digits(m: re.Match) -> str:
+        nonlocal hidden
+        d = m[0]
+        if (amount is not None and int(d) == amount) or demo.is_money(out, m.start(), m.end()) \
+                or any(a <= m.start() < b for a, b in utrs) \
+                or (len(d) == 4 and 1900 <= int(d) <= 2099 and _MONTH_BEFORE.search(out[max(0, m.start() - 15):m.start()])):
+            return d
+        hidden = True
+        return "••••"
+    return _DIGITS.sub(hide_digits, out), hidden
+
+
+def scrub(text: str) -> tuple[str, bool]:
+    """What is kept of a message: secrets hidden (redact) and account numbers masked to the last 4 digits."""
+    out, hidden = redact(text)
+    return demo.mask(out), hidden
 
 
 def small_talk(text: str) -> list[str] | None:
@@ -684,7 +720,7 @@ def _add_to_story(fields: dict, text: str) -> None:
     if not text:
         return
     old = fields.get("story", {}).get("value", "")
-    fields["story"] = {"value": (old + "\n" + text).strip()[:1000], "status": fields.get("story", {}).get("status", "ok")}
+    fields["story"] = {"value": demo.mask(old + "\n" + text).strip()[:1000], "status": fields.get("story", {}).get("status", "ok")}
 
 
 def _put(fields: dict, slot: str, value, status: str) -> None:
@@ -739,7 +775,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             if _is_question(text) and len(text.split()) < 9 and _amount(text, False) is None and not _scam(text):
                 info["faq"] = _faq(text, fields, now, hi)
             else:
-                fields["story"] = {"value": text.strip(), "status": "ok"}
+                fields["story"] = {"value": demo.mask(text.strip()), "status": "ok"}
                 done.add("story")
                 _skim(fields, text, now, "check")
         elif slot and slot.startswith("clarify_"):
@@ -869,8 +905,11 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
     out = {"slot": slot_out, "done": pending is None, "fields": fields, "parts": parts,
            "hide_last": bool(user_last and last.get("hidden")),
            **({"ai": ai_new} if ai_new != () else {})}
-    if out["hide_last"]:
-        out["redacted"] = redact(str(messages[-1].get("text") or "")[:1000])[0]
+    if user_last:  # the browser keeps only this version of the message: no secret, no full account number
+        raw = str(messages[-1].get("text") or "")[:1000]
+        kept = scrub(raw)[0]
+        if kept != raw:
+            out["redacted"] = kept
     return finish(out, hi)
 
 

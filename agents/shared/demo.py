@@ -355,9 +355,49 @@ def triage(scam_type: str, coerced: bool, txn_dt: datetime, now: datetime) -> Tr
                         urgency=urgency, regime=regime_for(txn_dt.date()))
 
 
-def mask(text: str) -> str:
-    """Mask long digit runs (account numbers) to the last 4 digits. UTRs are kept whole."""
-    return re.sub(r"\b(?:X|x|\*)*\d{5,11}\b", lambda m: "XXXX" + m.group(0)[-4:], text or "")
+# A number right after an account word is an account number, even when spoken in groups ("5010 0123 4567 89").
+_ACCOUNT_NO = re.compile(r"(?i)((?<![a-z])(?:a/c|acct|account|khata|खाता)\.?(?:\s*(?:no\.?|num(?:ber)?|is|was|संख्या|नंबर|:|-|#))*\s*)"
+                         r"(\d+(?:[ -]\d+)*)")
+_LONG_NUMBER = re.compile(r"(?<![\w@./-])\d{9,18}(?![\w@]|[./-]\d)")  # not part of a UPI handle, a date or an amount
+
+
+def is_money(text: str, start: int, end: int) -> bool:
+    """True if the number at text[start:end] is written as an amount (₹ / Rs before it, rupees after it)."""
+    return bool(re.search(r"(?:₹|\brs\.?|\binr)\s*$", text[max(0, start - 6):start], re.I)
+                or re.match(r"\s*(?:₹|rs\b|rupees?|रुपये|रुपए|rupaye|/-)", text[end:end + 10], re.I))
+
+
+def mask(text: str, keep: tuple = (), account: bool = False) -> str:
+    """Mask account numbers to the last 4 digits (XXXX6789); one helper for drafts, evidence, stories and saved cases.
+
+    An account number is 9–18 digits (8 or more right after "A/c", "account", "खाता" …). Never masked: amounts,
+    dates and times, UPI handles, 10-digit mobile numbers, a 12-digit UTR, a 14-digit acknowledgement number
+    and any value in keep. account=True: the text is itself an account field (the payee), so a bare 12- or
+    14-digit number in it is an account number too.
+    """
+    text = text or ""
+    keep = {re.sub(r"\D", "", k) for k in keep if k}
+
+    def after_word(m: re.Match) -> str:
+        groups = m[2].replace("-", " ").split(" ")
+        if len(groups[0]) >= 8:  # already a whole number: later groups are something else (a date, an amount)
+            digits, rest = groups[0], m[2][len(groups[0]):]
+        else:
+            digits, rest = "".join(groups), ""
+        if not 8 <= len(digits) <= 18 or digits in keep or is_money(text, m.start(2), m.end(2)):
+            return m[0]
+        return m[1] + "XXXX" + digits[-4:] + rest
+
+    def bare(m: re.Match) -> str:
+        d = m[0]
+        if d in keep or (len(d) == 10 and d[0] in "6789"):
+            return d
+        if not account and (len(d) == 12 or (len(d) == 14 and d[0] in "23") or is_money(t, m.start(), m.end())):
+            return d
+        return "XXXX" + d[-4:]
+
+    t = _ACCOUNT_NO.sub(after_word, text)
+    return _LONG_NUMBER.sub(bare, t)
 
 
 def spaced_utr(utr: str) -> str:
@@ -375,7 +415,7 @@ def call_script_lines(amount: int, utr: str, txn_dt: datetime, bank: str, payee:
     The Hindi text still needs a check by a Hindi speaker (wireframe 05, Hindi).
     """
     bank_s = BANK_SHORT.get(bank, bank)
-    payee_m = mask(payee) if payee else ""
+    payee_m = mask(payee, account=True) if payee else ""
     amt = f"₹{fmt_inr(amount)}"
     en, hi = [], []
     if coerced:
@@ -431,7 +471,7 @@ def draft(name: str, phone: str, amount: int, utr: str, txn_dt: datetime, bank: 
           tri: TriageResult, story: str, ack: str | None = None, account_last4: str = "",
           rules: dict | None = None) -> DraftPack:
     when = txn_dt.strftime("%d %B %Y at %I:%M %p")
-    payee_m = mask(payee)
+    payee_m = mask(payee, account=True)
     amt = fmt_inr(amount)
     utr_txt = utr or "not yet known"
     lines = call_script_lines(amount, utr, txn_dt, bank, payee, tri.coerced, name, phone)

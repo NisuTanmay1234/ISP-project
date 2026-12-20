@@ -218,7 +218,7 @@ elif ss.step == 3:
             amt = prechecks.parse_amount(amount)
             src = "sms" if ev["kind"] == "sms" else "typed"  # screenshots are not read yet: the victim types
             confirmed = {"amount_inr": str(amt), "utr": ss.c_utr, "txn_datetime": f"{txn_dt:%Y-%m-%d %H:%M}",
-                         "bank": bank, "payee_handle": demo.mask(ss.c_payee)}
+                         "bank": bank, "payee_handle": demo.mask(ss.c_payee, account=True)}
             ss.record = ExtractedRecord(**{k: ExtractedField(value=v, confidence=1.0, source=src)
                                            for k, v in confirmed.items() if v},
                                         missing_fields=[k for k, v in confirmed.items() if not v])
