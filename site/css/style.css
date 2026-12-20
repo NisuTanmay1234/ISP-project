@@ -122,6 +122,10 @@ mark.todo { background: var(--amber-wash); color: var(--amber); border: 1px dash
 .hero-inner, .hero-demo { position: relative; z-index: 1; }
 .hero-demo { align-self: end; justify-self: end; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 36px; }
+/* "Call 1930 now" first (ADR 017): a plain tel: link, no gate. */
+.btn-call { background: #b23824; color: #fff; border-color: #b23824; min-height: 44px; }
+.btn-call:hover { background: #962d1c; border-color: #962d1c; }
+.btn-call small { font-weight: 500; font-size: 12.5px; opacity: 0.9; }
 .facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; max-width: 560px; border-top: 1px solid var(--border); padding-top: 20px; }
 .facts li { display: grid; grid-template-columns: 70px 1fr; color: var(--text-2); font-size: 14px; }
 .fact-k { font: 600 11px/1.9 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
