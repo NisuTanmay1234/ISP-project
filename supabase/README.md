@@ -15,7 +15,7 @@ All four public tables have RLS. Case records, events, attachment metadata and e
 
 `golden-hour-api` is deployed with JWT verification enabled. It currently provides authenticated case-data CRUD. It is not yet a replacement for the full Python API.
 
-The existing app depends on project-specific Python logic in `server.py` and `agents/`: step validation, conversational intake, proof reading, triage, safety guidance, document drafting and checking, deadline calculations, voice-provider sessions and evidence validation. Those endpoints have not been ported to Edge Functions, and the browser has not been switched to the CRUD function.
+The existing app depends on project-specific Python logic in `server.py` and `agents/`: step validation, conversational intake, proof reading, triage, safety guidance, document drafting and checking, deadline calculations, voice-provider sessions and evidence validation. These remain in Python. The hybrid branch adds a caller-JWT Supabase REST adapter for case CRUD, private evidence Storage and study metrics; the browser now forwards its Supabase Auth access token to the Python API. The Edge Function is not used by this runtime.
 
 Supabase Edge Functions run TypeScript/Deno, not the current Python server. To finish the migration without losing the existing agent behaviour, either keep the Python API on a Python-capable host and connect it securely to Supabase Postgres/Storage/Auth, or port the agent/validation modules endpoint-by-endpoint to TypeScript Edge Functions before switching the browser API client.
 
@@ -24,3 +24,6 @@ Never expose a Supabase service-role or secret key in browser code. The publisha
 ## Migrations
 
 The SQL files in `migrations/` record the schema changes applied to the active Supabase project. Check the Supabase migration history before replaying them into another environment.
+## Hybrid branch
+
+See [DEPLOYMENT_HYBRID.md](../DEPLOYMENT_HYBRID.md) and `agents/shared/supabase_store.py`. The Render blueprint is in `render.yaml`. The backend uses the caller's access token and publishable key so RLS applies; no service-role key is required. Validate the complete sign-in, case save/reopen/update/delete and evidence upload flow after deployment.
