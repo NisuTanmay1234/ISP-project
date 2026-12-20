@@ -7,7 +7,7 @@ The Python agents remain the source of truth for intake, validation, triage, dra
 1. Link the GitHub repository `NisuTanmay1234/ISP-project` to the existing Vercel project `isp-project`.
 2. Set the deployment branch to `vercel-supabase-deploy` for preview validation. Do not promote to production until the tests below pass.
 3. Keep the project root at the repository root.
-4. Vercel detects the FastAPI app in `app.py`; `vercel.json` sets a 60-second function duration.
+4. Vercel detects the FastAPI app in `api/index.py`. The adapter is deployed as a Python Function.
 5. The app's existing `server.py` handler remains the route/business-logic implementation. `app.py` adapts incoming ASGI requests to that handler.
 
 ## Required Vercel environment variables
