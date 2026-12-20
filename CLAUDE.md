@@ -11,7 +11,7 @@ Python 3.11, Streamlit, anthropic, pydantic, pytest. Storage is JSON files in `c
 ```
 ISP-project/
 ├── server.py              # runs everything: the website, the app and the JSON API (python3 server.py)
-├── app.py                 # earlier Streamlit prototype (kept for Streamlit Cloud)
+├── app.py                 # Streamlit version of the same flow, same agents, no voice (streamlit run app.py; Streamlit Cloud)
 ├── requirements.txt · pytest.ini · .env.example (copy to .env; never commit .env)
 ├── README.md · CLAUDE.md · PRIVACY.md
 │
@@ -48,6 +48,7 @@ ISP-project/
 ├── docs/
 │   ├── DESIGN.md · MILESTONES.md
 │   ├── adr/               # decisions, 011 onward
+│   ├── demo/              # the 3-minute demo video (made by scripts/demo_video/)
 │   ├── research/          # product report, product ideas, research notes
 │   ├── review/            # Hindi review sheets, rulebook source check
 │   ├── testing/           # booth timed test: how to run it, results
@@ -63,7 +64,7 @@ ISP-project/
 - Only synthetic data, never real screenshots or bank details.
 - Agents talk only through the models in `agents/shared/models.py`.
 - The Checker is always a separate API call from the Drafter.
-- `tracker.py` uses no AI for dates.
+- `agents/tracker/tracker.py` uses no AI for dates.
 - Rules come from `rules/rulebook.json`, never from memory.
 - The app never files, calls, freezes money, asks for OTP/PIN/fees, or promises recovery.
 - No step can be skipped: every gate in `agents/shared/validation.py` is enforced by the server, not only the UI.
