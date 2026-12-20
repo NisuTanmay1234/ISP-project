@@ -156,6 +156,13 @@ def code_problems(pack, lines: dict, amount: int, utr: str, story: str = "", pay
     return problems
 
 
+def missing_facts(texts: dict, amount: int, utr: str) -> list[str]:
+    """The AI texts on their own must state the amount and UTR (prompts/drafter.md). The template fields
+    around them (UTR field, letter subject) state both anyway, so the whole-document check can't see this."""
+    return [f"AI {name}: {p}" for name, text in texts.items()
+            for p in prechecks.check_draft_text(text, amount, utr) if "does not state the confirmed" in p]
+
+
 # AI-written texts per set of facts, so the drafts saved with the case are the ones the person read.
 _AI_TEXTS: dict[str, dict | None] = {}
 
@@ -171,7 +178,7 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, 
         texts = drafter_agent.write_texts(facts, story)
         for attempt in (1, 2):
             candidate = drafter_agent.apply_texts(pack, texts)
-            code_p = code_problems(candidate, lines, amount, utr, story, payee)
+            code_p = code_problems(candidate, lines, amount, utr, story, payee) + missing_facts(texts, amount, utr)
             verdict = checker_agent.check(facts, {"NCRP description": texts["description"], "bank letter": candidate.bank_letter})
             if not code_p and verdict.passed:
                 info["redrafted"] = attempt == 2
