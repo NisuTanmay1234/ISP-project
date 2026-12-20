@@ -308,8 +308,7 @@ def api_upload(body: dict, user: dict | None = None, token: str | None = None) -
     if err:
         raise ApiError(400, err)
     if user and token and supabase_store.configured():
-        suffix = Path(str(body.get("name") or "file")).suffix.lower().lstrip(".")
-        kind = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp", "pdf": "pdf"}.get(suffix)
+        kind = documents.kind_of(data)
         if not kind:
             raise ApiError(400, "Use a PNG, JPEG, WebP or PDF file.")
         try:
