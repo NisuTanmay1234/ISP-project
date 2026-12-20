@@ -77,7 +77,7 @@ def summary_text(v: dict) -> str:
     lines += [f"  Name: {name}"] if name else []
     lines += [f"  Phone: {phone}"] if phone else []
     lines += [f"  {k}: {x}" for k, x in v["summary"].items()]
-    lines += ["", "WHAT HAPPENED", "  " + demo.mask(story)] if story else []
+    lines += ["", "WHAT HAPPENED", "  " + server.safe_story(story)] if story else []
     lines += ["", "WHAT THE OFFICER TOLD YOU TO DO"] + ["  " + x for x in v["officer_notes"].split("\n")] \
         if v.get("officer_notes") else []
     lines += ["", "DEADLINES"] + [f"  {d['title']} ({d['sub']}): {d['right']}" for d in v["deadlines"]]

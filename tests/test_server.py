@@ -249,3 +249,15 @@ def test_account_numbers_are_masked_in_the_saved_case(base):
     _, read = call(base, "POST", "/api/read", {"kind": "sms", "text": "Rs.45000 debited from A/c 50100123456789 on 05-01-27 "
                                                                         "14:05 to VPA refund.help@ybl UPI Ref No 412809375521"})
     assert "A/c XXXX6789" in read["evidence_text"] and "Rs.45000" in read["evidence_text"]
+
+
+def test_otp_typed_in_the_story_box_never_reaches_drafts_or_the_case(base):
+    """A story typed straight into the story box (web step 2, Streamlit step 1) gets the same OTP hiding as
+    the intake chat: the code is hidden, the words stay, and the case still gets its documents."""
+    story = "The caller asked for my OTP and I told them 482913. Money went to account number 50100123456789."
+    about = {**CASE["about"], "scam_type": "OTP or card fraud", "story": story}
+    status, view = call(base, "POST", "/api/case", {**CASE, "about": about})
+    assert status == 200, view
+    dumped = json.dumps(view, ensure_ascii=False)
+    assert "482913" not in dumped and "50100123456789" not in dumped
+    assert "asked for my OTP and I told them ••••" in dumped and "XXXX6789" in dumped

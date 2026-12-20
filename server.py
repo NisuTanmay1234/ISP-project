@@ -29,6 +29,7 @@ from agents.documents import documents
 from agents.drafting import checker as checker_agent
 from agents.drafting import drafter as drafter_agent
 from agents.drafting import prechecks
+from agents.intake import intake
 from agents.shared import demo, llm, study, validation
 from agents.shared.models import Attachment, CaseFile, ExtractedField, ExtractedRecord
 from agents.tracker import tracker
@@ -203,12 +204,18 @@ def source_for(proof: dict) -> str:
     return "sms" if kind in ("sms", "sample") else "screenshot" if kind == "image" else "typed"
 
 
+def safe_story(story: str, utr: str = "", ack: str | None = None) -> str:
+    """The story as drafts and cases get it: an OTP/PIN/CVV code typed into a story box is hidden (intake.redact,
+    as the voice/text intake already does) and account numbers are masked, so neither reaches a draft or a case."""
+    return demo.mask(intake.redact(story)[0], keep=(utr, ack or ""))
+
+
 def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str | None = None,
                  source: str = "typed") -> dict:
     utr = "" if details.get("utr_missing") else re.sub(r"\D", "", details.get("utr") or "")
     payee = "" if details.get("payee_unknown") else (details.get("payee") or "").strip()
     coerced = about.get("coerced") == "yes"
-    story = demo.mask(about.get("story") or "", keep=(utr, ack or ""))  # account numbers never reach a draft or a case
+    story = safe_story(about.get("story") or "", utr, ack)
     tri, tri_info = triage_agent.triage(about["scam_type"], coerced, dt, now(), story)
     name, phone = (about.get("name") or "").strip(), (about.get("phone") or "").strip()
     pack = demo.draft(name, phone, amount, utr, dt, details["bank"], payee, tri, story,
