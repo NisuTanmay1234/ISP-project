@@ -49,6 +49,7 @@ window.GHA_HI = {
 "Call 1930 now": "अभी 1930 पर कॉल करें",
 "National cyber crime helpline. Calling first gives the best chance to stop the money.": "राष्ट्रीय साइबर अपराध हेल्पलाइन। सबसे पहले कॉल करने से पैसा रुकवाने की सबसे अच्छी संभावना रहती है।",
 "Call 1930": "1930 पर कॉल करें",
+"The sooner you call, the better the chance the money can be put on hold.": "जितनी जल्दी कॉल करेंगे, पैसा रुकवाने (होल्ड करवाने) की संभावना उतनी ही बेहतर होगी।",
 "Can't call? Report at cybercrime.gov.in": "कॉल नहीं कर सकते? cybercrime.gov.in पर शिकायत करें",
 "What to say (fill in the blanks)": "क्या कहें (खाली जगह भरें)",
 "“I want to report a cyber fraud. I lost ₹___ by UPI on ___ at ___.”": "“मैं साइबर धोखाधड़ी की शिकायत करना चाहता/चाहती हूँ। ___ तारीख़ को ___ बजे UPI से मेरे ₹___ गए।”",

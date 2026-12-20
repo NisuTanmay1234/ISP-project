@@ -73,6 +73,8 @@ window.GHA_HI = {
 "Your safety first.": "आपकी सुरक्षा सबसे पहले।",
 "The assistant never asks for an OTP, UPI PIN or password, never promises your money back, and never reports anything for you.": "असिस्टेंट कभी OTP, UPI PIN या पासवर्ड नहीं माँगता, कभी पैसा वापस मिलने का वादा नहीं करता, और कभी आपकी ओर से शिकायत नहीं करता।",
 "Call 1930": "1930 पर कॉल करें",
+"Call 1930 now": "अभी 1930 पर कॉल करें",
+"free · 24 hours": "मुफ़्त · 24 घंटे",
 "Emergency 112": "आपातकाल 112",
 "Open full screen": "पूरी स्क्रीन पर खोलें",
 "A recorded walkthrough on a made-up case. Try the live assistant at our booth.": "एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। लाइव असिस्टेंट हमारे बूथ पर आज़माएँ।",

@@ -436,6 +436,8 @@ function viewHome() {
       <p class="eyebrow-sm">Help after an online payment scam</p>
       <h1 id="title" tabindex="-1">Lost money to a scam? Let's work out what to do, together.</h1>
       <p class="sub">Tell our assistant what happened, by voice or text, in English or Hindi. In a few minutes you'll have a checked summary, the details to report, ready-to-send letters and your deadlines.</p>
+      <div class="call-now" id="call-now"><a class="btn call1930" href="tel:1930" data-act="dialled">${ICON.phone}<span>Call 1930 now</span></a>
+        <p><b>1930 · free · 24 hours</b> The sooner you call, the better the chance the money can be put on hold.</p></div>
       <button class="btn" data-act="start">Talk to the assistant</button>
       ${savedCases().length ? `<p class="center" style="margin:10px 0 0"><button class="link" data-act="welcome">Open a saved case</button></p>` : ""}
     </section>

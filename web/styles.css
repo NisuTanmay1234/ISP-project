@@ -304,7 +304,7 @@ html[lang="hi"] .tagb, html[lang="hi"] .status { letter-spacing: 0; text-transfo
 .call-strip { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 4px 0 8px;
   padding: 10px 12px 10px 14px; border-radius: var(--radius-sm); background: var(--amber-wash); border: 1px solid var(--amber-line); color: #7a4707; font-size: .9rem; }
 .call-strip b { color: #663a04; }
-.call-strip .btn { width: auto; flex: 0 0 auto; min-height: 38px; padding: 0 14px; font-size: .9rem; }
+.call-strip .btn { width: auto; flex: 0 0 auto; min-height: 44px; padding: 0 14px; font-size: .9rem; }
 .fine-note { font-size: .8rem; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
 .chat { display: flex; flex-direction: column; gap: 14px; min-height: 220px; max-height: 46vh; overflow-y: auto;
   padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
@@ -610,3 +610,11 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
 .companion .tick { margin: 8px 0 0; }
 .said-v { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
 .officer-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+
+/* First screen: "Call 1930 now" above "Talk to the assistant" (ADR 017). No gate: it only opens the dialler. */
+.call-now { margin: 0 0 14px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); }
+.hero-home .btn.call1930 { background: var(--red) !important; border-color: var(--red); color: #fff; min-height: 52px; font-size: 1.08rem; gap: 10px; text-decoration: none; }
+.hero-home .btn.call1930:hover { background: #962d1c !important; }
+.call1930 .icon-phone { width: 22px; height: 22px; }
+.call-now p { margin: 10px 2px 0; font-size: .9rem; line-height: 1.45; color: #e4ecfb; }
+.call-now p b { color: #fff; margin-right: 4px; }
