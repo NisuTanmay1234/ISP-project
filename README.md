@@ -228,7 +228,7 @@ Then make a public link (free, about 5 minutes):
 1. Go to **share.streamlit.io** and click **Continue with GitHub**. Use a GitHub account that can see
    `NisuTanmay1234/ISP-project`, and allow Streamlit to read your repositories when GitHub asks.
 2. Click **Create app** (top right), then **Deploy a public app from GitHub**.
-3. Fill in: **Repository** `NisuTanmay1234/ISP-project`, **Branch** `main`, **Main file path** `app.py`.
+3. Fill in: **Repository** `NisuTanmay1234/ISP-project`, **Branch** `main`, **Main file path** `app.py`. Use `app.py`, not `server.py`: Streamlit can't host the web server (if `server.py` is picked by mistake it now opens the Streamlit app instead of crashing, issue #61).
    Optionally pick a name under **App URL** (for example `golden-hour-assistant`).
 4. Click **Advanced settings**, choose **Python 3.12**, leave **Secrets** empty (demo mode needs no key),
    and click **Save**.
