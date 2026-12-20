@@ -24,6 +24,6 @@ The service binds to Render's `PORT` and serves the app and API from one origin.
 
 ## Important current status
 
-The repository's original Python tracker writes JSON files under `cases/`; that is suitable for local development but not durable on an ephemeral web host. Before enabling production case creation, the API's case CRUD and evidence upload routes must be switched to the Supabase adapter and tested with a real signed-in user. The existing Supabase Edge Function `golden-hour-api` only covers case CRUD and does not replace the Python agents.
+The hybrid adapter is now wired into the Python API for authenticated case create/read/update/delete, private evidence upload and deletion, and privacy-minimised study metrics. When Supabase environment variables are absent, local development retains the JSON/CSV fallback. The existing Supabase Edge Function `golden-hour-api` remains separate and is not used by this Python runtime. The integration still needs an end-to-end test with a real signed-in account and evidence file before production use.
 
 This deployment manifest is preparation, not a live Render deployment. A Render account connection and deployment approval are still required.
