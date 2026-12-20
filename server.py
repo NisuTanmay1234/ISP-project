@@ -178,8 +178,11 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, 
         texts = drafter_agent.write_texts(facts, story)
         for attempt in (1, 2):
             candidate = drafter_agent.apply_texts(pack, texts)
-            code_p = code_problems(candidate, lines, amount, utr, story, payee) + missing_facts(texts, amount, utr)
-            verdict = checker_agent.check(facts, {"NCRP description": texts["description"], "bank letter": candidate.bank_letter})
+            code_p = code_problems(candidate, lines, amount, utr, story, payee) + missing_facts(texts, amount, utr) + \
+                [f"AI text: {p}" for t in texts.values()
+                 for p in prechecks.check_ai_text(t, facts, amount, utr, demo.drop_orders(story))]
+            verdict = checker_agent.check(facts, {"NCRP description": texts["description"], "bank letter": candidate.bank_letter},
+                                          story)
             if not code_p and verdict.passed:
                 info["redrafted"] = attempt == 2
                 result = (texts, info)

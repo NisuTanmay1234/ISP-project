@@ -71,7 +71,7 @@ def accuracy() -> tuple[int, int, list[str]]:
 
 def planted_errors() -> tuple[int, int]:
     """Drafts with one planted error each; the check must reject every one."""
-    good = "You lost ₹48,500 (UTR 633820147755). We will never ask for your OTP."
+    good = "You lost ₹48,500 (UTR 633820147755).\n" + prechecks.SAFETY_REMINDERS[0]
     planted = [
         good.replace("48,500", "45,800"),                   # wrong amount
         good.replace("633820147755", "633820147775"),       # wrong UTR
