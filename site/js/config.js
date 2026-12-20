@@ -5,12 +5,9 @@
 // ─────────────────────────────────────────────────────────────
 window.SITE_CONFIG = {
   product: "Golden Hour Assistant",
-  // One sentence: what it does, for whom.
   pitch:
     "Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to our AI assistant by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines.",
 
-
-  // id = enrolment number. Add a role (e.g. role: "Extractor") to show it under the name.
   members: [
     { name: "Kritika Lunkad", id: "AU2320067" },
     { name: "Hiya Shah", id: "AU2320026" },
@@ -20,20 +17,16 @@ window.SITE_CONFIG = {
 
   repoUrl: "https://github.com/NisuTanmay1234/ISP-project",
   wireframesUrl: "https://github.com/NisuTanmay1234/ISP-project/blob/main/docs/wireframes/Golden_Hour_Assistant_wireframes_v2.pdf",
-
-  // The public address of this site, for the QR code on the Team tab. A QR code that points to
-  // localhost will not open on a visitor's phone. Leave "" to use the address the page is opened at.
   publicUrl: "https://nisutanmay1234.github.io/ISP-project/",
-  slidesUrl: "", // link to slides or poster PDF; leave "" to hide the button
+  slidesUrl: "",
   posterUrl: "",
-  demoVideoUrl: "", // "" plays the screen recording in assets/demo.mp4; or a YouTube/Loom embed URL
+  demoVideoUrl: "",
 
-  // Supabase Auth: Project Settings → API in the Supabase dashboard.
-  // The anon key is safe to publish; never put the service_role key here.
-  // The publishable key is meant to be public. Never put the secret / service_role key here.
-  supabaseUrl: "https://xmltdfmchbohweeawjea.supabase.co",
-  supabaseAnonKey: "sb_publishable_cic4T5T_J25_tBi5Z1Etug_7PZyBiVG",
+  // Supabase Auth and API for the active ISP-project backend.
+  // The publishable key is intended for browser use; never expose secret/service_role keys.
+  supabaseUrl: "https://kfcejsatyzkudxedrgpg.supabase.co",
+  supabaseAnonKey: "sb_publishable_gXVlrww-Q8RXm4DLx_UtFw_VzdLAjY0",
+  apiUrl: "https://kfcejsatyzkudxedrgpg.supabase.co/functions/v1/golden-hour-api",
 
-  // true: the live sandbox needs a sign-in; the recorded run stays open to all.
   requireLoginForSandbox: true,
 };
