@@ -602,7 +602,7 @@ function viewReview() {
     <div class="report-head"><div><p class="eyebrow-sm">Incident summary · draft</p><h1 id="title" tabindex="-1">${esc(t("t1b"))}</h1><p class="sub">${esc(t("s1b"))}</p></div></div>
     <p class="review-bar" id="review-bar" aria-live="polite"></p>
     <div class="review-grid">${sections}
-    ${g ? `<section class="card guide"><h2>${esc(g.headline)}</h2><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>` : ""}</div>
+    ${g ? `<section class="card guide ${g.urgent ? "urgent" : ""}"><h2>${esc(g.headline)}</h2><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="hint" style="margin:8px 0 0">${esc(g.note)}</p></section>` : ""}</div>
     ${hint("Nothing is sent or filed. Confirming saves these details for the next steps.")}
     ${footer(1, t("c1"), `<button class="btn secondary" data-act="intake-back">Go back and edit</button>`)}`;
 }

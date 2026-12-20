@@ -341,9 +341,9 @@ def case_view(case: CaseFile) -> dict:
     if case.status == "closed":
         pill = ("done", "Closed · money returned")
     elif case.status == "escalation":
-        pill = ("urgent", f"Escalating · {bank_s} refused")
+        pill = ("act", f"Escalating · {bank_s} refused")
     elif urgent:
-        pill = ("urgent", f"Act today · report to {bank_s}")
+        pill = ("act", f"Act today · report to {bank_s}")
     else:
         pill = ("check", f"In progress · waiting for {bank_s}")
     name = case.victim.get("name", "")

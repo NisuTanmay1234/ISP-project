@@ -267,7 +267,7 @@ textarea { font-family: var(--mono); font-size: 13.5px; resize: vertical; }
 .qr-card { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r); padding: 26px; text-align: center; box-shadow: var(--shadow); }
 .qr { width: 100%; max-width: 240px; margin: 0 auto; }
 .qr svg { width: 100%; height: auto; display: block; }
-.qr svg path, .qr svg rect[fill="black"] { fill: var(--navy); }
+.qr svg path, .qr svg rect[fill="black"] { fill: #13306a; } /* always dark on white, so every phone can scan it */
 .qr-url { font: 600 13px var(--mono); margin: 16px 0 4px; overflow-wrap: anywhere; color: var(--navy); }
 .qr-card .muted { color: var(--muted); margin: 0; font-size: 14px; }
 
@@ -579,4 +579,59 @@ body.app-max .hero .app-device { width: min(1100px, 100%); }
   .topbar .tabs { background: rgba(13, 26, 64, 0.95); border-color: rgba(255, 255, 255, 0.12); }
   /* a blurred bar would hold the fixed tab bar inside it instead of at the bottom of the screen */
   .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* ── Colour meanings and warmth ── */
+/* the golden hour: a warm glow behind the headline */
+.hero-inner::before { content: ""; position: absolute; z-index: -1; left: -18%; top: -8%; width: 110%; height: 80%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(246, 197, 107, 0.2), rgba(246, 197, 107, 0.06) 55%, transparent 75%); filter: blur(6px); }
+.hero .eyebrow { color: #f6c56b; }
+/* each page has its own pale tint, so sections feel distinct */
+body[data-view="how"] { background: linear-gradient(180deg, #f1f5ff 0%, #eef8f6 60%, #f6f8fd 100%); }
+body[data-view="try"] { background: linear-gradient(180deg, #eef8f6 0%, #f4f7fc 70%); }
+body[data-view="evidence"] { background: linear-gradient(180deg, #fbf7ef 0%, #f6f6fb 70%); }
+body[data-view="team"] { background: linear-gradient(180deg, #f3f1fb 0%, #f4f7fc 70%); }
+/* full-width bands behind the key sections */
+#view-how .flow, #view-how .screens { position: relative; padding-top: 28px; padding-bottom: 28px;
+  box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax); }
+#view-how .flow { --band: rgba(25, 179, 160, 0.07); }
+#view-how .screens { --band: rgba(91, 124, 255, 0.07); }
+#view-evidence .metrics { box-shadow: 0 18px 40px -26px rgba(214, 160, 60, 0.6), var(--shadow); }
+/* "act now" is gold everywhere on the site too */
+.warning { border-left: 4px solid #e3a12a; }
+
+/* ═════════ Dark mode: follows the device setting ═════════ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0a1224; --surface: #111b33; --surface-2: #16213d; --border: #26324f; --border-2: #36446a;
+    --text: #e6ecf8; --text-2: #b9c4da; --muted: #93a0ba;
+    --navy: #a9c0ff; --navy-2: #c6d5ff; --navy-wash: #1b2a52;
+    --teal: #4fd1bd; --teal-wash: #0f342f; --teal-line: #1f6b60;
+    --amber: #f2b35a; --amber-wash: #33260d; --amber-line: #7a5a22;
+    --red: #ff8f7a; --red-wash: #3a1712; --red-line: #7a3428;
+    --grad-text: linear-gradient(100deg, #eef2fb 10%, #a9c0ff 55%, #5fd8c4 95%);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 10px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, 0.6);
+  }
+  body, body[data-view="overview"] { background: #0a1224; }
+  body[data-view="how"] { background: linear-gradient(180deg, #0c1533 0%, #0a1d24 60%, #0a1224 100%); }
+  body[data-view="try"] { background: linear-gradient(180deg, #0a1d24 0%, #0a1224 70%); }
+  body[data-view="evidence"] { background: linear-gradient(180deg, #1a160f 0%, #0d1224 70%); }
+  body[data-view="team"] { background: linear-gradient(180deg, #151236 0%, #0a1224 70%); }
+  .h3 { color: var(--navy); }
+  .card, .run-col, .node, .metrics, .qr-card, .sample {
+    background: linear-gradient(rgba(17, 27, 51, 0.88), rgba(17, 27, 51, 0.88)) padding-box,
+                linear-gradient(135deg, rgba(91, 124, 255, 0.45), rgba(25, 179, 160, 0.35), rgba(240, 168, 48, 0.3)) border-box;
+  }
+  .card:hover, .node:hover, .sample:hover { box-shadow: 0 26px 50px -24px rgba(0, 0, 0, 0.8); }
+  .card-amber { background: linear-gradient(#2a2110, #2a2110) padding-box, linear-gradient(135deg, #f0a830, #f6c56b) border-box; }
+  .warning { color: #ffd68a; }
+  .metric { background: transparent; }
+  .qr { background: #fff; border-radius: 10px; }
+  .page::before { opacity: 0.35; } .page::after { opacity: 0.3; }
+  #view-how .flow { --band: rgba(25, 179, 160, 0.08); }
+  #view-how .screens { --band: rgba(91, 124, 255, 0.08); }
+  .key-human { background: #0f342f; color: #8fe8d8; border-color: #1f6b60; }
+  .key-ai { background: #1b2a52; color: #c6d5ff; border-color: #2c3d6b; }
 }
