@@ -40,7 +40,7 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 | #19 | Deadline tests for both regimes | ✅ | `tests/test_tracker_deadlines.py` |
 | #20 | Seven-screen web app | ✅ | `web/`, `server.py`, gates in `agents/shared/validation.py` |
 | #21 | Escalation and restoration drafts | ✅ | step 7; “Approve” only downloads |
-| #35 | Voice intake | ↻ | On `main`, built without Sarvam: Step 1 is a conversation, typed or spoken, in English, Hindi or Hinglish, then a review screen and “Confirm details” (`agents/intake/intake.py`, `agents/coordinator.py`, ADR 015 and 016 · `tests/test_intake.py`, `tests/e2e/voice_turns_e2e.js`) |
+| #35 | Voice intake | ↻ | On `main`, built without Sarvam: Step 1 is a conversation, typed or spoken, in English, Hindi or Hinglish, then a review screen and “Confirm details” (`agents/intake/intake.py`, `agents/coordinator.py`, ADR 015 and 016 · `tests/test_intake.py`, `tests/e2e/voice_turns_e2e.js`). Hands-free talk on the browser's free speech: one tap, then the assistant speaks, listens and sends by itself (ADR 019, PR “Hands-free voice conversation for Step 1” · `tests/e2e/handsfree_e2e.js`) |
 
 ## M4 Safety and hardening · closed
 | Issue | What | Status | Where |

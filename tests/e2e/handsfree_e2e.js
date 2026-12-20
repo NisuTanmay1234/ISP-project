@@ -1,0 +1,157 @@
+/* Step 1 hands-free conversation (issue #35, ADR 019), with stand-ins for the browser's speech services.
+ * Checks: one tap on "Talk hands-free" and then no more taps: the assistant speaks, listens when it has finished,
+ * sends what was heard after a short silence and speaks the next question, turn after turn; an OTP said out loud
+ * is hidden; silence gets "Sorry, I didn't catch that" once, then hands-free pauses for typing; Pause stops
+ * listening and Resume asks again; typing while it listens sends the typed answer; a blocked microphone or a
+ * browser without speech recognition falls back to typing; at the end it stops by itself and the review screen
+ * still needs a real "Confirm details" click; Hindi listens in Hindi.
+ *   python3 server.py   then   node tests/e2e/handsfree_e2e.js
+ */
+const { chromium } = require("playwright");
+const { speechStub } = require("./speech_stub");
+const BASE = process.env.BASE || "http://localhost:8000";
+const HF = { silenceMs: 250, patientMs: 300, noSpeechMs: 1500, capMs: 8000, fixMs: 300 };
+let failures = 0;
+const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) failures++; };
+
+async function open(b, stub = {}, query = "") {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(speechStub, { hf: HF, ...stub });
+  const p = await ctx.newPage();
+  p.errors = [];
+  p.on("pageerror", (e) => p.errors.push(e.message));
+  await p.goto(BASE + "/app/" + query);
+  await p.click('[data-act="start"]');
+  await p.waitForSelector(".msg.agent");
+  return p;
+}
+const st = (p) => p.evaluate(() => document.querySelector(".assistant").dataset.st);
+const spokenText = (p, from = 0) => p.evaluate((f) => window.__utter.slice(f).map((u) => u.text).join(" "), from);
+const userMsgs = (p) => p.$$eval(".msg.user:not(.live)", (ms) => ms.map((m) => m.textContent));
+const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge && !s.fix).length);
+
+(async () => {
+  const b = await chromium.launch();
+
+  /* ---------- a whole conversation, hands-free ---------- */
+  const p = await open(b);
+  await p.evaluate(() => window.__plan.push(
+    { say: "I got a fake KYC call and paid 48,500 rupees from my HDFC account by Google Pay" },
+    { say: "OTP 482913" },
+    { silence: true },
+    { say: "yesterday at 11:05 am", end: true },
+    { say: "633820147755" },
+    { say: "no" }, { say: "no" }, { say: "no" },
+    { say: "My name is Asha Verma" }));
+  ok(await p.isVisible('[data-act="set-mode"][data-v="voice"]') && /Talk hands-free/.test(await p.textContent('[data-act="set-mode"][data-v="voice"]')), "a “Talk hands-free” button starts it");
+  await p.click('[data-act="set-mode"][data-v="voice"]');
+  const taps = await p.evaluate(() => window.__taps);
+  ok(await p.isVisible('[data-act="hf-pause"]') && await p.isVisible('[data-act="hf-stop"]') && await p.isVisible("#chat-input"), "Pause, Stop and the typing box are always there");
+
+  // live captions while listening, with the OTP hidden as it is heard
+  await p.waitForFunction(() => /OTP/.test((document.querySelector("#live-cap") || {}).textContent || ""), null, { timeout: 15000 });
+  ok(!/482913/.test(await p.textContent("#live-cap")), "the live caption hides an OTP said out loud");
+
+  // the sorry line after a silence, then it listens again
+  await p.waitForFunction(() => /didn't catch that\. Please say it again, or type it/.test(window.__utter.map((u) => u.text).join(" ")), null, { timeout: 15000 })
+    .then(() => ok(true, "silence: “Sorry, I didn't catch that — please say it again, or type it.”"), () => ok(false, "silence: the sorry line is said"));
+
+  await p.waitForFunction(() => /check the summary/.test([...document.querySelectorAll(".msg.agent:not(.typing)")].pop().textContent), null, { timeout: 30000 });
+  const users = await userMsgs(p);
+  ok(users.length === 8, `eight answers were sent by voice alone (${users.length})`);
+  ok(users.some((u) => /OTP ••••/.test(u)) && !(await p.textContent("#chat")).includes("482913"), "the spoken OTP went through the same path as typing and is hidden in the chat");
+  ok(users.some((u) => /633820147755/.test(u)) && users.some((u) => /Asha Verma/.test(u)), "long numbers and the name were heard after a short silence");
+  ok(await p.evaluate(() => window.__taps) === taps, "no taps after “Talk hands-free”: every turn ran by itself");
+  const starts = await p.evaluate(() => window.__starts.filter((s) => !s.barge));
+  ok(starts.length >= 9 && starts.every((s) => s.afterSpeech), "the microphone only opened after the assistant finished speaking");
+  ok(starts.every((s) => s.lang === "en-IN"), "it listens in English");
+  ok(/₹48,500/.test(await p.textContent(".noted")), "what it understood is shown above the chat");
+
+  // it stops by itself at the end
+  await p.waitForFunction(() => window.__utter.length && window.__utter[window.__utter.length - 1].__ended);
+  const n = await listens(p);
+  await p.waitForTimeout(800);
+  ok(await listens(p) === n && await st(p) === "idle", "when it has everything, hands-free stops by itself");
+  ok(/That's everything I need/.test(await p.textContent(".vhint")) && !(await p.$('[data-act="hf-pause"]')), "it says to check the details");
+
+  // the review screen still needs a real "Confirm details" click
+  await p.click('[data-act="intake-review"]');
+  await p.waitForSelector("#primary:not([disabled])");
+  await p.evaluate(() => document.querySelector("#primary").click()); // a script's click, like a voice widget's
+  await p.waitForTimeout(400);
+  ok(!(await p.$("#q-scam")) && await p.evaluate(() => !S.start.details_confirmed), "a scripted Confirm click is ignored");
+  await p.click("#primary");
+  await p.waitForSelector("#q-scam");
+  ok(await p.getAttribute('.chip[data-value="Fake KYC call"]', "aria-checked") === "true", "a real Confirm click moves on with the details");
+  ok(p.errors.length === 0, `no page errors ${p.errors.join("; ")}`);
+
+  /* ---------- two silences: it pauses and offers typing ---------- */
+  const a = await open(b);
+  await a.evaluate(() => window.__plan.push({ silence: true }, { error: "no-speech" }));
+  await a.click('[data-act="set-mode"][data-v="voice"]');
+  await a.waitForSelector('[data-act="hf-resume"]', { timeout: 15000 });
+  ok(/didn't catch that/.test(await spokenText(a)) && (await spokenText(a)).match(/didn't catch that/g).length === 1, "the first miss is said once");
+  ok(/hands-free is paused/i.test(await a.textContent("#hf-note")) && await a.evaluate(() => document.activeElement && document.activeElement.id === "chat-input"), "the second miss pauses hands-free and puts the cursor in the typing box");
+  const na = await listens(a);
+  await a.waitForTimeout(800);
+  ok(await listens(a) === na, "paused: it does not listen again by itself");
+  ok(a.errors.length === 0, `no page errors ${a.errors.join("; ")}`);
+
+  /* ---------- Pause, Resume and typing while it listens ---------- */
+  const c = await open(b);
+  await c.evaluate(() => window.__plan.push({ hold: true }));
+  await c.click('[data-act="set-mode"][data-v="voice"]');
+  await c.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening");
+  await c.click('[data-act="hf-pause"]');
+  const held = await c.evaluate(() => window.__recs.filter((r) => r.plan && r.plan.hold).pop().aborted);
+  ok(held && await st(c) === "idle" && await c.isVisible('[data-act="hf-resume"]'), "Pause stops listening");
+  const nc = await listens(c);
+  await c.waitForTimeout(600);
+  ok(await listens(c) === nc, "paused: nothing listens");
+  const u0 = await c.evaluate(() => window.__utter.length);
+  await c.evaluate(() => window.__plan.push({ hold: true }));
+  await c.click('[data-act="hf-resume"]');
+  await c.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening");
+  ok(/what happened/i.test(await spokenText(c, u0)), "Resume asks the question again, then listens");
+  await c.type("#chat-input", "I paid 2000 to a fake loan app");
+  ok(await st(c) !== "listening" && await c.evaluate(() => window.__recs.filter((r) => r.plan && r.plan.hold).pop().aborted), "typing stops the listening");
+  await c.evaluate(() => window.__plan.push({ hold: true }));
+  await c.keyboard.press("Enter");
+  await c.waitForFunction(() => document.querySelectorAll(".msg.user").length >= 1 && !document.querySelector(".typing"));
+  ok((await userMsgs(c)).pop() === "I paid 2000 to a fake loan app", "the typed answer is sent");
+  await c.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening", null, { timeout: 10000 })
+    .then(() => ok(true, "after the reply, hands-free listens again"), () => ok(false, "after the reply, hands-free listens again"));
+  await c.click('[data-act="hf-stop"]');
+  ok(await c.isVisible('[data-act="set-mode"][data-v="text"].on') && await st(c) === "idle" && !(await c.$(".mic-big")), "Stop goes back to typing");
+  ok(c.errors.length === 0, `no page errors ${c.errors.join("; ")}`);
+
+  /* ---------- the microphone is blocked ---------- */
+  const d = await open(b);
+  await d.evaluate(() => window.__plan.push({ error: "not-allowed" }));
+  await d.click('[data-act="set-mode"][data-v="voice"]');
+  await d.waitForSelector("#hf-note");
+  ok(/Allow the microphone/.test(await d.textContent("#hf-note")) && await d.isVisible('[data-act="set-mode"][data-v="text"].on') && await d.isVisible("#chat-input"), "a blocked microphone falls back to typing, with a one-line note");
+  ok(d.errors.length === 0, `no page errors ${d.errors.join("; ")}`);
+
+  /* ---------- a browser without speech recognition (Firefox) ---------- */
+  const f = await open(b, { noRecognition: true });
+  ok(!(await f.$('[data-act="set-mode"]')) && /Voice isn't available in this browser/.test(await f.textContent("#app")) && await f.isVisible("#chat-input"), "no speech recognition: typing, with a note");
+  await f.fill("#chat-input", "I lost 5000 rupees to a fake refund link"); await f.keyboard.press("Enter");
+  await f.waitForFunction(() => document.querySelectorAll(".msg.agent").length >= 2 && !document.querySelector(".typing"));
+  ok(/₹5,000/.test(await f.textContent("#chat")), "typing works");
+  ok(f.errors.length === 0, `no page errors ${f.errors.join("; ")}`);
+
+  /* ---------- Hindi ---------- */
+  const h = await open(b, {}, "?lang=hi");
+  await h.evaluate(() => window.__plan.push({ silence: true }, { hold: true }));
+  ok(/हैंड्स-फ़्री/.test(await h.textContent('[data-act="set-mode"][data-v="voice"]')), "the button is in Hindi");
+  await h.click('[data-act="set-mode"][data-v="voice"]');
+  await h.waitForFunction(() => /माफ़ कीजिए, मैं सुन नहीं पाई/.test(window.__utter.map((u) => u.text).join(" ")), null, { timeout: 10000 })
+    .then(() => ok(true, "the sorry line is said in Hindi"), () => ok(false, "the sorry line is said in Hindi"));
+  ok(await h.evaluate(() => window.__starts.filter((s) => !s.barge).every((s) => s.lang === "hi-IN")), "it listens in Hindi");
+  ok(h.errors.length === 0, `no page errors ${h.errors.join("; ")}`);
+
+  await b.close();
+  console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
