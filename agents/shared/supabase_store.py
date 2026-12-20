@@ -94,7 +94,7 @@ def evidence_exists(user: dict, token: str, attachment: dict) -> bool:
 
 
 def save_case(case, user: dict, token: str) -> None:
-    from datetime import datetime
+    from datetime import datetime, timedelta, timezone
     payload = case.model_dump(mode="json")
     record = payload.get("record") or {}
     fields = record.get("amount_inr") or {}
@@ -110,7 +110,7 @@ def save_case(case, user: dict, token: str) -> None:
     transaction_at = None
     if txn_value:
         try:
-            transaction_at = datetime.fromisoformat(txn_value).astimezone().isoformat()
+            transaction_at = datetime.fromisoformat(txn_value).replace(tzinfo=timezone(timedelta(hours=5, minutes=30))).isoformat()
         except ValueError:
             transaction_at = None
     row = {
