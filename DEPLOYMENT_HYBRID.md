@@ -1,29 +1,48 @@
-# Golden Hour Assistant — hybrid deployment
+# Golden Hour Assistant — Vercel + Supabase deployment
 
-This branch prepares a Python web service for Render. The Python agents remain the source of truth for intake, validation, triage, drafting and deadline logic. Supabase remains the identity, database and private evidence-storage layer.
+The Python agents remain the source of truth for intake, validation, triage, drafting and deadline logic. Vercel hosts the frontend and the Python FastAPI-compatible adapter; Supabase provides authentication, the database and private evidence storage.
 
-## Render
+## Vercel project
 
-1. Create a new **Web Service** from this repository and choose branch `hybrid-supabase-backend`.
-2. Render detects `render.yaml`. Confirm the Python runtime and Singapore region.
-3. Add the environment values in Render:
-   - `SUPABASE_URL`: `https://kfcejsatyzkudxedrgpg.supabase.co`
-   - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (server-side config only; never a service-role key)
-   - `ANTHROPIC_API_KEY`: optional; without it the existing code/template fallback remains active.
-4. Deploy and verify `/api/config`.
+1. Link the GitHub repository `NisuTanmay1234/ISP-project` to the existing Vercel project `isp-project`.
+2. Set the deployment branch to `vercel-supabase-deploy` for preview validation. Do not promote to production until the tests below pass.
+3. Keep the project root at the repository root.
+4. Vercel detects the FastAPI app in `app.py`; `vercel.json` sets a 60-second function duration.
+5. The app's existing `server.py` handler remains the route/business-logic implementation. `app.py` adapts incoming ASGI requests to that handler.
 
-The service binds to Render's `PORT` and serves the app and API from one origin. The browser therefore calls relative `/api/*` URLs.
+## Required Vercel environment variables
+
+Set these for Preview, Production and Development:
+
+- `SUPABASE_URL`: `https://kfcejsatyzkudxedrgpg.supabase.co`
+- `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (server-side environment variable; never a service-role key)
+
+Optional, only if you intentionally enable the matching feature:
+
+- `ANTHROPIC_API_KEY`: optional model provider key. Without it, existing code/template fallback remains active.
+- Voice provider credentials and `VOICE_PROVIDER`: optional. Persistent/local voice session endpoints may not be suitable for serverless execution; validate provider-specific behavior separately.
+
+Never configure `service_role`, `sb_secret_*`, database passwords, or Anthropic keys in browser JavaScript or GitHub.
 
 ## Supabase security model
 
 - Browser: Supabase Auth session + publishable key.
 - Python API: receives the user's bearer access token and validates it with Supabase Auth.
 - Database and Storage: requests are made with the same user's JWT and publishable key, so existing RLS policies remain in force.
-- Never configure `service_role`, `sb_secret_*`, database passwords, or Anthropic keys in browser JavaScript or GitHub.
-- Cases and evidence must be owner-scoped. Do not enable public access to `case-evidence`.
+- Cases and evidence remain owner-scoped. Keep the `case-evidence` bucket private.
 
-## Important current status
+## Routes and static files
 
-The hybrid adapter is now wired into the Python API for authenticated case create/read/update/delete, private evidence upload and deletion, and privacy-minimised study metrics. When Supabase environment variables are absent, local development retains the JSON/CSV fallback. The existing Supabase Edge Function `golden-hour-api` remains separate and is not used by this Python runtime. The integration still needs an end-to-end test with a real signed-in account and evidence file before production use.
+The adapter preserves the existing `/api/*` routes and serves the public site from `site/` plus the working app from `web/`. The frontend uses same-origin relative API requests.
 
-This deployment manifest is preparation, not a live Render deployment. A Render account connection and deployment approval are still required.
+## Validation before production
+
+1. Confirm the Vercel preview deployment is READY.
+2. Check `/api/config` returns the app configuration.
+3. Sign up/sign in and confirm the session is available to the embedded `/app/` flow.
+4. Create, reopen, update and delete a test case using a signed-in account.
+5. Upload and remove a small supported evidence file; verify it remains in the private bucket.
+6. Check that one user's account cannot read another user's cases or evidence.
+7. Test intake, drafts, advice, study metrics and voice independently.
+
+The Supabase Edge Function `golden-hour-api` is separate and is not the Python runtime used by this deployment. A successful Vercel build alone does not mean every agent, voice feature or authenticated flow has passed end-to-end testing.
