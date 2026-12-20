@@ -633,6 +633,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.user = supabase_store.authenticate(self.token)
             except supabase_store.SupabaseError as e:
                 return self.send_json(401, {"error": str(e)})
+        elif path == "/api/study" and supabase_store.configured():
+            auth = self.headers.get("Authorization", "")
+            if auth.startswith("Bearer "):
+                self.token = auth[7:].strip()
+                try:
+                    self.user = supabase_store.authenticate(self.token)
+                except supabase_store.SupabaseError:
+                    self.user, self.token = None, None
         try:
             if path.startswith("/api/"):
                 m = re.fullmatch(r"/api/case/([A-Za-z0-9-]{1,40})(/update)?", path)
@@ -709,7 +717,11 @@ class Handler(BaseHTTPRequestHandler):
                 if method == "POST" and path == "/api/upload":
                     return self.send_json(200, api_upload(self.body(), self.user, self.token))
                 if method == "POST" and path == "/api/study":
-                    study.record(study.StudyRun.model_validate(self.body()))
+                    run = study.StudyRun.model_validate(self.body())
+                    if supabase_store.configured():
+                        supabase_store.record_study(run, self.user, self.token)
+                    else:
+                        study.record(run)
                     return self.send_json(200, {"saved": True})
                 if method == "POST" and path == "/api/ack":
                     return self.send_json(200, api_ack(self.body()))
