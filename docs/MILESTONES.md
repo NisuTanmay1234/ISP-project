@@ -1,7 +1,7 @@
 # Milestones
 
 Where each part of the plan (`docs/DESIGN.md`) stands, milestone by milestone. GitHub issue numbers are the
-plan numbers plus 2. Status as of 19 Dec 2026, for the code on `main`.
+plan numbers plus 2. Status as of 20 Dec 2026, for the code on `main`.
 Live view: [Milestones on GitHub](https://github.com/NisuTanmay1234/ISP-project/milestones?state=all).
 
 Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ open
@@ -40,25 +40,38 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 | #19 | Deadline tests for both regimes | ✅ | `tests/test_tracker_deadlines.py` |
 | #20 | Seven-screen web app | ✅ | `web/`, `server.py`, gates in `agents/validation.py` |
 | #21 | Escalation and restoration drafts | ✅ | step 7; “Approve” only downloads |
-| #35 | Voice intake | ↻ ⏳ | Built without Sarvam on branch `claude/zen-maxwell-qs4uz2` (Step 1 chat, typed or spoken, review and confirm); closes when merged |
+| #35 | Voice intake | ↻ | On `main`, built without Sarvam: Step 1 is a conversation, typed or spoken, in English, Hindi or Hinglish, then a review screen and “Confirm details” (`agents/intake.py`, `agents/coordinator.py`, ADR 015 and 016 · `tests/test_intake.py`, `tests/e2e/voice_turns_e2e.js`) |
 
 ## M4 Safety and hardening · closed
 | Issue | What | Status | Where |
 |---|---|---|---|
 | #22 | Prompt-injection tests | ✅ | `tests/test_prechecks.py` |
-| #23 | Unsafe-answer tests | ✅ | `tests/test_prechecks.py`, `tests/test_agents.py`, `tests/test_voice.py` |
+| #23 | Unsafe-answer tests | ✅ | `tests/test_prechecks.py`, `tests/test_agents.py`, `tests/test_voice.py`, `tests/test_intake.py` (OTP hidden, no promises) |
 | #24 | Mask account numbers | ✅ | `agents/demo.py` (`mask`) |
-| #25 | Typing fallback | ✅ | “Type instead” on step 3; text mode in the voice assistant |
+| #25 | Typing fallback | ✅ | “Type instead” on step 3; Type / Talk switch in the Step 1 assistant |
 
 ## M5 Results, demo, handover · open
 | Issue | What | Status | Where |
 |---|---|---|---|
 | #26 | Results report | ⏳ | Evidence tab (`scripts/booth_data.py`); real people's times from the booth test (`docs/testing/usability-test.md`) |
-| #27 | README, 3-minute video, public link | ⏳ | README done; 31 s recording in `site/assets/demo.mp4`; turn on GitHub Pages |
+| #27 | README, 3-minute video, public link | ⏳ | README done; 35 s recording in `site/assets/demo.mp4`; the website publishes to GitHub Pages on every push to `main` (`.github/workflows/pages.yml`); the 3-minute video is still to record |
 | #28 | Retrospective and future work | ⏳ | not started |
 | #29 | Remove API keys, close issues | ⏳ | at the end |
 
+## Beyond the plan
+| What | Where |
+|---|---|
+| Multi-agent coordination: intake → triage → guidance → review → documents → drafting and checking → case tracker | `agents/coordinator.py` · ADR 015 · `tests/test_coordination.py` |
+| A natural conversation: urgent advice first, amounts in words, answers to questions and everyday replies, short empathy, one follow-up per kind of scam | `agents/intake.py` · ADR 016 |
+| A natural voice: the best free voice on the device, a Voice picker, live captions, interrupting by voice | `web/app.js` · `tests/e2e/voice_turns_e2e.js` |
+| Thirteen kinds of scam, each with advice, a documents list and an NCRP sub-category | `agents/demo.py`, `agents/guidance.py`, `agents/documents.py` |
+| One website: the live assistant on the home page, How it works, Try it, Evidence, Team; a walkthrough video when no server runs | `site/` · `server.py` |
+| Accessibility (WCAG 2.1 AA, checked with axe-core), link previews, a wider app on laptops | `site/`, `web/` |
+| Eight customer journeys tested end to end in a real browser | `tests/e2e/journeys_e2e.js` |
+
 ## Decisions along the way
+- Calling 1930 is recommended, never required: the app works whether or not the person has called yet (ADR 015).
 - No paid APIs: the agents run on a free local model, screenshots are read in the browser, voice runs locally (ADR 013, ADR 014). Pull requests #40, #41, #43, #44, #45, #46 (Claude and Sarvam versions) were closed for this reason.
 - Rules were checked against the RBI and MHA documents on 19 Dec 2026; every deadline comes from `rules/rulebook.json`.
-- Everything in the app is available in Hindi; a fluent speaker still needs to review it (`docs/review/hindi-review.md`).
+- Everything in the app and the website is available in Hindi; a fluent speaker still needs to review it (`docs/review/hindi-review.md`, `docs/review/hindi-review-site.md`).
+- The repository was organised on 20 Dec 2026: research in `docs/research/`, review sheets in `docs/review/`, the timed test in `docs/testing/`; the folder map is in the README.
