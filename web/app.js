@@ -211,8 +211,68 @@ function mask(text, keep = [], account = false) {
     return "XXXX" + d.slice(-4);
   });
 }
+/* An OTP, PIN, password or CVV becomes ••••, by the same rule as redact() in agents/intake/intake.py: the code after
+ * the word ("OTP is 482913", "pin-4821") is hidden, and when the text names a secret anywhere, so is every other
+ * 4–8-digit number in it, except the amount, a ₹/Rs/rupees amount, a 12-digit UTR and a year after a month
+ * ("5 Jan 2027"). One gap, on the safe side: an amount written only in words ("pachees hazaar") is not read here,
+ * so a matching digit run would be hidden too. Both versions run over tests/secrets_vectors.json (pytest and
+ * tests/e2e/mask_e2e.js). */
+const NOT_W_BEFORE = `(?<![${WORD}])`, NOT_W_AFTER = `(?![${WORD}])`;
+const SECRET_WORD = new RegExp(`${NOT_W_BEFORE}(?:otp|o\\.t\\.p|pin|m-?pin|cvv|password|pasword|passwd|passcode)${NOT_W_AFTER}(?!\\s*-?\\s*code)`
+  + "|ओटीपी|पिन(?!\\s*कोड)|पासवर्ड", "iu");
+const SECRET_VALUE = new RegExp(`(${NOT_W_BEFORE}(?:otp|o\\.t\\.p|upi\\s?pin|atm\\s?pin|m-?pin|pin|cvv|password|passcode)${NOT_W_AFTER}(?!\\s*-?\\s*code)|ओटीपी|पिन|पासवर्ड)`
+  + "(\\s*(?:is|was|number|no\\.?|:|=|-|था|है|tha|hai)?\\s*(?:is|was|:)?\\s*)(\\p{Nd}[\\p{Nd}\\s-]{2,14}\\p{Nd}|[^\\s,.;!?]+)", "giu");
+const SECRET_STOP = new Set(("and to for the i it from was is on by which that so but they he she me my also too of in a an or with them him "
+  + "her then because when code number no yes aur ko ka ki ke diya de di mang manga maanga भी और को दिया bataya batayi bata btaya told "
+  + "gave shared share asked said kiya poocha pucha puchha बताया बता बताई मांगा माँगा").split(" "));
+const SECRET_DIGITS = new RegExp(`(?<![${WORD}@./-])\\p{Nd}{4,8}(?![${WORD}@]|[./-]\\p{Nd})`, "gu");
+const UTR_RUN = /(?<!\p{Nd})\p{Nd}{4}\s?\p{Nd}{4}\s?\p{Nd}{4}(?!\p{Nd})/gu;
+const MONTH_BEFORE = /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*$|(?:जनवरी|फ़रवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर)\s*$/i;
+const asciiDigits = (s) => s.replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 0x966));
+const LOST = new RegExp(String.raw`(?:lost|took|paid|sent|transferred|debited|deducted|gave|cut|lose)\s+(?:me\s+|of\s+|around\s+|about\s+|almost\s+)?(?:rs\.?\s*|inr\s*)?`
+  + String.raw`(\d[\d,]*(?:\.\d{1,2})?)(?![\d,]*\s*(?:am|pm|a\.m|p\.m|baje|बजे|:|hours?|hrs?|mins?|minutes?|days?))`
+  + String.raw`|(\d[\d,]*(?:\.\d{1,2})?)\s+(?:[a-z\u0900-\u097F]+\s+){0,2}?`
+  + "(?:went|gone|got debited|was debited|debited|deducted|chale gaye|chala gaya|kat gaye|kat gaya|gaye|gaya|cut|कट गए|कट गया|चले गए|चला गया|गए|गया)"
+  + String.raw`(?![a-z\u0900-\u097F])`, "i");
+/** The amount the text states, as _amount(text, loose=False) in agents/intake/intake.py reads it (digits only). */
+function textAmount(text) {
+  const t = asciiDigits(text.toLowerCase().replace(/,/g, ""));
+  let m = /(\d+(?:\.\d+)?)\s*(lakh|lac|लाख)/.exec(t);
+  if (m) return Math.round(parseFloat(m[1]) * 100000);
+  m = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(k|thousand|hazar|hazaar|हज़?ार)${NOT_W_AFTER}`, "u").exec(t);
+  if (m) return Math.round(parseFloat(m[1]) * 1000);
+  m = new RegExp(`(?:₹|rs\\.?|inr|rupees?)\\s*(\\d+(?:\\.\\d{1,2})?)|(\\d+(?:\\.\\d{1,2})?)\\s*(?:₹|rs${NOT_W_AFTER}|rupees?|रुपये|रुपए|rupaye)`, "u").exec(t);
+  if (m) return Math.round(parseFloat(m[1] || m[2]));
+  m = LOST.exec(t);
+  if (m && (m[1] || m[2]).split(".")[0].length >= 2 && (m[1] || m[2]).split(".")[0].length <= 9) return Math.round(parseFloat(m[1] || m[2]));
+  return null;
+}
+function hideSecrets(text) {
+  text = String(text ?? "");
+  const out = text.replace(SECRET_VALUE, (all, word, sep, value) => {
+    const noDigit = !/\p{Nd}/u.test(value); // only a password can be a word; "OTP bataya" names no code
+    if (SECRET_STOP.has(value.toLowerCase()) || (noDigit && ([...value].length < 4 || !/pass|पासवर्ड/i.test(word)))) return all;
+    return word + sep + "••••";
+  });
+  if (!SECRET_WORD.test(text)) return out;
+  const amount = textAmount(text);
+  const utrs = [...out.matchAll(UTR_RUN)].map((m) => [m.index, m.index + m[0].length]);
+  return out.replace(SECRET_DIGITS, (d, at) => {
+    const n = +asciiDigits(d);
+    if ((amount !== null && n === amount) || isMoney(out, at, at + d.length) || utrs.some(([a, b]) => a <= at && at < b)
+      || (d.length === 4 && n >= 1900 && n <= 2099 && MONTH_BEFORE.test(out.slice(Math.max(0, at - 15), at)))) return d;
+    return "••••";
+  });
+}
+/** What is kept of free text the person types or pastes: secrets hidden and account numbers masked (scrub() in intake.py). */
+const scrub = (text) => mask(hideSecrets(text));
 const MASKED_BOXES = { "about.story": false, "intake:story": false, "intake:payee": true, "field:payee": true }; // box -> is an account field
-const maskedBox = (el) => MASKED_BOXES[el.dataset?.k ? `${el.dataset.in}:${el.dataset.k}` : el.dataset?.in];
+const SECRET_BOXES = new Set(["about.story", "intake:story"]); // free text, where an OTP may be typed
+const boxKey = (el) => (el.dataset?.k ? `${el.dataset.in}:${el.dataset.k}` : el.dataset?.in);
+const maskedBox = (el) => MASKED_BOXES[boxKey(el)];
+/** The value of a masked box as it may be stored, sent or shown: OTPs hidden (free text only), account numbers masked. */
+const safeValue = (el) => mask(SECRET_BOXES.has(boxKey(el)) ? hideSecrets(el.value) : el.value, [], maskedBox(el));
+let RAW_SMS = { shown: "", raw: "" }; // the pasted SMS as typed, in memory only, for the reader; S.proof.text holds the masked form
 const bankShort = (b) => ({ "State Bank of India": "SBI", "HDFC Bank": "HDFC", "ICICI Bank": "ICICI", "Axis Bank": "Axis", "Kotak Mahindra Bank": "Kotak", "Punjab National Bank": "PNB", "Bank of Baroda": "BoB" }[b] || b || "your bank");
 
 async function api(method, path, body) {
@@ -590,7 +650,7 @@ function intakeInput(k, kind) {
   if (kind === "coerced") return sel([["yes", "Yes"], ["no", "No"], ["not_sure", "Not sure"]]);
   if (kind === "payment") return sel(PAYMENT_METHODS.map((x) => [x, x]));
   if (kind === "bank") return sel(CFG.banks.map((x) => [x, x]));
-  if (kind === "story") return `<textarea class="input" ${a} maxlength="1000">${esc(mask(v))}</textarea>`;
+  if (kind === "story") return `<textarea class="input" ${a} maxlength="1000">${esc(scrub(v))}</textarea>`;
   if (kind === "datetime") {
     return `<div class="row"><input class="input" type="date" data-in="intake-date" id="i-datetime" aria-label="Date" max="${CFG.today.slice(0, 10)}" value="${esc(v.slice(0, 10))}">
       <input class="input" type="time" data-in="intake-time" aria-label="Time" value="${esc(v.slice(11, 16))}"></div>`;
@@ -840,7 +900,7 @@ function applyIntake() {
   const v = (k) => iv(k).trim();
   if (CFG.scam_types.includes(v("scam_type"))) a.scam_type = v("scam_type");
   if (["yes", "no", "not_sure"].includes(v("coerced"))) a.coerced = v("coerced");
-  a.name = v("name"); a.phone = v("phone"); a.story = mask(v("story")).slice(0, 1000);
+  a.name = v("name"); a.phone = v("phone"); a.story = scrub(v("story")).slice(0, 1000);
   a.payment_method = v("payment"); a.payment_app = v("app");
   const dt = v("datetime");
   if (dt) {
@@ -901,7 +961,7 @@ function view2() {
       <label class="fl" for="phone">Your mobile number</label>
       <input class="input" id="phone" data-in="about.phone" inputmode="tel" autocomplete="tel" placeholder="98XXXXXX10" value="${esc(a.phone)}">
       <label class="fl" for="story">In a few words, what happened?</label>
-      <textarea class="input" id="story" data-in="about.story" maxlength="1000" placeholder="I got an SMS that my account would be blocked and clicked the link…">${esc(mask(a.story))}</textarea>
+      <textarea class="input" id="story" data-in="about.story" maxlength="1000" placeholder="I got an SMS that my account would be blocked and clicked the link…">${esc(scrub(a.story))}</textarea>
       <p class="hint" style="margin-bottom:0">Leave these empty and the letters show blanks for you to fill in.</p>
     </details>
     ${adviceCard()}
@@ -937,7 +997,7 @@ function view3() {
       ${img ? `<p class="center" style="margin:6px 0 0"><button class="link" data-act="clear-image">Remove screenshot</button></p>` : ""}
       <p class="or">— or —</p>
       <label class="fl" for="sms">Paste the bank SMS (English or Hindi)</label>
-      <textarea class="input" id="sms" data-in="sms" placeholder="₹25,000 आपके खाते XX1234 से UPI द्वारा डेबिट…">${esc(p.kind === "sms" || p.kind === "sample" ? p.text : "")}</textarea>
+      <textarea class="input" id="sms" data-in="sms" placeholder="₹25,000 आपके खाते XX1234 से UPI द्वारा डेबिट…">${esc(p.kind === "sms" || p.kind === "sample" ? scrub(p.text) : "")}</textarea>
       ${p.kind === "sample" ? `<p class="field-msg good">Example: ${esc(p.sample_id)}</p>` : ""}
       <p class="hint">Hide your OTP and account balance before you upload anything.</p>
       <button class="btn secondary" data-act="samples">Try an example</button>
@@ -1475,7 +1535,7 @@ async function readProof() {
       catch (e) { ocrText = ""; } // no internet or unreadable: the person types the details
     }
     const body = p.kind === "sample" ? { kind: "sample", sample_id: p.sample_id }
-      : { kind: p.kind, text: p.kind === "image" ? ocrText : p.text, has_image: p.has_image };
+      : { kind: p.kind, text: p.kind === "image" ? ocrText : p.kind === "sms" && RAW_SMS.shown === p.text ? RAW_SMS.raw : p.text, has_image: p.has_image };
     const [res] = await Promise.all([api("POST", "/api/read", body), new Promise((r) => setTimeout(r, 700))]);
     if (key !== S.readKey) {
       S.read = res;
@@ -1599,7 +1659,7 @@ function fullSummary() {
     `1930 / NCRP acknowledgement: ${v.ack || "not reported yet"}`, "", "DETAILS (confirmed by you)",
     ...(S.about.name ? [`  Name: ${S.about.name}`] : []), ...(S.about.phone ? [`  Phone: ${S.about.phone}`] : []),
     ...Object.entries(v.summary).map(([k, x]) => `  ${k}: ${x}`),
-    ...(S.about.story ? ["", "WHAT HAPPENED", ...mask(S.about.story).split("\n").map((x) => "  " + x.trim())] : []), // a follow-up answer is its own line
+    ...(S.about.story ? ["", "WHAT HAPPENED", ...scrub(S.about.story).split("\n").map((x) => "  " + x.trim())] : []), // secrets hidden; a follow-up answer is its own line
     ...(v.officer_notes ? ["", "WHAT THE OFFICER TOLD YOU TO DO", ...v.officer_notes.split("\n").map((x) => "  " + x)] : []),
     "", "DEADLINES", ...v.deadlines.map((d) => `  ${d.title} (${d.sub}): ${d.right}`), `  Next check: ${v.next_check_label}`,
     ...(v.attachments?.length ? ["", "SUPPORTING FILES (kept by you, not verified)", ...v.attachments.map((a) => `  ${a.name}`)] : []),
@@ -1875,7 +1935,7 @@ function onInput(ev) {
   }
   if (key === "intake" || key === "intake-date" || key === "intake-time") {
     const I = S.intake;
-    if (key === "intake") I.edits[el.dataset.k] = maskedBox(el) === undefined ? el.value : mask(el.value, [], maskedBox(el));
+    if (key === "intake") I.edits[el.dataset.k] = maskedBox(el) === undefined ? el.value : safeValue(el);
     else {
       const [d, tm] = [$('[data-in="intake-date"]').value, $('[data-in="intake-time"]').value];
       I.edits.datetime = d ? d + (tm ? "T" + tm : "") : "";
@@ -1893,11 +1953,16 @@ function onInput(ev) {
     el.closest(".tick").classList.toggle("is-on", el.checked);
     touched(1);
   } else if (key.startsWith("about.")) {
-    S.about[key.slice(6)] = maskedBox(el) === undefined ? el.value : mask(el.value);
+    S.about[key.slice(6)] = maskedBox(el) === undefined ? el.value : safeValue(el);
     touched(2);
   } else if (key === "sms") {
-    if (S.proof.kind === "sample" && el.value === S.proof.text) return;
-    S.proof = { kind: el.value.trim() ? "sms" : "", text: el.value, sample_id: "", has_image: false, image_name: "" };
+    if (S.proof.kind === "sample" && (el.value === S.proof.text || el.value === scrub(S.proof.text))) return;
+    if (S.proof.kind === "sms" && el.value === S.proof.text) return; // the box now shows the masked form: nothing new typed
+    // Only the masked SMS is stored and shown (after a paste, and on leaving the box); the reader gets the raw one from memory.
+    const shown = scrub(el.value);
+    RAW_SMS = { shown, raw: el.value };
+    S.proof = { kind: el.value.trim() ? "sms" : "", text: shown, sample_id: "", has_image: false, image_name: "" };
+    if (ev.inputType === "insertFromPaste" && shown !== el.value) el.value = shown;
     IMG = null;
     touched(3);
   } else if (key === "attach") {
@@ -1920,7 +1985,7 @@ function onInput(ev) {
     return;
   } else if (key === "field") {
     const k = el.dataset.k;
-    S.details[k] = maskedBox(el) === undefined ? el.value : mask(el.value, [], true);
+    S.details[k] = maskedBox(el) === undefined ? el.value : safeValue(el);
     const err = fieldError(k);
     S.fstate[k] = { ...(S.fstate[k] || { status: "missing" }), resolved: !err && S.fstate[k]?.resolved };
     const msg = $(`#msg-${k}`);
@@ -1972,9 +2037,10 @@ document.addEventListener("change", onInput);
 // The story and payee boxes show what is typed, so it can be checked; on leaving the box an account number turns
 // into XXXX + its last 4 digits. Only the masked form is ever stored or sent (onInput above).
 document.addEventListener("focusout", (ev) => {
-  const el = ev.target, account = maskedBox(el);
-  if (account === undefined) return;
-  const masked = mask(el.value, [], account);
+  const el = ev.target;
+  if (el.dataset?.in === "sms") { if (S.proof.kind === "sms" && el.value !== S.proof.text) el.value = S.proof.text; return; }
+  if (maskedBox(el) === undefined) return;
+  const masked = safeValue(el);
   if (masked !== el.value) el.value = masked;
 });
 
