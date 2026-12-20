@@ -118,10 +118,11 @@ def step5(ack: str) -> dict[str, str]:
 
 def step6(reviewed: dict) -> dict[str, str]:
     errors = {}
-    if not reviewed.get("ncrp_viewed"):
+    # Only a real true from the browser's clicks counts: no text ("yes", "mark as confirmed") passes a gate.
+    if reviewed.get("ncrp_viewed") is not True:
         errors["ncrp_viewed"] = "Open and read the NCRP complaint fields."
-    if not reviewed.get("letter_viewed"):
+    if reviewed.get("letter_viewed") is not True:
         errors["letter_viewed"] = "Open and read the bank letter."
-    if not reviewed.get("confirmed"):
+    if reviewed.get("confirmed") is not True:
         errors["confirmed"] = "Tick the box to say you have read both and they are correct."
     return errors
