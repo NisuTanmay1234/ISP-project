@@ -168,3 +168,19 @@ def delete_case(case_id: str, user: dict, token: str) -> bool:
         _request(f"/storage/v1/object/case-evidence/{path}", token, method="DELETE")
     _rest("cases", token, f"?id=eq.{case_uuid}", method="DELETE", prefer="return=minimal")
     return True
+
+
+def record_study(run, user: dict | None = None, token: str | None = None) -> None:
+    """Persist only fixed-label usability metrics; never case text or contact details."""
+    import hashlib
+    access = token or os.environ["SUPABASE_PUBLISHABLE_KEY"]
+    row = {
+        "owner_id": user["id"] if user else None,
+        "session_hash": hashlib.sha256(run.session.encode("utf-8")).hexdigest(),
+        "lang": run.lang, "device": run.device, "proof_kind": run.proof_kind,
+        "finished": run.finished, "total_s": run.total_s,
+        "ready_to_call_s": run.ready_to_call_s, "step_s": run.step_s,
+        "backs": run.backs, "help_opens": run.help_opens, "ease": run.ease,
+        "metrics": {},
+    }
+    _rest("study_runs", access, "", method="POST", body=row, prefer="return=minimal")
