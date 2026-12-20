@@ -300,3 +300,13 @@ def test_short_questions_with_buttons_and_a_counter():
     for label in intake.CHOICES["scam_type"][0] + intake.CHOICES["scam_type"][1]:  # every scam button is understood
         assert talk(["something happened", "today 9 am", "500", label])["fields"]["scam_type"]["value"] in intake.demo.SCAM_TYPES, label
     assert "आख़िरी सवाल" in intake.Q["name"][1] and "मैं समझ नहीं पाई" in intake.RETRY[1]  # Lekha speaks as a woman
+
+
+def test_lakh_plus_thousand_adds_up():
+    # Found by the results report (#26): "1 lakh 20 thousand" was noted as ₹1,00,000.
+    from agents.intake import intake as it
+    cases = {"1 lakh 20 thousand": 120000, "2 lakh and 50 thousand": 250000, "1 lakh 20 thousand 500": 120500,
+             "1 लाख 20 हजार": 120000, "1 lakh": 100000, "1.5 lakh": 150000, "3 lakh rupees on 5 jan": 300000,
+             "1 lakh 20 thousand rupees, utr 412345678901": 120000}
+    for text, want in cases.items():
+        assert it._amount(text, True) == want, text
