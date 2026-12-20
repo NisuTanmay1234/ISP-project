@@ -129,9 +129,17 @@ GOT_IT = ("Got it", "ठीक है")
 DONE = ("Thank you. That's everything I need for now. On the next screen you can check the summary and fix anything.",
         "धन्यवाद। अभी के लिए इतनी जानकारी काफ़ी है। अगली स्क्रीन पर आप सारांश जाँच सकते हैं और कुछ भी ठीक कर सकते हैं।")
 CLARIFY = ("amount", "datetime", "bank", "utr", "scam_type", "payment", "coerced", "name")
-CLARIFY_Q = ("Earlier you said {old}, but just now {new}. Which one is right?",
-             "पहले आपने {old} बताया था, पर अभी {new}। इनमें से कौन सा सही है?")
-FIRST = r"\b(first|earlier|the first|old|previous)\b|पहला|पहले वाला"
+CLARIFY_Q = ("Earlier you said {old}, and just now {new}. Which is right: {old} or {new}? You can also just say the right one.",
+             "पहले आपने {old} बताया था, और अभी {new}। सही कौन सा है: {old} या {new}? आप सही वाला दोबारा भी बोल सकते हैं।")
+FIRST = r"\b(first|earlier|the first|old|previous|pehla|pehle wala)\b|पहला|पहले वाला"
+SECOND = r"\b(second|latest|new one|the new|just now|last one|the last|dusra|doosra|abhi wala)\b|दूसरा|अभी वाला|नया वाला"
+YES = r"^\W*(yes|yeah|yep|yup|haan|han|ha|ji|sure|i do|i have)\b|^\W*(हाँ|हां|जी)"
+ASK_VALUE = {
+    "utr": ("Great. Please read out or type the 12-digit number. Four digits at a time is fine.",
+            "बढ़िया। कृपया 12 अंकों का नंबर बोलें या लिखें। चार-चार अंक करके बोलना भी ठीक है।"),
+    "payee": ("Please tell me the UPI ID, phone number or account number the money went to.",
+              "कृपया वह UPI ID, फ़ोन नंबर या खाता नंबर बताएँ जिसमें पैसा गया।"),
+}
 UPDATED = ("Thanks, I've updated your details. Please check the summary again.", "धन्यवाद, मैंने आपकी जानकारी अपडेट कर दी है। कृपया सारांश फिर से जाँचें।")
 SECRET_HIDDEN = ("I've hidden that code from our chat. You never need to share an OTP, PIN, password or CVV, not even with me.",
                  "मैंने वह कोड बातचीत से हटा दिया है। OTP, PIN, पासवर्ड या CVV कभी किसी को न बताएँ, मुझे भी नहीं।")
@@ -338,7 +346,21 @@ LOST = re.compile(
     r"(?![a-z\u0900-\u097F])", re.I)
 
 
+GROUPED = re.compile(r"(?<![\d.,])(\d{1,3}(?: \d{2})* \d{3})(?!\d)")
+
+
+def _join_digits(text: str) -> str:
+    """Speech recognition writes 30,000 as "30 000" and 1,50,000 as "1 50 000": join such groups."""
+    return GROUPED.sub(lambda m: m[1].replace(" ", ""), text)
+
+
 def _amount(text: str, loose: bool) -> int | None:
+    """Rupees in the text, or None. Zero is never an amount."""
+    v = _amount_raw(_join_digits(text), loose)
+    return v if v and v >= 1 else None
+
+
+def _amount_raw(text: str, loose: bool) -> int | None:
     t = text.lower().replace(",", "")
     m = re.search(r"(\d+(?:\.\d+)?)\s*(lakh|lac|लाख)", t)
     if m:
@@ -357,9 +379,9 @@ def _amount(text: str, loose: bool) -> int | None:
         digits = (m[1] or m[2]).split(".")[0]
         if 2 <= len(digits) <= 9 and len(digits) != 10:
             return round(float(m[1] or m[2]))
-    if loose:  # the answer to "how much?": a lone number, not a 10- or 12-digit one
-        m = re.search(r"(?<![\d.])(\d{2,8})(?:\.\d{1,2})?(?![\d.])", t)
-        return int(m[1]) if m else None
+    if loose:  # the answer to "how much?": the largest plain number, not a 10- or 12-digit one
+        nums = [int(x) for x in re.findall(r"(?<![\d.])(\d{2,8})(?:\.\d{1,2})?(?![\d.])", t)]
+        return max(nums) if nums else None
     return None
 
 
@@ -726,6 +748,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             continue
         is_last = m is messages[-1]
         text, hidden = redact(str(m.get("text") or "")[:1000])
+        alts = [redact(str(a)[:300])[0] for a in (m.get("alts") or [])[:4] if isinstance(a, str) and a.strip()]
         info: dict = {"hidden": hidden, "slot": slot}
         before = {k: v.get("value") for k, v in fields.items()}
         small = None if hidden or (slot or "").startswith("clarify_") else small_talk(text)
@@ -747,6 +770,13 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             f = fields.get(key, {})
             if "conflict" in f:
                 got = _answer(key, text, now, fields)
+                for alt in ([] if got else alts):
+                    got = _answer(key, alt, now, fields)
+                    if got:
+                        info["heard"] = alt
+                        break
+                if re.search(SECOND, text, re.I) and not re.search(FIRST, text, re.I):
+                    got = (f["conflict"], "ok")
                 if got and not re.search(FIRST, text, re.I):
                     _put(fields, key, *got)
                     fields[key]["settled"] = True
@@ -766,6 +796,11 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 done.add("followup")
         elif slot in SLOTS:
             got = _answer(slot, text, now, fields)
+            for alt in ([] if got else alts):  # the browser's other guesses at what was said
+                got = _answer(slot, alt, now, fields)
+                if got:
+                    info["heard"], text = alt, alt
+                    break
             if not got and re.search(SKIP, text, re.I) and not _answer(slot, re.sub(SKIP, "", text, flags=re.I), now, fields):
                 done.add(slot)  # "skip" / "don't know" is never taken as the answer itself (e.g. a name "skip")
                 info["skipped"] = True
@@ -779,6 +814,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 if got:
                     _put(fields, slot, *got)
                     done.add(slot)
+                elif slot in ASK_VALUE and re.search(YES, text, re.I):
+                    info["need_value"] = True  # "yes, I have it": ask for the number itself
                 elif _is_question(text):
                     info["faq"] = _faq(text, fields, now, hi)
                 elif slot != "story" and tries.get(slot, 0) >= 2:
@@ -830,7 +867,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         parts.append([_small_reply(small, hi)] * 2)
     slot_out = pending or "more"
     if pending:
-        retry = user_last and pending == _base(last_raw) and not faq and not small and not last.get("greet") and not last.get("hidden")
+        need = user_last and last.get("need_value") and pending == _base(last_raw)
+        retry = user_last and pending == _base(last_raw) and not faq and not small and not need and not last.get("greet") and not last.get("hidden")
         if clash:
             f = fields[clash]
             q = CLARIFY_Q[hi].format(old=show(clash, f["value"], hi), new=show(clash, f["conflict"], hi))
@@ -838,6 +876,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             q, slot_out = STORY_ASK[hi], "re:story"
         elif pending == "story" and last.get("greet"):
             q, slot_out = STORY_AGAIN[hi], "re:story"
+        elif need:
+            q = ASK_VALUE[pending][hi]
         elif pending == "followup":
             q = FOLLOWUP[fields["scam_type"]["value"]][hi]
         elif faq == "SIMPLER" or (retry and pending in Q2):
@@ -848,7 +888,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 q = q.split("\n\n")[-1]
         if small and set(small) & {"wait", "bye"} and not clash and pending != "story":
             q = WHEN_READY[hi] + q[0].lower() + q[1:] if not hi else WHEN_READY[hi] + q
-        if ((faq or small or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
+        if ((faq or small or need or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
             slot_out = "re:" + pending  # asked again (after their question, or in the other language): not a retry
         plain = not (clash or retry or faq or small or pending in ("story", "name", "followup") or q != Q[pending][hi])
         if plain and parts and len(parts[-1]) > 2:  # after "Got it: …", vary how the question starts
@@ -871,6 +911,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
            **({"ai": ai_new} if ai_new != () else {})}
     if out["hide_last"]:
         out["redacted"] = redact(str(messages[-1].get("text") or "")[:1000])[0]
+    if user_last and last.get("heard"):
+        out["heard"] = last["heard"]  # the browser's other guess that made sense: shown instead
     return finish(out, hi)
 
 

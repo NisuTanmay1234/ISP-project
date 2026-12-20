@@ -190,3 +190,36 @@ def test_replies_flow_like_a_person_talking():
     assert "\n\n" not in replies[1]  # "Okay, 5 Jan at 3 PM. And how did the money go…" is one paragraph
     assert replies[-1].startswith("Thank you, Ravi Kumar. That's everything") and replies[-1].count("Thank you") == 1
     assert intake.spoken("sent to refund.help@ybl") == "sent to refund.help at ybl"
+
+
+def test_amounts_as_speech_recognition_writes_them():
+    assert intake._amount("the amount was 30 000 rupees", False) == 30000  # Chrome writes 30,000 as "30 000"
+    assert intake._amount("1 50 000", True) == 150000 and intake._amount("It is 3 0 30 000", True) == 30000
+    assert intake._amount("Rs 0", True) is None and intake._amount("0 rupees", False) is None  # zero is never an amount
+    assert intake._utr("6338 2014 7755") == "633820147755"  # four-digit groups are still a UTR
+
+
+def test_yes_i_have_it_asks_for_the_number_without_using_a_try():
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "Yes I have it"])
+    assert r["slot"] == "re:utr" and "read out or type the 12-digit number" in r["reply"] and "didn't catch" not in r["reply"]
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "Yes I have it", "6338 2014 7755", "yes I know it"])
+    assert val(r, "utr") == "633820147755" and r["slot"] == "re:payee" and "UPI ID, phone number" in r["reply"]
+
+
+def test_clash_question_names_both_and_understands_the_second_one():
+    base = ["fake KYC call", "today 9 am", "25000", "upi", "it was 30 000 rupees actually"]
+    r = talk(base)
+    assert r["slot"] == "clarify_amount" and "Which is right: ₹25,000 or ₹30,000" in r["reply"]
+    assert val(talk(base + ["the second one"]), "amount") == 30000
+    assert val(talk(base + ["the first one"]), "amount") == 25000
+
+
+def test_other_speech_guesses_are_tried_when_the_first_makes_no_sense():
+    msgs, r = [], intake.turn([], "en", NOW)
+    for a in ["refund link", "today 9 am"]:
+        msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": a}]
+        r = intake.turn(msgs, "en", NOW)
+    msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]},
+             {"role": "user", "text": "for tea thousand", "alts": ["40 thousand", "4 thousand"]}]
+    r = intake.turn(msgs, "en", NOW)
+    assert val(r, "amount") == 40000 and r["heard"] == "40 thousand"

@@ -606,11 +606,11 @@ function viewReview() {
     ${hint("Nothing is sent or filed. Confirming saves these details for the next steps.")}
     ${footer(1, t("c1"), `<button class="btn secondary" data-act="intake-back">Go back and edit</button>`)}`;
 }
-async function intakeTurn(text, viaVoice) {
+async function intakeTurn(text, viaVoice, alts) {
   const I = S.intake;
   if (I.busy) return;
   if (text) {
-    I.msgs.push({ role: "user", text }); unconfirm();
+    I.msgs.push({ role: "user", text, ...(alts && alts.length ? { alts: alts.slice(0, 4) } : {}) }); unconfirm();
     // Writing in the other language? Offer to switch, once.
     const dev = (text.match(/[\u0900-\u097F]/g) || []).length, lat = (text.match(/[A-Za-z]/g) || []).length;
     const want = S.lang === "en" && dev > lat ? "hi" : S.lang === "hi" && dev === 0 && lat > 12 ? "en" : "";
@@ -620,9 +620,10 @@ async function intakeTurn(text, viaVoice) {
   setV("thinking");
   render(); scrollChat();
   try {
-    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, ai }) => ({ role, slot, text, ...(ai !== undefined ? { ai } : {}) })) });
+    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, ai, alts }) => ({ role, slot, text, ...(ai !== undefined ? { ai } : {}), ...(alts ? { alts } : {}) })) });
     if (text && "ai" in r) I.msgs[I.msgs.length - 1].ai = r.ai; // keep the local AI's reading so it isn't asked again
     if (text && r.redacted) I.msgs[I.msgs.length - 1].text = r.redacted; // an OTP, PIN or password is never kept
+    if (text && r.heard && !r.redacted) { const m = I.msgs[I.msgs.length - 1]; m.text = r.heard; delete m.alts; } // what it understood
     I.fields = r.fields;
     I.done = r.done;
     I.urgent = r.urgent;
@@ -685,7 +686,10 @@ function speak(text) {
     u.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
     if (v) { u.voice = v; u.lang = v.lang; }
     u.rate = (S.lang === "hi" ? 1.05 : 1.12) + (v && voiceScore(v, S.lang) < 30 ? 0.08 : 0); // natural pace; basic voices a little quicker
-    u.pitch = 1;
+    // A person's voice rises on a question and moves a little between sentences; a flat pitch sounds robotic.
+    const ask = /[?？]\s*$/.test(part);
+    u.pitch = ask ? 1.1 : [1.02, 0.97, 1.04, 0.99][i % 4];
+    if (ask) u.rate -= 0.04; // questions a touch slower, so they are easy to follow
     if (i === 0) u.onstart = () => { if (gen !== sayGen) return; setV("speaking"); render(); startBargeIn(text); };
     if (i === parts.length - 1) u.onend = () => {
       if (gen !== sayGen || vstate !== "speaking") return;
@@ -757,12 +761,19 @@ function listen(heardSoFar = "") {
   if (rec) { rec.stop(); return; }
   stopBargeIn(); sayGen++;
   if (window.speechSynthesis) speechSynthesis.cancel();
-  let said = "";
+  let said = "", alts = [];
   const join = (t) => (heardSoFar ? heardSoFar + " " : "") + t;
   rec = new SR();
   rec.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
   rec.interimResults = true;
-  rec.onresult = (e) => { said = Array.from(e.results, (r) => r[0].transcript).join(" "); live(join(said)); };
+  rec.maxAlternatives = 4; // other guesses at what was said; the assistant tries them if the first makes no sense
+  rec.onresult = (e) => {
+    const res = Array.from(e.results);
+    said = res.map((r) => r[0].transcript).join(" ");
+    const last = res[res.length - 1], before = res.slice(0, -1).map((r) => r[0].transcript).join(" ");
+    alts = last ? Array.from(last).slice(1).map((a) => join((before ? before + " " : "") + a.transcript).trim()).filter(Boolean) : [];
+    live(join(said));
+  };
   rec.onerror = (e) => {
     if (e.error === "aborted") return;
     if (e.error === "no-speech" && handsFree() && silentTries < 1) { // silence: one gentle nudge, then wait for a tap
@@ -775,7 +786,7 @@ function listen(heardSoFar = "") {
   rec.onend = () => {
     rec = null; stopMeter(); setV("idle"); live(""); render();
     const all = join(said).trim();
-    if (all) { silentTries = 0; intakeTurn(all, true); }
+    if (all) { silentTries = 0; intakeTurn(all, true, alts); }
   };
   try { rec.start(); } catch (e) { rec = null; toast("I couldn't hear that. Try again, or type."); return; }
   setV("listening");
