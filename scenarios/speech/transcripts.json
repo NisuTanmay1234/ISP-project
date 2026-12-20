@@ -1,0 +1,37 @@
+{
+  "about": "Synthetic speech-recognition transcripts of answers to the Step 1 assistant, written on 20 Dec 2026 for the results report (issue #26) in the styles browser speech recognition produces (digits, words, Hindi script, Hinglish, groups of digits). Written before scoring; the reader was not changed after seeing the score. They test how the app understands a transcript, not how well a microphone and speech engine hear a person.",
+  "amount": [
+    {"id": "a01", "said": "48,500", "expected": 48500},
+    {"id": "a02", "said": "48 500 rupees", "expected": 48500},
+    {"id": "a03", "said": "forty eight thousand five hundred", "expected": 48500},
+    {"id": "a04", "said": "twenty five thousand rupees", "expected": 25000},
+    {"id": "a05", "said": "rupees 25000", "expected": 25000},
+    {"id": "a06", "said": "1 lakh 20 thousand", "expected": 120000},
+    {"id": "a07", "said": "dedh lakh", "expected": 150000},
+    {"id": "a08", "said": "1.5 lakh", "expected": 150000},
+    {"id": "a09", "said": "पच्चीस हज़ार", "expected": 25000},
+    {"id": "a10", "said": "bees hazaar rupaye", "expected": 20000},
+    {"id": "a11", "said": "15k", "expected": 15000},
+    {"id": "a12", "said": "two lakh fifty thousand", "expected": 250000},
+    {"id": "a13", "said": "9999 rupees", "expected": 9999},
+    {"id": "a14", "said": "nine thousand nine hundred ninety nine", "expected": 9999},
+    {"id": "a15", "said": "teen hazaar paanch sau", "expected": 3500},
+    {"id": "a16", "said": "₹ 7,500", "expected": 7500},
+    {"id": "a17", "said": "around 12000 I think", "expected": 12000},
+    {"id": "a18", "said": "seven hundred fifty", "expected": 750},
+    {"id": "a19", "said": "1 50 000", "expected": 150000},
+    {"id": "a20", "said": "५००० रुपये", "expected": 5000}
+  ],
+  "utr": [
+    {"id": "u01", "said": "633820147755", "expected": "633820147755"},
+    {"id": "u02", "said": "6338 2014 7755", "expected": "633820147755"},
+    {"id": "u03", "said": "six three three eight two zero one four seven seven five five", "expected": "633820147755"},
+    {"id": "u04", "said": "four one two eight zero nine three seven five five two one", "expected": "412809375521"},
+    {"id": "u05", "said": "5 0 3 3 1 8 8 4 2 2 6 7", "expected": "503318842267"},
+    {"id": "u06", "said": "५०३३१८८४२२६७", "expected": "503318842267"},
+    {"id": "u07", "said": "the UTR is 7022 1055 9843", "expected": "702210559843"},
+    {"id": "u08", "said": "702 210 559 843", "expected": "702210559843"},
+    {"id": "u09", "said": "50 07 12 34 99 81", "expected": "500712349981"},
+    {"id": "u10", "said": "six three six two zero one eight double four five one nine", "expected": "636201844519"}
+  ]
+}
