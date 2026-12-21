@@ -79,8 +79,10 @@
   // ── 3D tilt that follows the pointer (devices, screenshots, QR card) ──
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && matchMedia("(pointer: fine)").matches) {
     $$(".tilt").forEach((el) => {
+      let r = null; // measured once per hover, not on every pointer move
+      el.addEventListener("pointerenter", () => { r = el.getBoundingClientRect(); });
       el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
+        if (!r) r = el.getBoundingClientRect();
         const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
         el.style.setProperty("--rx", `${(-y * 10).toFixed(2)}deg`);
         el.style.setProperty("--ry", `${(x * 14).toFixed(2)}deg`);
@@ -88,7 +90,7 @@
         el.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(1)}%`);
         el.classList.add("is-tilting");
       });
-      el.addEventListener("pointerleave", () => { el.classList.remove("is-tilting"); el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); });
+      el.addEventListener("pointerleave", () => { r = null; el.classList.remove("is-tilting"); el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); });
     });
   }
 
