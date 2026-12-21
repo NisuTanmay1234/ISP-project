@@ -8,14 +8,23 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 export function mountScene(canvas) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Sharp but affordable: render at the screen's pixel ratio (at most 2, at least 1), and keep the
+  // whole canvas under a pixel budget so a big retina window doesn't render 5-6 million pixels a frame.
+  // Multisampling is skipped only where the pixels are already small (2x, drawn at 2x); a 3x phone
+  // drawn at 2x keeps it, or the edges would be upscaled into visible steps.
+  const MAX_PIXELS = 3.2e6;
+  const pixelRatio = () => {
+    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    return Math.max(1, Math.min(dpr, Math.sqrt(MAX_PIXELS / (w * h))));
+  };
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: pixelRatio() < 1.75 || (window.devicePixelRatio || 1) > pixelRatio() + 0.25, alpha: true, powerPreference: "high-performance" });
   } catch (e) {
     canvas.classList.add("no-webgl");
     return () => {};
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -75,10 +84,9 @@ export function mountScene(canvas) {
   // Smoked glass face
   const glass = new THREE.Mesh(
     new THREE.CylinderGeometry(R + 0.4, R + 0.4, 0.04, 128),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x1a1612, metalness: 0, roughness: 0.18, transmission: 0.0, transparent: true, opacity: 0.55,
-      clearcoat: 1, clearcoatRoughness: 0.08,
-    })
+    // Unlit smoked glass with a painted sheen: the clear-coated physical material it replaces
+    // took about half of every frame for a highlight this small.
+    new THREE.MeshBasicMaterial({ map: sheen(), transparent: true, opacity: 0.6, depthWrite: false })
   );
   glass.rotation.x = Math.PI / 2;
   glass.position.z = -0.06;
@@ -115,17 +123,18 @@ export function mountScene(canvas) {
     { title: "NCRP COMPLAINT", lines: [0.5, 0.8, 0.5, 0.65, 0.5, 0.72], stamp: "CHECKED", fields: true },
     { title: "BANK DISPUTE LETTER", lines: [0.4, 0.95, 0.88, 0.92, 0.7, 0.9, 0.5], stamp: "CHECKED" },
   ];
+  const DOCS_NARROW = [
+    new THREE.Vector3(-3.9, 1.25, 1.2),
+    new THREE.Vector3(-3.3, -0.85, 2.3),
+    new THREE.Vector3(-1.75, -1.95, 2.0),
+  ];
   const docMeshes = docs.map((d, i) => {
     const tex = new THREE.CanvasTexture(drawDoc(d));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.02, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.85, metalness: 0 });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.0), mat);
-    const base = [
-      new THREE.Vector3(-3.9, 1.25, 1.2),
-      new THREE.Vector3(-3.3, -0.85, 2.3),
-      new THREE.Vector3(-1.75, -1.95, 2.0),
-    ][i];
+    const base = DOCS_NARROW[i].clone();
     mesh.position.copy(base);
     mesh.rotation.set(-0.06, 0.42 - i * 0.06, 0.07 - i * 0.06);
     mesh.userData = { base, phase: i * 1.7 };
@@ -143,80 +152,168 @@ export function mountScene(canvas) {
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x7fdccc, size: 0.028, transparent: true, opacity: 0.6, depthWrite: false }));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x9fe6db, size: 0.04, transparent: true, opacity: 0.75, depthWrite: false }));
   scene.add(dust);
 
-  // Layout: on wide screens push the object right of the headline.
+  // Layout. Narrow screens: the whole dial and the documents above the headline.
+  // Wide screens: the canvas is the right part of the hero (.scene in style.css); the dial is centred
+  // behind the assistant and the documents peek out from its left edge, clear of the text and buttons.
+  const device = canvas.closest(".hero") && document.querySelector(".hero .app-device");
+  const copy = device && document.querySelector(".hero .hero-inner");
+  // Right edge of the headline, text and buttons (their words, not their full-width boxes).
+  function copyRight() {
+    let right = 0;
+    const range = document.createRange();
+    copy.querySelectorAll(".eyebrow, h1, .lede, .facts li, .cta-row > *").forEach((el) => {
+      range.selectNodeContents(el);
+      right = Math.max(right, range.getBoundingClientRect().right, el.parentElement.matches(".cta-row") ? el.getBoundingClientRect().right : 0);
+    });
+    return right;
+  }
+  const DOC_K = 0.8, DOC_W = 1.5 * DOC_K, DOC_Y = [2.2, 0, -2.2], DOC_OUT = [0.6, 0.9, 0.6];
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const wide = w / h > 1.15;
-    rig.position.set(wide ? 3.1 : 0, wide ? -0.35 : 0.9, 0);
-    rig.scale.setScalar(wide ? 0.74 : 0.7);
-    camera.fov = wide ? 32 : 42;
+    const d = device && device.getBoundingClientRect();
+    const beside = Boolean(d && d.width && window.innerWidth > 900);
+    const login = canvas.classList.contains("scene-login"), wide = w / h > 1.15;
+    camera.fov = beside ? 34 : login && wide ? 32 : 42;
     camera.updateProjectionMatrix();
+    if (beside) {
+      const c = canvas.getBoundingClientRect();
+      const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      // a point on the page → world x/y at a given depth (camera looks down -z from y = 0.4)
+      const at = (px, py, z) => {
+        const half = (camera.position.z - z) * tan;
+        return [(((px - c.left) / c.width) * 2 - 1) * half * camera.aspect, 0.4 - (((py - c.top) / c.height) * 2 - 1) * half];
+      };
+      const s = Math.min(0.74, (d.height / c.height) * 1.25);
+      const [cx, cy] = at(d.left + d.width / 2, d.top + d.height / 2, 0);
+      rig.position.set(cx, cy, 0);
+      rig.scale.setScalar(s);
+      const limit = copy ? copyRight() + 16 : 0; // never over the words: tuck further behind the assistant instead
+      docMeshes.forEach((m, i) => {
+        const z = DOCS_NARROW[i].z;
+        const [ex] = at(d.left, 0, z * s);
+        const [lx] = at(limit, 0, z * s);
+        const x = Math.max((ex - cx) / s - DOC_W * DOC_OUT[i] + DOC_W / 2, (lx - cx) / s + DOC_W / 2);
+        m.userData.base.set(x, DOC_Y[i], z);
+        m.scale.setScalar(DOC_K);
+      });
+    } else {
+      if (login) rig.position.set(wide ? 3.1 : 0, wide ? -0.35 : 0.9, 0);
+      else rig.position.set(0.5, 0.3, 0);
+      rig.scale.setScalar(login ? (wide ? 0.74 : 0.7) : 0.82);
+      docMeshes.forEach((m, i) => { m.userData.base.copy(DOCS_NARROW[i]); m.scale.setScalar(1); });
+    }
+    if (!running()) frame(); // a still frame at the new size, even while paused
   }
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
-  resize();
+  if (device) {
+    ro.observe(device);
+    device.parentElement.addEventListener("animationend", resize); // after the assistant has risen into place
+  }
+  window.addEventListener("resize", resize, { passive: true }); // zoom and moving to another screen change the pixel ratio
+  if (copy && document.fonts) document.fonts.ready.then(resize); // the web font changes how wide the headline is
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  let last = 0;
   const onMove = (e) => {
+    if (reduceMotion) return;
     pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
   };
   window.addEventListener("pointermove", onMove, { passive: true });
 
-  let visible = true, raf = 0;
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) loop(); });
+  // Render only while someone can see it: not off-screen, not in a background tab, not under the
+  // full-screen assistant. Time only moves while rendering, so the motion resumes without a jump.
+  let visible = true, raf = 0, time = 0;
+  const running = () => visible && !document.hidden && !document.body.classList.contains("app-max");
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; loop(); });
   io.observe(canvas);
+  const mo = new MutationObserver(() => loop());
+  mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
-  const clock = new THREE.Clock();
-  function frame() {
-    const t = clock.getElapsedTime();
-    pointer.x += (pointer.tx - pointer.x) * 0.04;
-    pointer.y += (pointer.ty - pointer.y) * 0.04;
+  function frame(now) {
+    const dt = now && last ? Math.min((now - last) / 1000, 0.1) : 0;
+    if (now) last = now;
+    time += dt;
+    const t = time;
+    const ease = 1 - Math.pow(0.95, dt * 60); // same feel at 60 Hz and 120 Hz
+    pointer.x += (pointer.tx - pointer.x) * ease;
+    pointer.y += (pointer.ty - pointer.y) * ease;
     rig.rotation.y = pointer.x * 0.18;
     rig.rotation.x = pointer.y * 0.1;
 
     if (!reduceMotion) {
       // Sweep from 12 to 1 o'clock and back to 12, eased: the hour that matters.
-      const s = (Math.sin(t * 0.35 - Math.PI / 2) + 1) / 2;
+      const s = (Math.sin(t * 0.5 - Math.PI / 2) + 1) / 2;
       handPivot.rotation.z = -s * arcLen;
-      dial.rotation.z = Math.sin(t * 0.12) * 0.03;
-      glowMat.emissiveIntensity = 2.1 + Math.sin(t * 1.6) * 0.35;
+      dial.rotation.z = Math.sin(t * 0.15) * 0.04;
+      glowMat.emissiveIntensity = 2.1 + Math.sin(t * 1.6) * 0.5;
+      halo.material.opacity = 0.09 + Math.sin(t * 1.6) * 0.04;
       docMeshes.forEach((d) => {
         const { base, phase } = d.userData;
-        d.position.y = base.y + Math.sin(t * 0.6 + phase) * 0.08;
-        d.rotation.z = Math.sin(t * 0.4 + phase) * 0.03;
+        d.position.set(base.x, base.y + Math.sin(t * 0.7 + phase) * 0.16, base.z);
+        d.rotation.z = Math.sin(t * 0.5 + phase) * 0.05;
       });
-      dust.rotation.y = t * 0.01;
+      dust.rotation.y = t * 0.02;
     } else {
       handPivot.rotation.z = -arcLen * 0.6;
+      docMeshes.forEach((d) => d.position.copy(d.userData.base));
     }
     renderer.render(scene, camera);
   }
   function loop() {
     cancelAnimationFrame(raf);
-    const tick = () => {
-      if (!visible || document.hidden) return;
-      frame();
+    raf = 0;
+    last = 0;
+    if (!running()) return;
+    if (reduceMotion) { frame(); return; } // no motion: one still frame
+    const tick = (now) => {
+      if (!running()) { raf = 0; return; }
+      frame(now);
       raf = requestAnimationFrame(tick);
     };
-    tick();
+    raf = requestAnimationFrame(tick);
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) loop(); });
+  document.addEventListener("visibilitychange", loop);
+  resize();
+  frame();
+  canvas.classList.add("is-ready"); // fades the scene in (style.css) instead of popping in
   loop();
 
   return () => {
     cancelAnimationFrame(raf);
     ro.disconnect();
     io.disconnect();
+    mo.disconnect();
     window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("resize", resize);
+    document.removeEventListener("visibilitychange", loop);
     renderer.dispose();
   };
+}
+
+// A soft diagonal highlight over dark glass, painted once.
+function sheen() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const lin = g.createLinearGradient(0, 0, 256, 256);
+  lin.addColorStop(0, "#4a453d");
+  lin.addColorStop(0.35, "#1f1b16");
+  lin.addColorStop(0.7, "#0e0c09");
+  lin.addColorStop(1, "#1d1a16");
+  g.fillStyle = lin;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function drawDoc({ title, lines, stamp, fields }) {
