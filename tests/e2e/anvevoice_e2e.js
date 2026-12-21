@@ -114,6 +114,7 @@ const FAKE_WIDGET = `
   ok(true, "website: AnveVoice loads on the booth site");
   ok(!(await site.$("#vdock")), "website: no second assistant");
   await site.click('.tabs a[data-nav="how"]');
+  await site.waitForSelector("#flow", { state: "visible", timeout: 3000 }).catch(() => {}); // the tab switches on hashchange, a moment after the click
   ok(await site.isVisible("#flow"), "website: tabs still work");
   await site.setViewportSize({ width: 390, height: 844 });
   const box = await site.$eval("#fake-anve-orb", (e) => e.getBoundingClientRect().toJSON());
