@@ -276,8 +276,13 @@ let RAW_SMS = { shown: "", raw: "" }; // the pasted SMS as typed, in memory only
 const bankShort = (b) => ({ "State Bank of India": "SBI", "HDFC Bank": "HDFC", "ICICI Bank": "ICICI", "Axis Bank": "Axis", "Kotak Mahindra Bank": "Kotak", "Punjab National Bank": "PNB", "Bank of Baroda": "BoB" }[b] || b || "your bank");
 
 async function api(method, path, body) {
+  const headers = body ? { "Content-Type": "application/json" } : {};
+  if (window.Auth?.client) {
+    const { data: { session } } = await window.Auth.client.auth.getSession();
+    if (session?.access_token) headers.Authorization = "Bearer " + session.access_token;
+  }
   const res = await fetch(path, {
-    method, headers: body ? { "Content-Type": "application/json" } : {},
+    method, headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = {};

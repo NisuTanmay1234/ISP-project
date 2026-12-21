@@ -23,6 +23,11 @@ from pathlib import Path
 from pydantic import ValidationError
 
 import hashlib
+import threading
+
+from agents.shared import supabase_store
+
+_AUTH_CONTEXT = threading.local()
 
 from agents import coordinator
 from agents.documents import documents
@@ -292,7 +297,7 @@ def public(d: dict) -> dict:
     return {k: v for k, v in d.items() if k not in ("pack", "record", "agents", "channel")}  # nothing internal reaches the page
 
 
-def api_upload(body: dict) -> dict:
+def api_upload(body: dict, user: dict | None = None, token: str | None = None) -> dict:
     import base64
     import binascii
     try:
@@ -302,15 +307,26 @@ def api_upload(body: dict) -> dict:
     err = documents.check(str(body.get("name") or ""), data)
     if err:
         raise ApiError(400, err)
+    if user and token and supabase_store.configured():
+        kind = documents.kind_of(data)
+        if not kind:
+            raise ApiError(400, "Use a PNG, JPEG, WebP or PDF file.")
+        try:
+            return supabase_store.upload_evidence(user, token, str(body.get("name") or "file"), data, kind)
+        except supabase_store.SupabaseError as e:
+            raise ApiError(502, str(e))
     return documents.save(str(body.get("name") or "file"), data).model_dump()
 
 
-def attachments_from(body: dict) -> list[Attachment]:
+def attachments_from(body: dict, user: dict | None = None, token: str | None = None) -> list[Attachment]:
     items = body.get("attachments") or []
     if not isinstance(items, list) or len(items) > documents.MAX_FILES:
         raise ApiError(400, f"Up to {documents.MAX_FILES} files can be added.")
     out = [Attachment.model_validate(a) for a in items]
-    if not all(documents.exists(a) for a in out):
+    if user and token and supabase_store.configured():
+        if not all(supabase_store.evidence_exists(user, token, a.model_dump()) for a in out):
+            raise ApiError(400, "One of the added files is missing. Please add it again.")
+    elif not all(documents.exists(a) for a in out):
         raise ApiError(400, "One of the added files is missing. Please add it again.")
     return out
 
@@ -444,13 +460,13 @@ def officer_notes(body: dict) -> str:
                   lambda m: m[0] if demo.is_money(notes, m.start(), m.end()) else "XXXX" + m[0][-4:], notes)
 
 
-def api_create_case(body: dict) -> dict:
+def api_create_case(body: dict, user: dict | None = None, token: str | None = None) -> dict:
     require(validation.step1(body.get("start") or {}), 1)
     about, details, dt, amount = confirmed(body)
     require(validation.step5(body.get("ack") or "", body.get("officer_notes") or ""), 5)
     ack = re.sub(r"\s", "", body.get("ack") or "") or None
     notes = officer_notes(body)
-    attachments = attachments_from(body)
+    attachments = attachments_from(body, user, token)
     require(validation.step6(body.get("reviewed") or {}), 6)
     built = build_drafts(about, details, dt, amount, ack, source_for(body.get("proof")))
     if not built["passed"]:
@@ -475,19 +491,31 @@ def api_create_case(body: dict) -> dict:
         officer_notes=notes or None,
         payment_method=built["channel"],
     )
-    tracker.save_case(case)
+    if user and token and supabase_store.configured():
+        try:
+            supabase_store.save_case(case, user, token)
+        except supabase_store.SupabaseError as e:
+            raise ApiError(502, str(e))
+    else:
+        tracker.save_case(case)
     return case_view(case)
 
 
-def get_case(case_id: str) -> CaseFile:
-    case = tracker.load_case(case_id)
+def get_case(case_id: str, user: dict | None = None, token: str | None = None) -> CaseFile:
+    if user and token and supabase_store.configured():
+        try:
+            case = supabase_store.load_case(case_id, user, token)
+        except supabase_store.SupabaseError as e:
+            raise ApiError(502, str(e))
+    else:
+        case = tracker.load_case(case_id)
     if case is None:
-        raise ApiError(404, "No saved case with that ID on this computer.")
+        raise ApiError(404, "No saved case with that ID.")
     return case
 
 
-def api_update_case(case_id: str, body: dict) -> dict:
-    case = get_case(case_id)
+def api_update_case(case_id: str, body: dict, user: dict | None = None, token: str | None = None) -> dict:
+    case = get_case(case_id, user, token)
     stamp = f"{now():%d %b %Y %H:%M}"
     outcome = body.get("outcome")
     if outcome not in ("returned", "refused", "waiting", "reported_to_bank", "reported_official"):
@@ -529,7 +557,13 @@ def api_update_case(case_id: str, body: dict) -> dict:
         case.history.append(f"{stamp} · Bank refused; escalation letter drafted for approval")
     else:
         case.history.append(f"{stamp} · No reply yet, keep waiting")
-    tracker.save_case(case)
+    if user and token and supabase_store.configured():
+        try:
+            supabase_store.save_case(case, user, token)
+        except supabase_store.SupabaseError as e:
+            raise ApiError(502, str(e))
+    else:
+        tracker.save_case(case)
     return case_view(case)
 
 
@@ -588,6 +622,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self, method: str) -> None:
         path = self.path.split("?", 1)[0]
+        self.user = None
+        self.token = None
+        if path.startswith("/api/") and supabase_store.configured() and (path == "/api/upload" or path == "/api/case" or path.startswith("/api/case/")):
+            auth = self.headers.get("Authorization", "")
+            if not auth.startswith("Bearer "):
+                return self.send_json(401, {"error": "Please sign in to save a case or upload evidence."})
+            self.token = auth[7:].strip()
+            try:
+                self.user = supabase_store.authenticate(self.token)
+            except supabase_store.SupabaseError as e:
+                return self.send_json(401, {"error": str(e)})
+        elif path == "/api/study" and supabase_store.configured():
+            auth = self.headers.get("Authorization", "")
+            if auth.startswith("Bearer "):
+                self.token = auth[7:].strip()
+                try:
+                    self.user = supabase_store.authenticate(self.token)
+                except supabase_store.SupabaseError:
+                    self.user, self.token = None, None
         try:
             if path.startswith("/api/"):
                 m = re.fullmatch(r"/api/case/([A-Za-z0-9-]{1,40})(/update)?", path)
@@ -662,21 +715,31 @@ class Handler(BaseHTTPRequestHandler):
                     body = self.body()
                     return self.send_json(200, coordinator.advice(body.get("about") or {}, body.get("lang") or "en", now()))
                 if method == "POST" and path == "/api/upload":
-                    return self.send_json(200, api_upload(self.body()))
+                    return self.send_json(200, api_upload(self.body(), self.user, self.token))
                 if method == "POST" and path == "/api/study":
-                    study.record(study.StudyRun.model_validate(self.body()))
+                    run = study.StudyRun.model_validate(self.body())
+                    if supabase_store.configured():
+                        supabase_store.record_study(run, self.user, self.token)
+                    else:
+                        study.record(run)
                     return self.send_json(200, {"saved": True})
                 if method == "POST" and path == "/api/ack":
                     return self.send_json(200, api_ack(self.body()))
                 if method == "POST" and path == "/api/case":
-                    return self.send_json(200, api_create_case(self.body()))
+                    return self.send_json(200, api_create_case(self.body(), self.user, self.token))
                 if m and method == "GET" and not m.group(2):
-                    return self.send_json(200, case_view(get_case(m.group(1))))
+                    return self.send_json(200, case_view(get_case(m.group(1), self.user, self.token)))
                 if m and method == "POST" and m.group(2):
-                    return self.send_json(200, api_update_case(m.group(1), self.body()))
+                    return self.send_json(200, api_update_case(m.group(1), self.body(), self.user, self.token))
                 if m and method == "DELETE" and not m.group(2):
-                    get_case(m.group(1))
-                    tracker.delete_case(m.group(1))
+                    get_case(m.group(1), self.user, self.token)
+                    if self.user and self.token and supabase_store.configured():
+                        try:
+                            supabase_store.delete_case(m.group(1), self.user, self.token)
+                        except supabase_store.SupabaseError as e:
+                            raise ApiError(502, str(e))
+                    else:
+                        tracker.delete_case(m.group(1))
                     return self.send_json(200, {"deleted": True})
                 raise ApiError(404, "Not found.")
             if method != "GET":
@@ -684,6 +747,8 @@ class Handler(BaseHTTPRequestHandler):
             self.serve_static(path)
         except ApiError as e:
             self.send_json(e.status, {"error": e.message, "errors": e.errors})
+        except supabase_store.SupabaseError as e:
+            self.send_json(502, {"error": str(e)})
         except (ValidationError, KeyError, ValueError, TypeError) as e:
             self.log_message("bad request: %s", str(e)[:300])  # details stay in the server log
             self.send_json(400, {"error": "Something in the request was not right."})
