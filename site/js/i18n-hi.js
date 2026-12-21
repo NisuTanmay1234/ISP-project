@@ -390,7 +390,9 @@ window.GHA_HI = {
 "Steps, none skipped": "चरण, कोई छूटता नहीं",
 "Scam messages read right": "स्कैम मैसेज सही पढ़े गए",
 "Languages, voice or text": "भाषाएँ, आवाज़ या टेक्स्ट",
-"OTPs, PINs or fees asked": "माँगे गए OTP, PIN या फ़ीस"
+"OTPs, PINs or fees asked": "माँगे गए OTP, PIN या फ़ीस",
+"CASE": "केस",
+"Message arriving": "मैसेज आ रहा है"
 },
 "patterns": [
 [

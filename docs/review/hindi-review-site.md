@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-390 lines and 29 patterns.
+392 lines and 29 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -400,6 +400,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Scam messages read right | स्कैम मैसेज सही पढ़े गए | |
 | ☐ | Languages, voice or text | भाषाएँ, आवाज़ या टेक्स्ट | |
 | ☐ | OTPs, PINs or fees asked | माँगे गए OTP, PIN या फ़ीस | |
+| ☐ | CASE | केस | |
+| ☐ | Message arriving | मैसेज आ रहा है | |
 
 ## Patterns (text with numbers or names in it)
 

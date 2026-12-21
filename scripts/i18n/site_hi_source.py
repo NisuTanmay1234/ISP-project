@@ -421,6 +421,9 @@ EXACT = {
     'Scam messages read right': 'स्कैम मैसेज सही पढ़े गए',
     'Languages, voice or text': 'भाषाएँ, आवाज़ या टेक्स्ट',
     'OTPs, PINs or fees asked': 'माँगे गए OTP, PIN या फ़ीस',
+    # --- How it works / Try it motion (js/motion.js) ---
+    'CASE': 'केस',
+    'Message arriving': 'मैसेज आ रहा है',
 }
 
 PATTERNS = [

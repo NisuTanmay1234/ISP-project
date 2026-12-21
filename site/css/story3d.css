@@ -7,7 +7,7 @@
     radial-gradient(55vw 40vw at 18% 85%, rgba(25, 179, 160, 0.15), transparent 60%),
     linear-gradient(160deg, #0b1736, #13306a); }
 .s3-stars { position: absolute; inset: 0; }
-.s3-star { position: absolute; left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: #fff; will-change: transform; }
+.s3-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .s3-stage { position: absolute; left: 50%; top: 46%; width: 1280px; height: 720px; transform-origin: 50% 50%;
   font-family: var(--sans, Inter, system-ui, sans-serif); color: #fff; }
 .s3-world { position: absolute; inset: 0; perspective: 1100px; }
@@ -52,7 +52,7 @@
 .s3-step b { font-size: 19px; display: block; } .s3-step span { font-size: 14px; color: #c3cdea; }
 .s3-prog { position: absolute; display: flex; gap: 8px; }
 .s3-seg { width: 62px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; }
-.s3-seg i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #19b3a0, #5ee0cf); }
+.s3-seg i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, #19b3a0, #5ee0cf); }
 
 .s3-phone { position: absolute; width: 300px; height: 580px; left: -150px; top: -290px; border-radius: 42px; padding: 14px;
   background: linear-gradient(160deg, #2a3557, #0d1430); box-shadow: 0 50px 100px rgba(0, 0, 0, .6), inset 0 0 0 2px rgba(255, 255, 255, .15); }
@@ -74,7 +74,7 @@
 
 /* chapter controls */
 .s3-nav { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 8px;
-  padding: 6px; border-radius: 999px; background: rgba(7, 13, 34, .6); border: 1px solid rgba(255, 255, 255, .18); backdrop-filter: blur(8px); max-width: calc(100vw - 24px); }
+  padding: 6px; border-radius: 999px; background: rgba(7, 13, 34, .88); border: 1px solid rgba(255, 255, 255, .18); max-width: calc(100vw - 24px); }
 .s3-nav button { font: 600 14px/1 var(--sans, Inter, system-ui, sans-serif); color: #dbe4f7; background: transparent; border: 0; border-radius: 999px; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
 .s3-nav button:hover { background: rgba(255, 255, 255, .1); }
 .s3-nav button[aria-current="step"] { background: linear-gradient(180deg, #ffc56b, #f0a24a); color: #2a1a00; }
