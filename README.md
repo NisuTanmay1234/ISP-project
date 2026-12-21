@@ -109,6 +109,12 @@ Open **http://localhost:8000/app/?study=1** to time a volunteer on a made-up cas
 times, Back/Help taps and a 1–7 ease score are kept, in the git-ignored `study/results.csv`).
 `python3 scripts/study_report.py` writes the summary. How to run it: [docs/testing/usability-test.md](docs/testing/usability-test.md).
 
+### Results
+
+[docs/results/RESULTS.md](docs/results/RESULTS.md) gives every success measure in `docs/DESIGN.md` with its target,
+the measured value and how it was measured, each marked MEASURED, TARGET-ONLY or NOT MEASURED. Regenerate it before
+the demo with `python3 scripts/results_report.py --browser` (`--browser` also times a scripted run in Chromium).
+
 ### The seven steps
 
 The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`. Its home screen offers **Call 1930 now** (free, 24 hours; a plain `tel:1930` link, never a gate) above **Talk to the assistant** (PR #55, ADR 017, proposed). Then:
@@ -294,6 +300,7 @@ ISP-project/
 │   ├── booth_data.py · capture_booth_media.js   # website numbers and screenshots
 │   ├── demo_video/        # records and captions the 3-minute demo video
 │   ├── reader_eval.py · study_report.py          # accuracy and timed-test reports
+│   ├── results_report.py                         # docs/results/RESULTS.md: measured vs target
 │   ├── anvevoice_knowledge.py                    # knowledge file for the AnveVoice widget
 │   ├── i18n/              # Hindi text for the app and website (build.py makes the files)
 │   └── local_voice/       # free local voice engine and AI on a Mac (setup_mac.sh, run.sh)
@@ -305,6 +312,7 @@ ISP-project/
 │   ├── adr/               # decisions, 011 onward
 │   ├── demo/              # the 3-minute demo video
 │   ├── research/          # product report, product ideas, research notes
+│   ├── results/           # RESULTS.md: measured vs target for each success measure
 │   ├── review/            # Hindi review sheets, rulebook source check
 │   ├── testing/           # booth timed test: how to run it, results
 │   ├── anvevoice/ · wireframes/

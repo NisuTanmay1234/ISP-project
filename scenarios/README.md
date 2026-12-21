@@ -83,3 +83,9 @@ Flags:
 | `two_transfers` | The screenshot shows two payments; the SMS file has one message per payment |
 | `missing_utr` | No UTR anywhere in the evidence (`utr` must be `null`) |
 | `sms_only` | No screenshot is drawn, only the SMS |
+
+## Speech transcripts
+
+`speech/transcripts.json` holds synthetic speech-recognition transcripts of answers to the amount and UTR
+questions (digits, words, Hindi script, Hinglish). `scripts/results_report.py` scores how Step 1 understands them
+(issue #26). They do not test the speech engine itself.
