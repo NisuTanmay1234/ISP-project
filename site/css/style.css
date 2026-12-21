@@ -612,3 +612,46 @@ body[data-view="team"] { background: linear-gradient(180deg, #f3f1fb 0%, #f4f7fc
 .hand { font: 600 1.45em/1.1 var(--hand); color: var(--act); }
 .stamp { display: inline-block; font: 500 0.95em/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--done); border: 2.5px solid currentColor; border-radius: 4px; padding: 6px 10px; transform: rotate(-8deg); }
 .ink-underline { background: no-repeat left 92% / 100% 0.22em linear-gradient(var(--act), var(--act)); padding-bottom: 0.04em; }
+
+/* ═════════ Redesign step 2: header and navigation (docs/website-redesign-plan.md) ═════════ */
+.topbar { padding-top: 14px; padding-bottom: 14px; }
+.topbar .brand { font: 700 19px/1 var(--serif); letter-spacing: -0.01em; gap: 11px; }
+.topbar .brand-mark { width: 28px; height: 28px; }
+.topbar .tabs { gap: 6px; }
+.topbar .tabs a { position: relative; border-radius: 0; padding: 8px 10px; background: none; font-weight: 500; }
+.topbar .tabs a:hover { background: none; color: #fff; }
+.topbar .tabs a::after { /* the active tab gets a gold pen stroke */
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 2px;
+  background: var(--act); transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; }
+.topbar .tabs a:hover::after { transform: scaleX(0.4); }
+.topbar .tabs a.active { background: none; color: #fff; font-weight: 600; }
+.topbar .tabs a.active::after { transform: scaleX(1); }
+.topbar .tabs a.tab-cta { background: none; color: var(--act-2); border: 1.5px solid rgba(246, 197, 107, 0.7); border-radius: 999px; padding: 6px 14px; margin: 0 6px; }
+.topbar .tabs a.tab-cta::after { display: none; }
+.topbar .tabs a.tab-cta:hover, .topbar .tabs a.tab-cta.active { background: var(--act); color: var(--act-ink); border-color: var(--act); outline: none; }
+.topbar .btn-ghost { border-radius: 999px; border-color: rgba(255, 255, 255, 0.35); background: none; }
+@media (max-width: 900px) {
+  .topbar .tabs { background: var(--grain), #0b1736; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; padding: 4px 8px; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6); }
+  .topbar .tabs a { padding: 9px 8px; }
+  .topbar .tabs a::after { left: 8px; right: 8px; bottom: 3px; }
+  .topbar .tabs a.tab-cta { margin: 0 2px; padding: 7px 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .topbar .tabs a::after { transition: none; } }
+@media (max-width: 560px) {
+  .topbar { padding-left: 12px; padding-right: 12px; gap: 8px; }
+  .topbar .brand { font-size: 15px; gap: 8px; }
+  .topbar .brand-mark { width: 22px; height: 22px; }
+  .topbar .account { gap: 6px; }
+  .topbar .account .btn-sm { padding: 7px 11px; font-size: 13px; }
+}
+@media (max-width: 560px) {
+  .topbar .tabs { gap: 0; padding: 3px 4px; }
+  .topbar .tabs a { font-size: 12px; padding: 8px 6px; }
+  .topbar .tabs a::after { left: 6px; right: 6px; }
+  .topbar .tabs a.tab-cta { padding: 6px 9px; margin: 0 1px; }
+}
+@media (max-width: 420px) {
+  .topbar .tabs { max-width: calc(100vw - 10px); padding: 3px 2px; }
+  .topbar .tabs a { padding: 8px 5px; font-size: 11.5px; }
+  .topbar .tabs a.tab-cta { padding: 6px 8px; }
+}
