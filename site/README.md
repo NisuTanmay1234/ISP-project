@@ -48,7 +48,7 @@ Until the keys are set, the login page says sign-in is not set up and the sandbo
 
 1. In [Google Cloud Console](https://console.cloud.google.com/): create a project (free), then **APIs & Services → OAuth consent screen**: choose **External**, fill in the app name and your email, and save. While it is in "Testing", add the Google accounts that may sign in as test users, or press **Publish app**.
 2. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application**.
-   Under **Authorised redirect URIs** add exactly: `https://kfcejsatyzkudxedrgpg.supabase.co/auth/v1/callback`. Create it and copy the **Client ID** and **Client secret**.
+   Under **Authorised redirect URIs** add exactly: `https://xmltdfmchbohweeawjea.supabase.co/auth/v1/callback`. Create it and copy the **Client ID** and **Client secret**.
 3. In Supabase: **Authentication → Sign In / Providers → Google**: switch it on, paste the Client ID and Client secret, save.
    The client secret goes only into the Supabase dashboard, never into this repo.
 4. Check **Authentication → URL Configuration → Redirect URLs** includes `http://localhost:8000/*` (and the live site address).
@@ -68,5 +68,5 @@ The QR code on the Team tab is generated from whatever address the page is opene
 - [ ] Run `python3 scripts/booth_data.py` after the last code change, so the numbers are current
 - [ ] Check the targets in `scripts/booth_data.py` match what your group agreed
 - [ ] Add slides/poster links if you have them (the screen recording is already in `assets/demo.mp4`)
-- [x] Supabase project `kfcejsatyzkudxedrgpg` connected in `js/config.js`
+- [x] Supabase project `xmltdfmchbohweeawjea` connected in `js/config.js`
 - [ ] Test sign-up, sign-in and sign-out at http://localhost:8000/login.html and on the live site

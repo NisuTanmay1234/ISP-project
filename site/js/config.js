@@ -26,9 +26,9 @@ window.SITE_CONFIG = {
   // The publishable key is intended for browser use; never expose secret/service_role keys.
   supabaseUrl: "https://xmltdfmchbohweeawjea.supabase.co",
   supabaseAnonKey: "sb_publishable_cic4T5T_J25_tBi5Z1Etug_7PZyBiVG",
-  // Case-storage API in the ISP-project Supabase project (supabase/README.md). Not used by the
-  // browser yet; it checks sign-ins from its own project, so move sign-in there before using it.
-  apiUrl: "https://kfcejsatyzkudxedrgpg.supabase.co/functions/v1/golden-hour-api",
+  // Not used: cases go through the Python API (server.py, or api/index.py on Vercel), which stores
+  // signed-in users' cases in this same Supabase project (supabase/README.md).
+  apiUrl: "",
 
   requireLoginForSandbox: true,
 };
