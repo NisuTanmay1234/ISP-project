@@ -104,3 +104,11 @@
 .s3.portrait .s3-card p { font-size: 18px; }
 .s3.portrait .s3-step { width: 420px; }
 .s3.portrait .s3-step b { font-size: 22px; } .s3.portrait .s3-step span { font-size: 16px; }
+/* redesign step 1: drawn icons instead of emoji, serif headlines */
+.s3-h1, .s3-h2 { font-family: var(--serif, Georgia, serif); letter-spacing: -0.025em; }
+.s3-ic .ic { width: 30px; height: 30px; }
+.s3-ic.b { color: #b9c9ff; } .s3-ic.t { color: #5fd6c6; } .s3-ic.g { color: #f6c56b; }
+.s3-badge { display: flex; align-items: center; gap: 10px; }
+.s3-badge .ic { width: 22px; height: 22px; color: #5fd6c6; }
+.s3-doc .dl .ic { width: 16px; height: 16px; color: #13306a; vertical-align: -3px; margin-right: 4px; }
+.s3-gold { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #f6c56b; }

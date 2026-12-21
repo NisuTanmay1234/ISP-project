@@ -358,7 +358,7 @@ window.GHA_HI = {
 "You confirm every detail. Nothing counts until you say so.": "हर जानकारी की पुष्टि आप करते हैं। आपके कहे बिना कुछ नहीं गिना जाता।",
 "Act": "कदम उठाएँ",
 "Next steps, complaint details, a bank letter and your deadlines.": "अगले कदम, शिकायत की जानकारी, बैंक को पत्र और आपकी समय-सीमाएँ।",
-"🛡️ Never asks for your OTP, PIN or a fee": "🛡️ कभी आपका OTP, PIN या फ़ीस नहीं माँगता",
+"Never asks for your OTP, PIN or a fee": "कभी आपका OTP, PIN या फ़ीस नहीं माँगता",
 "How to try it": "कैसे आज़माएँ",
 "Three steps to help": "मदद तक तीन कदम",
 "Open the website": "वेबसाइट खोलें",
