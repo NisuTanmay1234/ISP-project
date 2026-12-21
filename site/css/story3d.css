@@ -112,3 +112,25 @@
 .s3-badge .ic { width: 22px; height: 22px; color: #5fd6c6; }
 .s3-doc .dl .ic { width: 16px; height: 16px; color: #13306a; vertical-align: -3px; margin-right: 4px; }
 .s3-gold { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #f6c56b; }
+
+/* ═════════ Redesign step 5: the story in the case-file style (paper, not glass) ═════════ */
+.s3-pin { background: var(--grain, none), linear-gradient(170deg, #0b1736, #13306a); }
+.s3-stars { opacity: 0.55; }
+.s3-glow { filter: none; }
+.s3-flash { background: radial-gradient(circle at 50% 50%, rgba(246, 197, 107, .35), rgba(240, 162, 74, 0) 55%); }
+.s3-card { background: #fffdf8; border: 0; border-radius: 4px; color: #1b2440; box-shadow: 0 2px 0 rgba(0, 0, 0, .05), 0 26px 50px -20px rgba(0, 0, 0, .55); }
+.s3-card b { font-family: var(--serif, Georgia, serif); color: #13306a; }
+.s3-card p { color: #3b4259; }
+.s3-ic.b { background: #e8effc; color: #13306a; } .s3-ic.t { background: #e1f5f1; color: #0b6157; } .s3-ic.g { background: #fff1dc; color: #9a5608; }
+.s3-badge { background: none; border: 1.5px solid #5fd6c6; border-radius: 4px; font-family: var(--mono, monospace); font-weight: 500; font-size: 16px; letter-spacing: .02em; }
+.s3-step { background: #fffdf8; border: 0; border-radius: 4px; color: #1b2440; box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .55); }
+.s3-step b { color: #13306a; } .s3-step span { color: #4a5470; }
+.s3-num { font-family: var(--serif, Georgia, serif); background: #f0a24a; color: #2a1a00; }
+.s3-seg i { background: #f0a24a; }
+.s3-chip { background: #fffdf8; color: #0b6157; border: 1.5px solid #12867a; border-radius: 4px; box-shadow: 0 14px 26px -14px rgba(0, 0, 0, .6); font-family: var(--mono, monospace); font-weight: 500; }
+.s3-doc { border-radius: 3px; }
+.s3-browser, .s3-phone { box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .7); }
+.s3-progress { background: #f0a24a; }
+.s3-nav { background: #0b1736; backdrop-filter: none; border-color: rgba(255, 255, 255, .25); }
+.s3-nav button[aria-current="step"] { background: #f0a24a; }
+.s3-hint { font-family: var(--hand, cursive); font-size: 20px; color: #f6c56b; letter-spacing: 0; }
