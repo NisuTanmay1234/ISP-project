@@ -22,7 +22,7 @@ EXACT = {
     "Is that right? Say “no” to change it.": "क्या यह सही है? बदलने के लिए “नहीं” कहें।",
     "Quick answers": "तुरंत जवाब",
     "Voice": "आवाज़",
-    "Choose the assistant's voice": "असिस्टेंट की आवाज़ चुनें",
+    "Choose PaiseBodyguard's voice": "PaiseBodyguard की आवाज़ चुनें",
     "Tap the microphone to interrupt": "बीच में बोलने के लिए माइक्रोफ़ोन दबाएँ",
     "I'm listening. Tap again when you're done.": "मैं सुन रही हूँ। बोल लें, फिर दोबारा दबाएँ।",
     "One moment…": "एक पल…",
@@ -87,7 +87,7 @@ EXACT = {
 
     # --- help sheet ---
     "Talk to a person": "किसी व्यक्ति से बात करें",
-    "If the assistant can't solve your problem, these people can help.": "अगर असिस्टेंट आपकी समस्या हल न कर पाए, तो ये लोग मदद कर सकते हैं।",
+    "If PaiseBodyguard can't solve your problem, these people can help.": "अगर PaiseBodyguard आपकी समस्या हल न कर पाए, तो ये लोग मदद कर सकते हैं।",
     "Cyber crime helpline": "साइबर अपराध हेल्पलाइन",
     "1930 · free · 24 hours": "1930 · मुफ़्त · 24 घंटे",
     "Report online": "ऑनलाइन शिकायत करें",
@@ -443,8 +443,8 @@ EXACT = {
     # --- step 1: conversation and review ---
     "Lost money just now? Call 1930 first.": "अभी-अभी पैसे गए? पहले 1930 पर कॉल करें।",
     "Every minute counts.": "हर मिनट क़ीमती है।",
-    "This assistant only helps you get your details ready. It can't call 1930, stop money or file a complaint for you, and it can't promise your money back. Never share an OTP, PIN or password.":
-        "यह असिस्टेंट सिर्फ़ आपकी जानकारी तैयार करने में मदद करती है। यह आपकी ओर से 1930 पर कॉल, पैसा रोकना या शिकायत दर्ज नहीं कर सकती, और पैसा वापस मिलने का वादा नहीं कर सकती। कभी OTP, PIN या पासवर्ड न बताएँ।",
+    "PaiseBodyguard only helps you get your details ready. It can't call 1930, stop money or file a complaint for you, and it can't promise your money back. Never share an OTP, PIN or password.":
+        "यह PaiseBodyguard सिर्फ़ आपकी जानकारी तैयार करने में मदद करती है। यह आपकी ओर से 1930 पर कॉल, पैसा रोकना या शिकायत दर्ज नहीं कर सकती, और पैसा वापस मिलने का वादा नहीं कर सकती। कभी OTP, PIN या पासवर्ड न बताएँ।",
     "Review my details": "मेरी जानकारी देखें",
     "Type your answer…": "अपना जवाब लिखें…",
     "Your answer": "आपका जवाब",
@@ -489,18 +489,18 @@ EXACT = {
     # --- landing page ---
     "Help after an online payment scam": "ऑनलाइन पेमेंट स्कैम के बाद मदद",
     "Lost money to a scam? Let's work out what to do, together.": "स्कैम में पैसे गए? आइए साथ मिलकर तय करें कि क्या करना है।",
-    "Tell our assistant what happened, by voice or text, in English or Hindi. In a few minutes you'll have a checked summary, the details to report, ready-to-send letters and your deadlines.":
-        "हमारे असिस्टेंट को बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बताएँ कि क्या हुआ। कुछ ही मिनटों में आपके पास जाँचा हुआ सारांश, शिकायत की जानकारी, भेजने के लिए तैयार पत्र और आपकी समय-सीमाएँ होंगी।",
-    "Talk to the assistant": "असिस्टेंट से बात करें",
+    "Tell PaiseBodyguard what happened, by voice or text, in English or Hindi. In a few minutes you'll have a checked summary, the details to report, ready-to-send letters and your deadlines.":
+        "हमारे PaiseBodyguard को बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बताएँ कि क्या हुआ। कुछ ही मिनटों में आपके पास जाँचा हुआ सारांश, शिकायत की जानकारी, भेजने के लिए तैयार पत्र और आपकी समय-सीमाएँ होंगी।",
+    "Talk to PaiseBodyguard": "PaiseBodyguard से बात करें",
     "How we help": "हम कैसे मदद करते हैं",
     "Understand what happened": "समझें कि क्या हुआ",
-    "Our assistant asks simple questions one at a time and spots the type of scam and anything urgent.": "हमारी असिस्टेंट एक-एक करके आसान सवाल पूछती है और स्कैम का प्रकार व कोई भी ज़रूरी बात पहचानती है।",
+    "PaiseBodyguard asks simple questions one at a time and spots the type of scam and anything urgent.": "PaiseBodyguard एक-एक करके आसान सवाल पूछती है और स्कैम का प्रकार व कोई भी ज़रूरी बात पहचानती है।",
     "Get everything ready to report": "शिकायत के लिए सब कुछ तैयार करें",
     "Your details, checked, plus the complaint fields for cybercrime.gov.in and a letter for your bank.": "आपकी जाँची हुई जानकारी, साथ में cybercrime.gov.in के लिए शिकायत के फ़ील्ड और आपके बैंक के लिए पत्र।",
     "Know your deadlines": "अपनी समय-सीमाएँ जानें",
     "See what to do today, what your bank must do, and when to escalate, from the official rules.": "आधिकारिक नियमों के अनुसार देखें कि आज क्या करना है, आपके बैंक को क्या करना है, और शिकायत कब आगे बढ़ानी है।",
     "How it works": "यह कैसे काम करता है",
-    "Talk to the assistant.": "असिस्टेंट से बात करें।",
+    "Talk to PaiseBodyguard.": "PaiseBodyguard से बात करें।",
     "Explain what happened in your own words.": "अपने शब्दों में बताएँ कि क्या हुआ।",
     "Check and confirm.": "जाँचें और पक्का करें।",
     "Review the summary, fix anything, add your proof.": "सारांश देखें, कुछ भी ठीक करें, अपना सबूत जोड़ें।",
@@ -534,8 +534,8 @@ EXACT = {
     "Stop speaking": "बोलना रोकें",
     "End conversation": "बातचीत ख़त्म करें",
     "Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.": "इस ब्राउज़र में आवाज़ की सुविधा नहीं है। आप लिख सकते हैं, या बोलने के लिए Chrome, Edge या Safari इस्तेमाल करें।",
-    "The assistant helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.":
-        "असिस्टेंट यह समझने और आपकी शिकायत तैयार करने में मदद करती है कि क्या हुआ। यह कभी OTP, PIN या पासवर्ड नहीं माँगती, पैसा वापस मिलने का वादा नहीं कर सकती, और आपकी ओर से कोई शिकायत नहीं करती: यह आप 1930, cybercrime.gov.in और अपने बैंक के ज़रिए करते हैं।",
+    "PaiseBodyguard helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.":
+        "PaiseBodyguard यह समझने और आपकी शिकायत तैयार करने में मदद करती है कि क्या हुआ। यह कभी OTP, PIN या पासवर्ड नहीं माँगती, पैसा वापस मिलने का वादा नहीं कर सकती, और आपकी ओर से कोई शिकायत नहीं करती: यह आप 1930, cybercrime.gov.in और अपने बैंक के ज़रिए करते हैं।",
     "I didn't hear anything. Tap the microphone and try again.": "मुझे कुछ सुनाई नहीं दिया। माइक्रोफ़ोन दबाकर फिर से बोलें।",
     "Incident summary · draft": "घटना का सारांश · ड्राफ़्ट",
     "Everything needed is here. Check it, then confirm.": "ज़रूरी सब कुछ यहाँ है। जाँच लें, फिर पक्का करें।",
@@ -720,7 +720,7 @@ PATTERNS = [
     [r"^(\d+) items? to fix before you confirm$", "पक्का करने से पहले $1 चीज़ें ठीक करनी हैं"],
     [r"^Example: (.+)$", "उदाहरण: {1}"],
     [r"^Remove (.+)$", "हटाएँ: $1"],
-    [r"^(.+ \d\d:\d\d) · Confirmed the details with the assistant$", "$1 · असिस्टेंट के साथ जानकारी पक्की की"],
+    [r"^(.+ \d\d:\d\d) · Confirmed the details with PaiseBodyguard$", "$1 · PaiseBodyguard के साथ जानकारी पक्की की"],
     [r"^(.+ \d\d:\d\d) · Added the acknowledgement number (\d+)$", "$1 · पावती नंबर $2 जोड़ा"],
     [r"^(.+ \d\d:\d\d) · Reported to 1930 / cybercrime\.gov\.in, acknowledgement (\d+)$", "$1 · 1930 / cybercrime.gov.in पर शिकायत की, पावती $2"],
     [r"^(.+ \d\d:\d\d) · Noted what the officer told you to do$", "$1 · अधिकारी ने जो करने को कहा, वह लिखा"],

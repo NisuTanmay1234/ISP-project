@@ -1,4 +1,4 @@
-/* PaisaBodyguard: the voice assistant dock (OpenAI Realtime over WebRTC).
+/* PaiseBodyguard: the voice assistant dock (OpenAI Realtime over WebRTC).
  *
  * Flow: the person taps the mic → we ask for the microphone → the server mints a short-lived
  * client secret (POST /api/voice/session; the permanent key never reaches the browser) → we send
@@ -30,7 +30,7 @@
   /* ---------- words ---------- */
   const W = {
     en: {
-      name: "PaisaBodyguard", role: "Voice assistant",
+      name: "PaiseBodyguard", role: "Voice assistant",
       idle: "Ask about any step, in English or हिंदी", off: "Voice assistant is off on this computer",
       talk: "Talk", connecting: "Connecting…", listening: "Listening. Go ahead.", hearing: "Hearing you…",
       thinking: "Thinking…", speaking: "Speaking", muted: "Microphone muted", ended: "Conversation ended",
@@ -38,16 +38,16 @@
       mute: "Mute microphone", unmute: "Unmute microphone", end: "End conversation", expand: "Show conversation",
       collapse: "Hide conversation", send: "Send", placeholder: "Type a message…", again: "Start again",
       resume: "Continue the conversation", retry: "Try again", typeInstead: "Type instead",
-      consentTitle: "Talk to PaisaBodyguard",
-      consent: "PaisaBodyguard listens and answers out loud, in English or Hindi. It helps you with these steps. It can't fill them in for you, and it never asks for codes or bank numbers.",
-      privacy: "Your voice goes to OpenAI so PaisaBodyguard can answer. Never say your OTP, PIN, password, card or account number.",
+      consentTitle: "Talk to PaiseBodyguard",
+      consent: "PaiseBodyguard listens and answers out loud, in English or Hindi. It helps you with these steps. It can't fill them in for you, and it never asks for codes or bank numbers.",
+      privacy: "Your voice goes to OpenAI so PaiseBodyguard can answer. Never say your OTP, PIN, password, card or account number.",
       privacyLocal: "Your voice stays on this computer: a free open-source model here listens and answers. Still, never say your OTP, PIN, password, card or account number.",
       startMic: "Start with microphone", notNow: "Not now",
-      sensitive: "Please don't say codes, card or account numbers. PaisaBodyguard never needs them. We hid the digits here.",
-      empty: "PaisaBodyguard will greet you. Ask anything: “What is a UTR?”, “What do I do on this screen?”, “मुझे 1930 पर क्या बोलना है?”",
+      sensitive: "Please don't say codes, card or account numbers. PaiseBodyguard never needs them. We hid the digits here.",
+      empty: "PaiseBodyguard will greet you. Ask anything: “What is a UTR?”, “What do I do on this screen?”, “मुझे 1930 पर क्या बोलना है?”",
     },
     hi: {
-      name: "PaisaBodyguard", role: "वॉइस असिस्टेंट",
+      name: "PaiseBodyguard", role: "वॉइस असिस्टेंट",
       idle: "किसी भी चरण के बारे में पूछें, हिंदी या English में", off: "इस कंप्यूटर पर वॉइस असिस्टेंट बंद है",
       talk: "बोलें", connecting: "जुड़ रही है…", listening: "सुन रही है। बोलिए।", hearing: "आपको सुन रही है…",
       thinking: "सोच रही है…", speaking: "बोल रही है", muted: "माइक बंद है", ended: "बातचीत खत्म",
@@ -55,20 +55,20 @@
       mute: "माइक बंद करें", unmute: "माइक चालू करें", end: "बातचीत खत्म करें", expand: "बातचीत दिखाएँ",
       collapse: "बातचीत छिपाएँ", send: "भेजें", placeholder: "संदेश लिखें…", again: "फिर से शुरू करें",
       resume: "बातचीत जारी रखें", retry: "फिर कोशिश करें", typeInstead: "लिखकर पूछें",
-      consentTitle: "PaisaBodyguard से बात करें",
-      consent: "PaisaBodyguard सुनता है और बोलकर जवाब देता है, हिंदी या English में। यह इन चरणों में आपकी मदद करता है, आपकी जगह भरता नहीं, और कभी कोड या बैंक नंबर नहीं माँगता।",
+      consentTitle: "PaiseBodyguard से बात करें",
+      consent: "PaiseBodyguard सुनता है और बोलकर जवाब देता है, हिंदी या English में। यह इन चरणों में आपकी मदद करता है, आपकी जगह भरता नहीं, और कभी कोड या बैंक नंबर नहीं माँगता।",
       privacy: "जवाब देने के लिए आपकी आवाज़ OpenAI को जाती है। अपना OTP, PIN, पासवर्ड, कार्ड या खाता नंबर कभी न बोलें।",
       privacyLocal: "आपकी आवाज़ इसी कंप्यूटर पर रहती है: यहीं चलने वाला मुफ़्त ओपन-सोर्स मॉडल सुनता और जवाब देता है। फिर भी अपना OTP, PIN, पासवर्ड, कार्ड या खाता नंबर कभी न बोलें।",
       startMic: "माइक से शुरू करें", notNow: "अभी नहीं",
-      sensitive: "कृपया कोड, कार्ड या खाता नंबर न बोलें। PaisaBodyguard को इनकी ज़रूरत नहीं। हमने अंक छिपा दिए हैं।",
-      empty: "PaisaBodyguard आपका स्वागत करेगा। कुछ भी पूछें: “UTR क्या है?”, “इस स्क्रीन पर क्या करना है?”",
+      sensitive: "कृपया कोड, कार्ड या खाता नंबर न बोलें। PaiseBodyguard को इनकी ज़रूरत नहीं। हमने अंक छिपा दिए हैं।",
+      empty: "PaiseBodyguard आपका स्वागत करेगा। कुछ भी पूछें: “UTR क्या है?”, “इस स्क्रीन पर क्या करना है?”",
     },
   };
   // Where the dock lives: "app" (the seven steps, window.GHA) or "website" (the booth site, window.BOOTH).
   const CTX = window.GHA ? "app" : window.BOOTH ? "website" : "app";
   const SITE_W = {
     idle: "Ask me about this project, in English or हिंदी",
-    consent: "PaisaBodyguard can explain what this project does, how it works and how we tested it, and show you around. If you have just lost money, call 1930 first.",
+    consent: "PaiseBodyguard can explain what this project does, how it works and how we tested it, and show you around. If you have just lost money, call 1930 first.",
     empty: "Ask anything: “What does this app do?”, “How do you know it works?”, “Who built it?”, “यह ऐप क्या करता है?”",
   };
   const lang = () => (window.GHA && window.GHA.lang() === "hi" ? "hi" : "en");
@@ -135,7 +135,7 @@
       <div class="v-log" role="log" aria-live="polite" aria-relevant="additions"></div>
       <div class="v-alert" role="alert" hidden></div>
       <form class="v-form" autocomplete="off" hidden>
-        <label class="v-sr" for="v-text">Message to PaisaBodyguard</label>
+        <label class="v-sr" for="v-text">Message to PaiseBodyguard</label>
         <input id="v-text" class="v-input" maxlength="500" />
         <button type="submit" class="v-icon v-send">${ICON.send}</button>
       </form>
@@ -246,7 +246,7 @@
     el.log.setAttribute("aria-busy", String(st.log.some((m) => m.partial)));
     el.log.innerHTML = st.log.map((m) => m.role === "note"
       ? `<p class="v-msg v-note-msg">${esc(m.text)}</p>`
-      : `<p class="v-msg v-${m.role}${m.partial ? " v-partial" : ""}"><span class="v-sr">${m.role === "user" ? "You" : "PaisaBodyguard"}: </span>${esc(m.text || "…")}</p>`).join("");
+      : `<p class="v-msg v-${m.role}${m.partial ? " v-partial" : ""}"><span class="v-sr">${m.role === "user" ? "You" : "PaiseBodyguard"}: </span>${esc(m.text || "…")}</p>`).join("");
     el.log.scrollTop = el.log.scrollHeight;
   }
   function addNote(text) { st.log.push({ id: `n${Date.now()}${Math.random()}`, role: "note", text }); renderLog(); persist(); }
@@ -369,7 +369,7 @@
       pc.ontrack = (e) => {
         audioEl.srcObject = e.streams[0];
         const p = audioEl.play();
-        if (p && p.catch) p.catch(() => showAlert("Tap anywhere on the page to hear PaisaBodyguard."));
+        if (p && p.catch) p.catch(() => showAlert("Tap anywhere on the page to hear PaiseBodyguard."));
         watchLevels(e.streams[0], "remote");
       };
       if (mic) {
@@ -519,7 +519,7 @@
     ws.onclose = (e) => {
       if (!LIVE.includes(st.status)) return;
       fail(e.code === 1008
-        ? "Someone else is talking to PaisaBodyguard on this computer right now. End that conversation, or try again in a moment."
+        ? "Someone else is talking to PaiseBodyguard on this computer right now. End that conversation, or try again in a moment."
         : "Couldn't reach the local voice engine. Is scripts/local_voice/run.sh still running in its window?", true);
     };
   }
@@ -531,7 +531,7 @@
     const earlier = st.log.filter((m) => !m.partial && m.role !== "note").slice(-12);
     if (earlier.length) {
       systemNote("The connection was restarted. Earlier in this conversation:\n"
-        + earlier.map((m) => `${m.role === "user" ? "Person" : "PaisaBodyguard"}: ${m.text}`).join("\n"));
+        + earlier.map((m) => `${m.role === "user" ? "Person" : "PaiseBodyguard"}: ${m.text}`).join("\n"));
     }
     syncContext(true);
     if (!sentGreeting) {
@@ -542,7 +542,7 @@
           instructions: earlier.length
             ? "Say in one short sentence that you are back, then continue helping from where you left off."
             : CTX === "website"
-              ? "Greet the visitor warmly in one or two short sentences: you are PaisaBodyguard, the voice assistant of Golden Hour Assistant. "
+              ? "Greet the visitor warmly in one or two short sentences: you are PaiseBodyguard, the voice assistant of Golden Hour Assistant. "
                 + "Offer to explain the project or show them around, and ask what they would like to know."
               : `Greet the person warmly in one or two short sentences in ${lang() === "hi" ? "Hindi" : "English"}, `
                 + "say you can help with this screen, and ask how you can help. If they have not called 1930 yet, gently mention that first.",
@@ -569,7 +569,7 @@
         setText(ev.item_id, "user", (ev.transcript || "").trim() || "…", true);
         break;
       case "conversation.item.input_audio_transcription.failed":
-        setText(ev.item_id, "user", "(PaisaBodyguard couldn't catch that)", true);
+        setText(ev.item_id, "user", "(PaiseBodyguard couldn't catch that)", true);
         break;
       case "response.created":
         responding = true;
@@ -612,7 +612,7 @@
         else if (st.status === "thinking") backToListening();
         if (ev.response && ev.response.status === "failed") {
           const d = ev.response.status_details && ev.response.status_details.error;
-          addNote(`PaisaBodyguard couldn't answer that${d && d.message ? `: ${d.message}` : ""}.`);
+          addNote(`PaiseBodyguard couldn't answer that${d && d.message ? `: ${d.message}` : ""}.`);
         }
         break;
       case "error": {

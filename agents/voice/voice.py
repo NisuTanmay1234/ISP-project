@@ -1,4 +1,4 @@
-"""Voice assistant ("PaisaBodyguard"): server side of the OpenAI Realtime connection.
+"""Voice assistant ("PaiseBodyguard"): server side of the OpenAI Realtime connection.
 
 The browser talks to OpenAI over WebRTC, but never sees the permanent API key. It asks this
 server for a short-lived client secret (ek_...), which the server mints with the key from
@@ -69,7 +69,7 @@ def status() -> dict:
 
 # ---------- Which voice assistant the pages load (ADR 012) ----------
 # VOICE_PROVIDER=anvevoice (default): the AnveVoice widget, free plan, configured in its dashboard.
-# VOICE_PROVIDER=openai: PaisaBodyguard on the OpenAI Realtime API (above).
+# VOICE_PROVIDER=openai: PaiseBodyguard on the OpenAI Realtime API (above).
 # VOICE_PROVIDER=none: no voice assistant.
 ANVEVOICE_LOADER = "https://anvevoice.app/embed.js"
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -97,10 +97,10 @@ def provider_summary() -> str:
         return f"AnveVoice (embed …{eid[-4:]})" if eid else "off: add ANVEVOICE_EMBED_ID to .env (AnveVoice)"
     if p == "openai":
         st = status()
-        return f"PaisaBodyguard on OpenAI ({st['model']})" if st["configured"] else "off: add OPENAI_API_KEY to .env"
+        return f"PaiseBodyguard on OpenAI ({st['model']})" if st["configured"] else "off: add OPENAI_API_KEY to .env"
     if p == "local":
         st = local_status()
-        return (f"PaisaBodyguard, local and free ({local_url()})" if st["configured"]
+        return (f"PaiseBodyguard, local and free ({local_url()})" if st["configured"]
                 else f"can't reach the local engine at {local_url()} ({st.get('reason')}). "
                      "Is scripts/local_voice/run.sh running in another window?")
     return "off (VOICE_PROVIDER=none)"
@@ -337,7 +337,7 @@ def mint_client_secret(opener=urllib.request.urlopen, context: str = "app") -> d
 
 # ---------- Local, free voice engine: Hugging Face speech-to-speech (ADR 013) ----------
 # It runs on this computer (scripts/local_voice/run.sh) and speaks the OpenAI Realtime protocol, so the
-# PaisaBodyguard dock connects to it the same way it connected to OpenAI, but with no key and no cloud.
+# PaiseBodyguard dock connects to it the same way it connected to OpenAI, but with no key and no cloud.
 # The browser reaches it through this server: the engine has no CORS support, and this keeps one origin.
 DEFAULT_LOCAL_URL = "http://127.0.0.1:8765"
 # Talk to the engine directly. On a Mac, urllib otherwise picks up the system proxy settings (common on
@@ -482,8 +482,8 @@ def local_call(offer_sdp: str, opener=_direct_open, _retry: bool = True) -> tupl
                     except VoiceError as again:
                         if "Someone else" not in again.message:
                             raise
-                raise VoiceError(503, "PaisaBodyguard is still finishing the last conversation. Try again in a few seconds.")
-            raise VoiceError(503, "Someone else is talking to PaisaBodyguard on this computer right now. "
+                raise VoiceError(503, "PaiseBodyguard is still finishing the last conversation. Try again in a few seconds.")
+            raise VoiceError(503, "Someone else is talking to PaiseBodyguard on this computer right now. "
                                   "End that conversation, or wait a moment and try again.")
         if e.code == 501:
             raise VoiceError(503, "The local voice engine was installed without WebRTC. Re-run scripts/local_voice/setup_mac.sh.")

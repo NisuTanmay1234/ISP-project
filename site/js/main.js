@@ -32,7 +32,7 @@
     viewListeners.forEach((cb) => { try { cb(); } catch (e) { /* never break the page */ } });
   }
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
-  // Same-hash clicks fire no hashchange, so “Talk to the assistant” would do nothing the second time.
+  // Same-hash clicks fire no hashchange, so “Talk to PaiseBodyguard” would do nothing the second time.
   $$('a[data-nav="help"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#help"); show("help"); }));
 
   // ── Get help: the working app, loaded inside the site the first time the tab opens ──
@@ -408,7 +408,7 @@ Please record this dispute, take action on the receiving account, and send me a 
   window.Auth.getUser().then(renderAccount);
   window.Auth.onChange(renderAccount);
 
-  // ── Bridge for the PaisaBodyguard voice dock (web/voice.js) ──
+  // ── Bridge for the PaiseBodyguard voice dock (web/voice.js) ──
   // Read-only: which tab is open, open a tab, and read a tab's text so answers come from the page.
   const TITLES = { overview: "Overview", help: "Get help", how: "How it works", try: "Try it", evidence: "Evidence", team: "Team" };
   let signedIn = false;

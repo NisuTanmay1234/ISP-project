@@ -482,7 +482,7 @@ def api_create_case(body: dict, user: dict | None = None, token: str | None = No
         reported_at=now(),
         deadlines=tracker.compute_deadlines(dt.date()),
         status="reported",
-        history=[f"{stamp} · Confirmed the details with the assistant",
+        history=[f"{stamp} · Confirmed the details with PaiseBodyguard",
                  f"{stamp} · Confirmed the payment details"]
                 + ([f"{stamp} · Added the acknowledgement number {ack}"] if ack else [])
                 + ([f"{stamp} · Noted what the officer told you to do"] if notes else [])

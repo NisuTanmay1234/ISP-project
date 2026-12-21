@@ -16,7 +16,7 @@ CAP = {
     "intro": ("Golden Hour Assistant", "Helps someone who has just lost money to a UPI scam act in the first hour, then follow the case through. A 3-minute demo on a made-up case: no real people, accounts or numbers."),
     "call1930": ("1 · “Call 1930 now” comes first", "The national cyber-crime helpline: free, 24 hours. One tap opens the phone's dialler. No tick box and no gate: the assistant is one tap away too."),
     "hindi": ("English or Hindi", "One tap on the language button switches every screen to Hindi, and back."),
-    "talk": ("2 · Tell the assistant what happened", "Typed or spoken, in English, Hindi or Hinglish. One question at a time, urgent advice first."),
+    "talk": ("2 · Tell PaiseBodyguard what happened", "Typed or spoken, in English, Hindi or Hinglish. One question at a time, urgent advice first."),
     "otp": ("An OTP is hidden at once", "The victim typed an OTP by mistake: it is replaced with •••• and never kept. From one message the assistant noted the amount, bank, UPI ID, scam type and time."),
     "questions": ("It asks only what is missing", "The UTR, whether they were threatened, the caller's number, a name. Then: what to do today."),
     "review": ("3 · Check your details", "An incident summary to review and edit. Fields to confirm are marked, and the story keeps the OTP hidden. Nothing moves on until the person presses Confirm."),

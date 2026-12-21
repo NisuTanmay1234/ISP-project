@@ -1,4 +1,4 @@
-# Golden Hour Assistant: guide for the voice assistant (PaisaBodyguard)
+# Golden Hour Assistant: guide for the voice assistant (PaiseBodyguard)
 
 Generated 20 Dec 2026 from the project's code. Student project by ISP138 Group 3: Kritika Lunkad, Hiya Shah, Nisarg Patel, Tanmay Ashiya. Demo on synthetic (made-up) data. Not financial or legal advice.
 

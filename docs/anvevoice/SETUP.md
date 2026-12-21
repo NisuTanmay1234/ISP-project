@@ -4,11 +4,11 @@ About 10 minutes. You need an email address. No credit card.
 
 ## 1. Create the account and the assistant
 1. Sign up at https://app.anvevoice.app/auth?mode=sign-up (free plan: 1 assistant, 1 website, 50,000 tokens a month).
-2. In the dashboard, create an assistant (AnveVoice calls it an "Anve" under **Embeds**). Name it `PaisaBodyguard`.
+2. In the dashboard, create an assistant (AnveVoice calls it an "Anve" under **Embeds**). Name it `PaiseBodyguard`.
 
 ## 2. Tell it how to behave
 - **Prompt** tab → System Prompt: paste the whole of [`system-prompt.txt`](system-prompt.txt) (1,642 characters; the limit is about 2,000).
-- **Welcome message**: `Hi, I'm PaisaBodyguard. Lost money to a scam, or want to know how this works? Ask me in English or Hindi.`
+- **Welcome message**: `Hi, I'm PaiseBodyguard. Lost money to a scam, or want to know how this works? Ask me in English or Hindi.`
 - **Voice**: choose either voice (AnveVoice Female or Male).
 
 ## 3. Give it the facts

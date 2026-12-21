@@ -37,7 +37,7 @@ const webp = (png, out) => execFileSync("python3", ["-c",
   await p.goto(BASE + "/app/");
   await pause(1200); await p.click('[data-act="start"]');
   await p.waitForSelector(".msg.agent");
-  mark("Step 1: the assistant asks what happened, one question at a time, and explains what to do now.");
+  mark("Step 1: PaiseBodyguard asks what happened, one question at a time, and explains what to do now.");
   await pause(900);
   await say("Hi");
   await say("A caller said my KYC was expiring and I paid 48,500 rupees from HDFC by UPI");

@@ -60,13 +60,13 @@ them and press “Confirm details”, as before.
   note; a blocked or missing microphone also falls back to typing. Chrome and Edge send the audio to Google's or
   Microsoft's speech service; Safari uses Apple's.
 
-The optional voice assistant **PaisaBodyguard** (a separate talking guide that explains scams and the steps) has three
+The optional voice assistant **PaiseBodyguard** (a separate talking guide that explains scams and the steps) has three
 providers, chosen with `VOICE_PROVIDER` in `.env`: `local` (free, on a Mac), `anvevoice` (free plan) or `openai` (paid).
 With none set up, the app works the same without it.
 
 ### Voice assistant: free and local (recommended)
 
-PaisaBodyguard can run **entirely on your Mac** with free, open-source models (Hugging Face
+PaiseBodyguard can run **entirely on your Mac** with free, open-source models (Hugging Face
 [speech-to-speech](https://github.com/huggingface/speech-to-speech), Whisper, Qwen3 and Kokoro). No
 account, no API key, no cost, and the voice never leaves the laptop. It guides people through the
 steps and explains scams, but it can't fill anything in or skip a step.
@@ -93,7 +93,7 @@ Details: [ADR 014](docs/adr/014-local-ai-agents.md).
 
 ### Voice assistant (free, AnveVoice)
 
-A talking assistant, **PaisaBodyguard**, can answer questions out loud in English or Hindi on the app
+A talking assistant, **PaiseBodyguard**, can answer questions out loud in English or Hindi on the app
 and the booth website. It runs on **AnveVoice's free plan**, which you set up once in its dashboard.
 It explains scams, precautions and what to do after a scam, and guides people through the steps. It
 **can't** fill anything in or skip a step: the app ignores any click or typing that doesn't come from
@@ -133,11 +133,11 @@ the demo with `python3 scripts/results_report.py --browser` (`--browser` also ti
 
 ### The seven steps
 
-The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`. Its home screen offers **Call 1930 now** (free, 24 hours; a plain `tel:1930` link, never a gate) above **Talk to the assistant** (PR #55, ADR 017, proposed). Then:
+The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`. Its home screen offers **Call 1930 now** (free, 24 hours; a plain `tel:1930` link, never a gate) above **Talk to PaiseBodyguard** (PR #55, ADR 017, proposed). Then:
 
 | Step | Screen | You can't continue until… |
 |---|---|---|
-| 1 | Talk to our assistant (typed or spoken, English or Hindi), then the incident summary | you review the summary, fix anything marked in red and press “Confirm details” (calling 1930 is never required) |
+| 1 | Talk to PaiseBodyguard (typed or spoken, English or Hindi), then the incident summary | you review the summary, fix anything marked in red and press “Confirm details” (calling 1930 is never required) |
 | 2 | What happened? (already filled in, plus what to do now) | the scam type, when the money left and whether you were forced to pay are set |
 | 3 | Add your proof (plus documents to keep ready and optional supporting files) | you upload a screenshot, paste the bank SMS, try an example, or tap “Type instead” |
 | 4 | Is this right? | every yellow or red field is confirmed or fixed and passes the checks (12-digit UTR, date not after today) |
@@ -193,7 +193,7 @@ Browser tests (need Node.js and Playwright: `npm install -g playwright && npx pl
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
 | `node tests/e2e/mask_e2e.js` | Account masking in the browser matches Python |
 | `node tests/e2e/study_e2e.js` | The booth timed test |
-| `node tests/e2e/anvevoice_e2e.js`, `voice_e2e.js`, `local_voice_e2e.js` | The PaisaBodyguard providers (see the voice sections above) |
+| `node tests/e2e/anvevoice_e2e.js`, `voice_e2e.js`, `local_voice_e2e.js` | The PaiseBodyguard providers (see the voice sections above) |
 
 ## Safety rules
 

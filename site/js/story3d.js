@@ -74,7 +74,7 @@
       set("s3b-sh", so * (1 - exit), `translate(-50%, ${(P ? 330 : 170) + (1 - so) * 30}px) translateZ(${-200 * (1 - so) + 900 * exit}px)`);
       const to = out(seg(t, 5.5, 6.3)); set("s3b-t", to * (1 - exit), `translateY(${(1 - to) * -30}px)`);
     }
-    { // 3 how to try: the website tilts in, a finger taps "Talk to the assistant", three steps fly out
+    { // 3 how to try: the website tilts in, a finger taps "Talk to PaiseBodyguard", three steps fly out
       $("s3c").style.opacity = fade(t, 10.4, 10.8, 16.4, 16.8);
       const inn = out(seg(t, 10.4, 11.8)), exit = Math.pow(seg(t, 16.1, 16.8), 2), settle = ease(seg(t, 12.6, 13.6));
       $("s3c-b").style.transform = P

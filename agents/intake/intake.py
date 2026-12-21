@@ -61,8 +61,8 @@ LABELS = {
     "payee": ("Paid to", "किसे भेजा"), "phone": ("Phone", "फ़ोन"), "coerced": ("Forced to pay", "मजबूर किया गया"),
 }
 Q = {  # short, direct questions in a fixed order (issue #60); the buttons under each are in CHOICES
-    "story": ("Hello, I'm here to help. I'll never ask for an OTP, PIN or password.\n\nWhat happened? Tell me in a few words.",
-              "नमस्ते, मैं आपकी मदद के लिए हूँ। मैं कभी OTP, PIN या पासवर्ड नहीं माँगूँगी।\n\nक्या हुआ? कुछ शब्दों में बताइए।"),
+    "story": ("Hello, I'm PaiseBodyguard, here to help. I'll never ask for an OTP, PIN or password.\n\nWhat happened? Tell me in a few words.",
+              "नमस्ते, मैं PaiseBodyguard हूँ, आपकी मदद के लिए। मैं कभी OTP, PIN या पासवर्ड नहीं माँगूँगी।\n\nक्या हुआ? कुछ शब्दों में बताइए।"),
     "datetime": ("When did the money leave? For example: today, 2 pm.", "पैसा कब गया? जैसे: आज, दोपहर 2 बजे।"),
     "amount": ("How much money did you lose?", "कितने रुपये गए?"),
     "scam_type": ("What kind of scam was it? For example a payment link, a fake call or a job offer.",

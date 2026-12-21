@@ -30,7 +30,7 @@ def results() -> str:
 
 
 def main() -> None:
-    text = f"""# Golden Hour Assistant: guide for the voice assistant (PaisaBodyguard)
+    text = f"""# Golden Hour Assistant: guide for the voice assistant (PaiseBodyguard)
 
 Generated {date.today():%d %b %Y} from the project's code. Student project by ISP138 Group 3: Kritika Lunkad, Hiya Shah, Nisarg Patel, Tanmay Ashiya. Demo on synthetic (made-up) data. Not financial or legal advice.
 

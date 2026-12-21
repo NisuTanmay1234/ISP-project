@@ -1,4 +1,4 @@
-/* End-to-end test of the PaisaBodyguard voice dock, with no OpenAI key and no real microphone.
+/* End-to-end test of the PaiseBodyguard voice dock, with no OpenAI key and no real microphone.
  *
  *   VOICE_PROVIDER=openai python3 server.py   (in one terminal)
  *   node tests/e2e/voice_e2e.js (needs Node and Playwright with Chromium)
@@ -44,7 +44,7 @@ const FAKE_OPENAI = () => {
         F.ch.onmessage = (m) => {
           const ev = JSON.parse(m.data);
           F.received.push(ev);
-          if (ev.type === "response.create") speak(F.received.filter((x) => x.type === "response.create").length === 1 ? "Hello! I'm PaisaBodyguard. Have you called 1930 yet?" : F.reply);
+          if (ev.type === "response.create") speak(F.received.filter((x) => x.type === "response.create").length === 1 ? "Hello! I'm PaiseBodyguard. Have you called 1930 yet?" : F.reply);
         };
       };
       await peer.setRemoteDescription({ type: "offer", sdp: opts.body });
@@ -91,7 +91,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   ok((await page.evaluate(() => window.__fake.auth[0])) === "Bearer ek_test_ephemeral", "SDP offer sent with the ephemeral key only");
   ok(!(await page.content()).includes("sk-"), "no permanent key anywhere in the page");
 
-  await waitFor(page, () => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && /PaisaBodyguard/.test(m.text) && !m.partial));
+  await waitFor(page, () => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && /PaiseBodyguard/.test(m.text) && !m.partial));
   ok(true, "greeting arrives as a live transcript");
   await waitFor(page, () => document.querySelector("#vdock").dataset.state === "speaking", null, 3000).then(() => ok(true, "speaking state shown with waves"), () => ok(false, "speaking state shown with waves"));
   const audio = await page.evaluate(() => new Promise((r) => { const a = document.querySelector(".v-audio"); const t0 = a.currentTime; setTimeout(() => r({ has: !!a.srcObject, paused: a.paused, moved: a.currentTime > t0 }), 700); }));
@@ -115,7 +115,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await waitFor(page, () => window.__fake.received.some((e) => e.item && e.item.call_id === "c2"));
   const fwd = JSON.parse((await received(page)).find((e) => e.item && e.item.call_id === "c2").item.output);
   ok(fwd.ok === false && /finish step 1/.test(fwd.reason), "go_to_step forward is refused");
-  ok((await page.textContent("h1")).includes("Talk to our assistant"), "still on step 1 after the refused jump");
+  ok((await page.textContent("h1")).includes("Talk to PaiseBodyguard"), "still on step 1 after the refused jump");
 
   await page.waitForSelector("#chat-input"); await page.fill("#chat-input", "I paid 25,000 rupees through a fake refund link today at 9 am"); await page.keyboard.press("Enter");
   await page.waitForSelector('[data-act="intake-review"]:not([disabled])'); await page.click('[data-act="intake-review"]'); // step 1: conversation, then review
@@ -180,7 +180,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await page.click("#vdock [data-v=start]");
   await waitFor(page, () => window.__fake.peers.length === 2 && window.__fake.received.some((e) => e.item && e.item.content && e.item.role === "system" && /connection was restarted/.test(e.item.content[0].text)));
   const replay = (await received(page)).find((e) => e.item && e.item.content && /connection was restarted/.test(e.item.content[0].text)).item.content[0].text;
-  ok(/I'm PaisaBodyguard/.test(replay) && !replay.includes("482913"), "reconnect replays the earlier conversation (without the OTP)");
+  ok(/I'm PaiseBodyguard/.test(replay) && !replay.includes("482913"), "reconnect replays the earlier conversation (without the OTP)");
 
   // end
   await page.click("#vdock [data-v=end]");
@@ -220,7 +220,7 @@ const waitFor = async (page, fn, arg, timeout = 8000) => page.waitForFunction(fn
   await p5.route("**/api/voice/session", (r) => { sessionBody = r.request().postDataJSON(); r.fulfill({ json: { client_secret: "ek_site" } }); });
   await p5.goto(BASE + "/booth/");
   await p5.waitForSelector("#vdock:not([hidden])", { timeout: 8000 });
-  ok(await p5.evaluate(() => getComputedStyle(document.getElementById("vdock")).position === "fixed"), "website: PaisaBodyguard floats on the booth site");
+  ok(await p5.evaluate(() => getComputedStyle(document.getElementById("vdock")).position === "fixed"), "website: PaiseBodyguard floats on the booth site");
   ok(/project/.test(await p5.textContent("#vdock .v-status")), "website: invites questions about the project");
   await p5.click("#vdock [data-v=start]"); await p5.click("#vdock [data-v=go-voice]");
   await p5.waitForFunction(() => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && !m.partial), null, { timeout: 8000 });

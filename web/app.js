@@ -63,7 +63,7 @@ function forgetCase(id) {
 const T = {
   en: {
     banner: "Demo · sample cases only", help: "Help", step: (n) => `Step ${n} of 7`, back: "Back",
-    t1: "Talk to our assistant", s1: "Tell us what happened, by voice or text. We'll organise the details with you.",
+    t1: "Talk to PaiseBodyguard", s1: "Tell us what happened, by voice or text. We'll organise the details with you.",
     t1b: "Check your details", s1b: "Review each detail, fix anything that's wrong, then confirm.",
     t2: "What happened?", s2: "A few quick questions. Tap or type.",
     t3: "Add your proof", s3: "A screenshot of the payment, or the bank SMS.",
@@ -508,19 +508,19 @@ function viewHome() {
     <section class="hero-home">
       <p class="eyebrow-sm">Help after an online payment scam</p>
       <h1 id="title" tabindex="-1">Lost money to a scam? Let's work out what to do, together.</h1>
-      <p class="sub">Tell our assistant what happened, by voice or text, in English or Hindi. In a few minutes you'll have a checked summary, the details to report, ready-to-send letters and your deadlines.</p>
+      <p class="sub">Tell PaiseBodyguard what happened, by voice or text, in English or Hindi. In a few minutes you'll have a checked summary, the details to report, ready-to-send letters and your deadlines.</p>
       <div class="call-now" id="call-now"><a class="btn call1930" href="tel:1930" data-act="dialled">${ICON.phone}<span>Call 1930 now</span></a>
         <p><b>1930 · free · 24 hours</b> The sooner you call, the better the chance the money can be put on hold.</p></div>
-      <button class="btn" data-act="start">Talk to the assistant</button>
+      <button class="btn" data-act="start">Talk to PaiseBodyguard</button>
       ${savedCases().length ? `<p class="center" style="margin:10px 0 0"><button class="link" data-act="welcome">Open a saved case</button></p>` : ""}
     </section>
     <section class="home-sec"><h2>How we help</h2><div class="feats">
-      ${card(ICON.mark, "Understand what happened", "Our assistant asks simple questions one at a time and spots the type of scam and anything urgent.")}
+      ${card(ICON.mark, "Understand what happened", "PaiseBodyguard asks simple questions one at a time and spots the type of scam and anything urgent.")}
       ${card(ICON.file, "Get everything ready to report", "Your details, checked, plus the complaint fields for cybercrime.gov.in and a letter for your bank.")}
       ${card(ICON.info, "Know your deadlines", "See what to do today, what your bank must do, and when to escalate, from the official rules.")}
     </div></section>
     <section class="home-sec"><h2>How it works</h2>
-      <ol class="how"><li><b>Talk to the assistant.</b> Explain what happened in your own words.</li>
+      <ol class="how"><li><b>Talk to PaiseBodyguard.</b> Explain what happened in your own words.</li>
       <li><b>Check and confirm.</b> Review the summary, fix anything, add your proof.</li>
       <li><b>Report and follow up.</b> Use your prepared documents with 1930, cybercrime.gov.in and your bank.</li></ol>
     </section>
@@ -646,10 +646,10 @@ function view1() {
       <button class="btn small secondary" data-act="lang-offer-no">${S.lang === "hi" ? "नहीं" : "No"}</button></div>` : "";
   return `${topbar()}${progress()}${heading(1)}
     ${I.urgent ? `<div class="box urgent" role="alert"><b>This sounds urgent.</b> If you haven't yet, call 1930 now: a quick report gives the best chance to have the money put on hold. <a href="tel:1930" data-act="dialled">Call 1930</a></div>` : infoStrip()}
-    <section class="assistant" data-st="${vstate}" aria-label="Golden Hour Assistant">
+    <section class="assistant" data-st="${vstate}" aria-label="PaiseBodyguard">
       <header class="as-head">
         <span class="as-mark" aria-hidden="true">${ICON.mark}</span>
-        <span class="as-name"><b>Golden Hour Assistant</b><small id="vstate" data-st="${vstate}" aria-live="polite">${VSTATE[vstate]}</small></span>
+        <span class="as-name"><b>PaiseBodyguard</b><small id="vstate" data-st="${vstate}" aria-live="polite">${VSTATE[vstate]}</small></span>
         ${I.progress && !I.done ? `<span class="as-count">Question ${I.progress.n} of ${I.progress.of}</span>` : ""}
         ${seg("set-lang", [["en", "English"], ["hi", "हिंदी"]], S.lang, true)}
       </header>
@@ -663,7 +663,7 @@ function view1() {
       </div>
     </section>
     ${SR ? (voice ? `<p class="hint">Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud.</p>` : "") : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
-    <p class="fine-note">The assistant helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.</p>
+    <p class="fine-note">PaiseBodyguard helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.</p>
     <div class="spacer"></div>
     <button class="btn ${I.done ? "" : "secondary"}" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>${I.done ? "Review my details" : "I'm done, review my details"}</button>`;
 }
@@ -804,7 +804,7 @@ function voiceSelect() {
   const cur = pickVoice(S.lang);
   const opts = pool.slice().sort((x, y) => voiceScore(y, S.lang) - voiceScore(x, S.lang))
     .map((v) => `<option value="${esc(v.name)}" ${cur && cur.name === v.name ? "selected" : ""}>${esc(v.name.replace(/^Microsoft /, ""))}</option>`).join("");
-  return `<label class="voice-pick"><span>Voice</span><select class="input" data-in="voice" aria-label="Choose the assistant's voice" data-no-tr>${opts}</select></label>`;
+  return `<label class="voice-pick"><span>Voice</span><select class="input" data-in="voice" aria-label="Choose PaiseBodyguard's voice" data-no-tr>${opts}</select></label>`;
 }
 function sentences(text) {
   return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
@@ -1375,7 +1375,7 @@ function overlayHtml() {
   if (!o) return "";
   if (o.kind === "help") {
     const bs = S.details.bank ? bankShort(S.details.bank) : "Your bank";
-    return sheet(`<h2>Talk to a person</h2><p class="sub">If the assistant can't solve your problem, these people can help.</p>
+    return sheet(`<h2>Talk to a person</h2><p class="sub">If PaiseBodyguard can't solve your problem, these people can help.</p>
       <div class="helpline"><span><b>Cyber crime helpline</b><small>1930 · free · 24 hours</small></span><a class="btn small" href="tel:1930">Call 1930</a></div>
       <div class="helpline"><span><b>Report online</b><small>National Cyber Crime Reporting Portal</small></span><a class="btn small secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
       <div class="helpline"><span><b>${esc(bs)} fraud line</b><small>The number is on the back of your card and in your bank's app. Ask them to block your account or card.</small></span></div>

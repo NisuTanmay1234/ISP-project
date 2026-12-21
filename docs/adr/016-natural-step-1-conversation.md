@@ -34,4 +34,4 @@ make each part behave like a person would:
 - Still ₹0 and no new dependency. Nothing the person didn't say is noted; gates and the server check are unchanged.
 - Voice quality depends on the voices installed on the device. Local Whisper and a local Hindi voice (ADR 013 engine)
   remain a later step.
-- Not done: hiding the PaisaBodyguard dock on Step 1 (it guides people to the chat and review buttons there).
+- Not done: hiding the PaiseBodyguard dock on Step 1 (it guides people to the chat and review buttons there).

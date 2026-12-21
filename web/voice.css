@@ -1,4 +1,4 @@
-/* PaisaBodyguard voice dock. Uses the app's colour variables (web/styles.css), which match the website. */
+/* PaiseBodyguard voice dock. Uses the app's colour variables (web/styles.css), which match the website. */
 
 /* Colours (same values as web/styles.css), set here too so the dock also works on the booth website. */
 .vdock {
@@ -54,7 +54,7 @@
 .v-status.v-bad { color: var(--urgent-ink); white-space: normal; }
 .vdock[data-state="error"] .v-name small { display: none; }
 
-/* waves while PaisaBodyguard speaks (heights follow the real audio level) */
+/* waves while PaiseBodyguard speaks (heights follow the real audio level) */
 .v-waves { display: flex; align-items: center; gap: 3px; height: 28px; width: 34px; opacity: 0; transition: opacity .25s; }
 .v-waves.on { opacity: 1; }
 .v-waves i { flex: 1; height: 100%; border-radius: 3px; background: var(--amber); transform: scaleY(.12); transform-origin: center; transition: transform .07s linear; }

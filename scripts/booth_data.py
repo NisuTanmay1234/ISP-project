@@ -166,7 +166,7 @@ def example_run() -> dict:
         "input": {"kind": "Bank SMS (pasted)", "text": sms,
                   "chat": f"“{STORY}.”"},
         "steps": [
-            {"agent": "Step 1 · Talk to the assistant", "human": True,
+            {"agent": "Step 1 · Talk to PaiseBodyguard", "human": True,
              "note": "The person says what happened, in their own words. Calling 1930 is recommended, never required."},
             {"agent": "Intake agent (code rules)", "ms": round(t_talk, 1),
              "note": f"Asked {asked} questions, one at a time, and noted: {'; '.join(noted)}. Nothing it wasn't told."},

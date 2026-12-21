@@ -10,14 +10,14 @@ The team wants a free, open-source voice agent that runs on the laptop with no p
 | Licence | Apache-2.0 | BSD-2-Clause | MIT |
 | Ready local voice agent on a Mac | yes (MLX) | parts only | no (demos use paid APIs) |
 | Browser protocol | OpenAI Realtime (WebSocket, WebRTC) | own JS SDK | FastAPI mount |
-| Reuse of the existing PaisaBodyguard dock | yes, same protocol | no | no |
+| Reuse of the existing PaiseBodyguard dock | yes, same protocol | no | no |
 
 Rejected: Kyutai Moshi (English only; FAQ: not on M1-class Macs), Kyutai Unmute (CUDA GPU only), the Hugging Face Spaces found (hosted paid APIs, or broken).
 
 ## Decision
 - **Engine:** `speech-to-speech==1.1.0` (Apache-2.0), installed into `.voice-venv` (Python 3.12) by `scripts/local_voice/setup_mac.sh`, started by `scripts/local_voice/run.sh` on `127.0.0.1:8765`.
 - **Models (all free, permissive):** Silero VAD (MIT); Whisper through MLX (MIT; `large-v3-turbo` on 16 GB+, `small` below); Qwen3 4-bit (Apache-2.0; 4B on 16 GB+, 1.7B below); Kokoro-82M (Apache-2.0; switches to a Hindi voice when it hears Hindi). Avoided: OmniVoice and Phonon (non-commercial weights) and Parakeet (no Hindi).
-- **Browser:** the existing dock (`web/voice.js`) with `GHA_VOICE_PROVIDER = "local"`. It gets the persona, rules, tools and the engine's WebSocket address from `POST /api/voice/local/session`, then opens `ws://127.0.0.1:8765/v1/realtime` directly, which is the transport the engine's own demo uses by default. Microphone audio is resampled to 24 kHz PCM16 in an AudioWorklet and sent as `input_audio_buffer.append`; replies arrive as `response.output_audio.delta` and play through Web Audio. The microphone is muted while PaisaBodyguard speaks (half-duplex), so laptop speakers can't make it interrupt itself. `LOCAL_VOICE_URL` may only point at this computer.
+- **Browser:** the existing dock (`web/voice.js`) with `GHA_VOICE_PROVIDER = "local"`. It gets the persona, rules, tools and the engine's WebSocket address from `POST /api/voice/local/session`, then opens `ws://127.0.0.1:8765/v1/realtime` directly, which is the transport the engine's own demo uses by default. Microphone audio is resampled to 24 kHz PCM16 in an AudioWorklet and sent as `input_audio_buffer.append`; replies arrive as `response.output_audio.delta` and play through Web Audio. The microphone is muted while PaiseBodyguard speaks (half-duplex), so laptop speakers can't make it interrupt itself. `LOCAL_VOICE_URL` may only point at this computer.
 - **Why not WebRTC for local:** first tried. On the team's Mac, WebRTC ("connecting took too long") failed to connect, because ICE/UDP depends on firewall, VPN and network settings. The WebRTC proxy (`/api/voice/local/calls`, heartbeat and hang-up) stays in place but the dock no longer uses it.
 - **Guardrails unchanged:** guide-only tools, the `isTrusted` guard in `app.js`, and server-side gates.
 

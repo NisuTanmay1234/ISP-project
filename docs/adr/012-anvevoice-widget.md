@@ -18,7 +18,7 @@ Checked on 19 Dec 2026:
 
 ## Consequences
 - The steps don't depend on AnveVoice. Without an ID, nothing loads and everything works as before.
-- AnveVoice can't read the app's progress the way PaisaBodyguard's tools did. It can read the visible page if `get_page_content` is on, and relies on the knowledge file for the step rules.
+- AnveVoice can't read the app's progress the way PaiseBodyguard's tools did. It can read the visible page if `get_page_content` is on, and relies on the knowledge file for the step rules.
 - Speech goes to AnveVoice's servers. Which providers they use, and how long they keep recordings, isn't stated publicly. That's fine for a demo on synthetic data; a real service would need a data-protection review.
 - Free-plan tokens run out after roughly 20–60 conversations a month (AnveVoice's own figures disagree).
 - Automated tests must type into date fields rather than set them by script, because scripted input is now ignored.

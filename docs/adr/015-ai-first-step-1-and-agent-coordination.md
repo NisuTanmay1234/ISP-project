@@ -34,6 +34,6 @@ Type/Talk switch. No paid API.
 ## Consequences
 - Nobody is blocked for not having called 1930; the guidance and the "not reported yet" deadline row keep the
   official channels in front of them.
-- In Chrome, speech recognition is processed by Google's service; the PaisaBodyguard voice dock (ADR 011–013)
+- In Chrome, speech recognition is processed by Google's service; the PaiseBodyguard voice dock (ADR 011–013)
   stays separate and only appears when configured.
 - Uploaded files stay on the server's disk under `cases/uploads/` (git-ignored), like saved cases.

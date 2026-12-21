@@ -48,7 +48,7 @@ Removed: gradient-coloured headline text, purple/blue glows, aurora blobs, the s
 
 ### 5. Flow (what a visitor does, in order)
 1. **Understand in 5 seconds:** headline + Sunita's story + the desk of objects.
-2. **Act:** "Call 1930 now" (gold, first) or "Talk to the assistant".
+2. **Act:** "Call 1930 now" (gold, first) or "Talk to PaiseBodyguard".
 3. **See how:** the 3D story (intro → about → how to try → sample case → get started).
 4. **Trust it:** Evidence (accuracy, tests, safety rules), then Team.
 5. Every page ends with the same two buttons, so a person is never stuck.
@@ -61,7 +61,7 @@ Removed: gradient-coloured headline text, purple/blue glows, aurora blobs, the s
 |---|---|---|---|
 | 1 | **Foundations** | Colour roles as CSS variables; fonts added offline; paper grain; remove gradient text, glows and aurora; new button styles; hand-drawn icon set | Every page still works; nothing looks broken with the new fonts |
 | 2 | **Header and navigation** | Serif brand name, thin rule under the bar, gold underline for the active tab, mobile bottom bar restyled | Tabs, Hindi switch and Sign in work on laptop and phone |
-| 3 | **Home hero** | New headline and Sunita story; desk of objects (SMS, letter, calendar) with handwritten notes; numbers strip; live assistant opens from "Talk to the assistant" | Matches the mock-up; the assistant, full screen and offline video still work |
+| 3 | **Home hero** | New headline and Sunita story; desk of objects (SMS, letter, calendar) with handwritten notes; numbers strip; live assistant opens from "Talk to PaiseBodyguard" | Matches the mock-up; the assistant, full screen and offline video still work |
 | 4 | **Animation pass for the home page** | Underline draw, paper settle, stamp, calendar flip, count-up; reduce-motion version | Smooth at 60 fps on a laptop; nothing moves with reduce-motion on |
 | 5 | **3D story restyle** | Serif titles, paper cards instead of glass, drawn icons instead of emoji, softer stars; same chapters and controls | Scroll, swipe, arrows and buttons work; phone layout still readable |
 | 6 | **How it works** | Agents shown as a relay of paper forms passed along; 7 steps as a timeline with drawn icons | Content unchanged, only the look |

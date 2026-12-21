@@ -6,7 +6,7 @@
 window.SITE_CONFIG = {
   product: "Golden Hour Assistant",
   pitch:
-    "Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to our AI assistant by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines.",
+    "Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to PaiseBodyguard, our AI assistant, by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines.",
 
   members: [
     { name: "Kritika Lunkad", id: "AU2320067" },

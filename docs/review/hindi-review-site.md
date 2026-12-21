@@ -54,7 +54,7 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Step 7: the saved case with deadlines in red, amber and teal. | चरण 7: लाल, नारंगी और हरी-नीली समय-सीमाओं के साथ सेव किया हुआ केस। | |
 | ☐ | steps wait for the person. | चरण व्यक्ति का इंतज़ार करते हैं। | |
 | ☐ | Blue | नीले | |
-| ☐ | Step 1: the assistant asks what happened, one question at a time, and explains what to do now. | चरण 1: असिस्टेंट एक-एक सवाल पूछकर समझती है कि क्या हुआ, और बताती है कि अभी क्या करें। | |
+| ☐ | Step 1: PaiseBodyguard asks what happened, one question at a time, and explains what to do now. | चरण 1: PaiseBodyguard एक-एक सवाल पूछकर समझती है कि क्या हुआ, और बताती है कि अभी क्या करें। | |
 | ☐ | The incident summary: unsure items are highlighted; the person checks it and confirms. | घटना का सारांश: अनिश्चित जानकारी रंगीन होती है; व्यक्ति उसे जाँचकर पक्का करता है। | |
 | ☐ | Step 2: already filled in from the conversation, with what to do now. | चरण 2: बातचीत से पहले ही भरा हुआ, साथ में अभी क्या करें। | |
 | ☐ | Step 3: an example bank SMS is loaded; documents to keep ready are listed. | चरण 3: एक उदाहरण बैंक SMS डाला गया; तैयार रखने वाले दस्तावेज़ों की सूची दिखती है। | |
@@ -65,14 +65,14 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | The team | टीम | |
 | ☐ | The people who built Golden Hour Assistant. | वे लोग जिन्होंने गोल्डन ऑवर असिस्टेंट बनाया। | |
 | ☐ | · Not financial or legal advice | · वित्तीय या क़ानूनी सलाह नहीं | |
-| ☐ | Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to our AI assistant by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines. | गोल्डन ऑवर असिस्टेंट भारत में ऑनलाइन पेमेंट स्कैम में अभी-अभी पैसे गँवाने वालों की मदद करती है। हमारी AI असिस्टेंट से बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बात करें, जाँचा हुआ घटना सारांश पक्का करें, और साफ़ अगले कदम, शिकायत की जानकारी, बैंक पत्र और अपनी समय-सीमाएँ पाएँ। | |
+| ☐ | Golden Hour Assistant helps people in India who have just lost money to an online payment scam. Talk to PaiseBodyguard, our AI assistant, by voice or text, in English or Hindi, confirm a checked incident summary, and get clear next steps, complaint details, a bank letter and your deadlines. | गोल्डन ऑवर असिस्टेंट भारत में ऑनलाइन पेमेंट स्कैम में अभी-अभी पैसे गँवाने वालों की मदद करती है। हमारी AI PaiseBodyguard से बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बात करें, जाँचा हुआ घटना सारांश पक्का करें, और साफ़ अगले कदम, शिकायत की जानकारी, बैंक पत्र और अपनी समय-सीमाएँ पाएँ। | |
 | ☐ | Next steps, a checked incident summary, complaint fields, a bank letter and a deadline tracker | अगले कदम, जाँचा हुआ घटना सारांश, शिकायत के फ़ील्ड, बैंक पत्र और समय-सीमा ट्रैकर | |
-| ☐ | Talk to the assistant | असिस्टेंट से बात करें | |
+| ☐ | Talk to PaiseBodyguard | PaiseBodyguard से बात करें | |
 | ☐ | Try a sample | नमूना आज़माएँ | |
 | ☐ | Get help | मदद पाएँ | |
-| ☐ | Open the assistant | असिस्टेंट खोलें | |
+| ☐ | Open PaiseBodyguard | PaiseBodyguard खोलें | |
 | ☐ | Talk to Golden Hour Assistant | गोल्डन ऑवर असिस्टेंट से बात करें | |
-| ☐ | Tell the assistant what happened, by voice or text, in English or Hindi. It asks one question at a time, explains what to do now, and walks you through all seven steps to a checked case summary. | असिस्टेंट को बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बताएँ कि क्या हुआ। यह एक-एक सवाल पूछती है, बताती है कि अभी क्या करें, और सातों चरणों में आपको जाँचे हुए केस सारांश तक ले जाती है। | |
+| ☐ | Tell PaiseBodyguard what happened, by voice or text, in English or Hindi. It asks one question at a time, explains what to do now, and walks you through all seven steps to a checked case summary. | PaiseBodyguard को बोलकर या लिखकर, हिंदी या अंग्रेज़ी में बताएँ कि क्या हुआ। यह एक-एक सवाल पूछती है, बताती है कि अभी क्या करें, और सातों चरणों में आपको जाँचे हुए केस सारांश तक ले जाती है। | |
 | ☐ | Talk | बात करें | |
 | ☐ | Explain what happened in your own words. | अपने शब्दों में बताएँ कि क्या हुआ। | |
 | ☐ | Check | जाँचें | |
@@ -80,13 +80,13 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Report | शिकायत करें | |
 | ☐ | Use your prepared details with 1930, cybercrime.gov.in and your bank. | तैयार जानकारी का इस्तेमाल 1930, cybercrime.gov.in और अपने बैंक के साथ करें। | |
 | ☐ | Your safety first. | आपकी सुरक्षा सबसे पहले। | |
-| ☐ | The assistant never asks for an OTP, UPI PIN or password, never promises your money back, and never reports anything for you. | असिस्टेंट कभी OTP, UPI PIN या पासवर्ड नहीं माँगती, कभी पैसा वापस मिलने का वादा नहीं करती, और कभी आपकी ओर से शिकायत नहीं करती। | |
+| ☐ | PaiseBodyguard never asks for an OTP, UPI PIN or password, never promises your money back, and never reports anything for you. | PaiseBodyguard कभी OTP, UPI PIN या पासवर्ड नहीं माँगती, कभी पैसा वापस मिलने का वादा नहीं करती, और कभी आपकी ओर से शिकायत नहीं करती। | |
 | ☐ | Call 1930 | 1930 पर कॉल करें | |
 | ☐ | Call 1930 now | अभी 1930 पर कॉल करें | |
 | ☐ | free · 24 hours | मुफ़्त · 24 घंटे | |
 | ☐ | Emergency 112 | आपातकाल 112 | |
 | ☐ | Open full screen | पूरी स्क्रीन पर खोलें | |
-| ☐ | A recorded walkthrough on a made-up case. Try the live assistant at our booth. | एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। लाइव असिस्टेंट हमारे बूथ पर आज़माएँ। | |
+| ☐ | A recorded walkthrough on a made-up case. Try PaiseBodyguard live at our booth. | एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। लाइव PaiseBodyguard हमारे बूथ पर आज़माएँ। | |
 | ☐ | Full screen | पूरी स्क्रीन | |
 | ☐ | Exit full screen | पूरी स्क्रीन से बाहर | |
 | ☐ | Person reports and reads | व्यक्ति शिकायत करता है और पढ़ता है | |
@@ -335,27 +335,27 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Drafter + Checker | ड्राफ़्टर + जाँचकर्ता | |
 | ☐ | Call script, complaint fields and bank letter. A separate check compares every number and blocks OTP, PIN, fee or “you'll get it back” wording. | कॉल स्क्रिप्ट, शिकायत की जानकारी और बैंक पत्र। एक अलग जाँच हर नंबर मिलाती है और OTP, PIN, फ़ीस या “पैसा वापस मिल जाएगा” जैसे शब्द रोकती है। | |
 | ☐ | rules + local AI, checked by code and a separate AI call | नियम + लोकल AI, कोड और एक अलग AI कॉल से जाँचा गया | |
-| ☐ | 1 · Talk to the assistant | 1 · असिस्टेंट से बात करें | |
+| ☐ | 1 · Talk to PaiseBodyguard | 1 · PaiseBodyguard से बात करें | |
 | ☐ | 5 · Report it | 5 · शिकायत करें | |
 | ☐ | Free and on the laptop: the browser's own speech for talking; tesseract.js reads screenshots; a Qwen3 model (mlx-lm) helps read unclear answers, drafts the story parts, and a separate call checks them. No paid API. | मुफ़्त और लैपटॉप पर: बात करने के लिए ब्राउज़र की अपनी आवाज़ सेवा; tesseract.js स्क्रीनशॉट पढ़ता है; Qwen3 मॉडल (mlx-lm) अस्पष्ट जवाब पढ़ने में मदद करता है, कहानी वाले हिस्से लिखता है, और एक अलग कॉल उन्हें जाँचती है। कोई पेड API नहीं। | |
-| ☐ | What the person tells the assistant, and their SMS or screenshot | व्यक्ति असिस्टेंट को जो बताता है, और उसका SMS या स्क्रीनशॉट | |
+| ☐ | What the person tells PaiseBodyguard, and their SMS or screenshot | व्यक्ति PaiseBodyguard को जो बताता है, और उसका SMS या स्क्रीनशॉट | |
 | ☐ | The incident summary, checked and confirmed, before anything else opens | घटना का सारांश, जाँचा और पक्का किया हुआ, इससे पहले कि कुछ और खुले | |
 | ☐ | Calling 1930 is always their choice: recommended, never required | 1930 पर कॉल करना हमेशा उनकी मर्ज़ी है: सलाह दी जाती है, ज़रूरी नहीं | |
 | ☐ | What we measured, and how. | हमने क्या मापा, और कैसे। | |
 | ☐ | Time to finish: real people | पूरा करने का समय: असली लोग | |
-| ☐ | Step 1: the assistant notes the details, one question at a time | चरण 1: असिस्टेंट एक-एक सवाल पूछकर जानकारी लिखती है | |
-| ☐ | Step 1 · Talk to the assistant | चरण 1 · असिस्टेंट से बात | |
+| ☐ | Step 1: PaiseBodyguard notes the details, one question at a time | चरण 1: PaiseBodyguard एक-एक सवाल पूछकर जानकारी लिखती है | |
+| ☐ | Step 1 · Talk to PaiseBodyguard | चरण 1 · PaiseBodyguard से बात | |
 | ☐ | The person says what happened, in their own words. Calling 1930 is recommended, never required. | व्यक्ति अपने शब्दों में बताता है कि क्या हुआ। 1930 पर कॉल करने की सलाह दी जाती है, ज़रूरी नहीं। | |
 | ☐ | Intake agent (code rules) | इनटेक एजेंट (कोड नियम) | |
 | ☐ | Step 1 · Person confirms the summary | चरण 1 · व्यक्ति सारांश पक्का करता है | |
 | ☐ | Checked the incident summary and pressed “Confirm details”. Nothing else opens before that. | घटना का सारांश जाँचा और “जानकारी पक्की करें” दबाया। उससे पहले कुछ और नहीं खुलता। | |
 | ☐ | Step 5 · Report it | चरण 5 · शिकायत करें | |
 | ☐ | Reported through 1930 when ready and added the 14-digit acknowledgement number (optional; 3120 1260 0123 45, made up). | तैयार होने पर 1930 के ज़रिए शिकायत की और 14 अंकों का पावती नंबर जोड़ा (वैकल्पिक; 3120 1260 0123 45, बनाया हुआ)। | |
-| ☐ | Recorded walkthrough of the assistant | असिस्टेंट का रिकॉर्ड किया गया डेमो | |
+| ☐ | Recorded walkthrough of PaiseBodyguard | PaiseBodyguard का रिकॉर्ड किया गया डेमो | |
 | ☐ | The app in five short scenes | पाँच छोटे दृश्यों में ऐप | |
 | ☐ | Intro: Golden Hour Assistant. The first hour decides whether the money can be stopped. | परिचय: गोल्डन ऑवर असिस्टेंट। पहला घंटा तय करता है कि पैसा रोका जा सकता है या नहीं। | |
 | ☐ | About the app: talk, check, act. It never asks for your OTP, PIN or a fee. | ऐप के बारे में: बात करें, जाँचें, कदम उठाएँ। यह कभी आपका OTP, PIN या कोई फ़ीस नहीं माँगता। | |
-| ☐ | How to try it: open the website, talk to the assistant, then check and confirm. | कैसे आज़माएँ: वेबसाइट खोलें, असिस्टेंट से बात करें, फिर जाँचें और पुष्टि करें। | |
+| ☐ | How to try it: open the website, talk to PaiseBodyguard, then check and confirm. | कैसे आज़माएँ: वेबसाइट खोलें, PaiseBodyguard से बात करें, फिर जाँचें और पुष्टि करें। | |
 | ☐ | A sample case with made-up data: a fake KYC link, ₹25,000 paid by UPI; a complaint, a bank letter and deadlines. | बनाए हुए डेटा वाला एक नमूना केस: नकली KYC लिंक, UPI से ₹25,000 भेजे गए; एक शिकायत, बैंक को पत्र और समय-सीमाएँ। | |
 | ☐ | Talk. Check. Act, in the first hour. | बात करें। जाँचें। पहले घंटे में कदम उठाएँ। | |
 | ☐ | Scroll or swipe ↕ ↔ | स्क्रॉल या स्वाइप करें ↕ ↔ | |

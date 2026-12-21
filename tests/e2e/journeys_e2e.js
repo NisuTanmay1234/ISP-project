@@ -105,7 +105,7 @@ const clean = async (p, label) => {
     await call.waitFor();
     ok((await call.getAttribute("href")) === "tel:1930" && /Call 1930 now/.test(await call.textContent()), "first screen: “Call 1930 now” links to tel:1930");
     ok(/1930 · free · 24 hours/.test(await f.textContent("#call-now")) && /sooner you call/.test(await f.textContent("#call-now")), "first screen: number shown as text, free, 24 hours, and why speed matters");
-    ok(await f.evaluate(() => { const c = document.querySelector("#call-now"), s = document.querySelector('[data-act="start"]'); return !!(c.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && c.getBoundingClientRect().bottom <= innerHeight; }), "first screen: the call button is above “Talk to the assistant” and visible without scrolling");
+    ok(await f.evaluate(() => { const c = document.querySelector("#call-now"), s = document.querySelector('[data-act="start"]'); return !!(c.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && c.getBoundingClientRect().bottom <= innerHeight; }), "first screen: the call button is above “Talk to PaiseBodyguard” and visible without scrolling");
     ok((await call.boundingBox()).height >= 44, "first screen: the call button is at least 44px tall");
     ok(!(await f.locator('input[type="checkbox"]').count()), "first screen: no tick box or gate for 1930");
     await f.click('[data-act="lang"]');
@@ -113,7 +113,7 @@ const clean = async (p, label) => {
     await f.click('[data-act="lang"]');
     await f.click('[data-act="start"]');
     await f.waitForSelector(".msg.agent");
-    ok(await f.isVisible("#chat-input"), "first screen: one tap on “Talk to the assistant” still starts the conversation");
+    ok(await f.isVisible("#chat-input"), "first screen: one tap on “Talk to PaiseBodyguard” still starts the conversation");
     await c0.close();
   }
 
@@ -269,7 +269,7 @@ const clean = async (p, label) => {
   await site.goto(BASE + "/");
   ok(/The first hour after a fraud/.test(await site.textContent("h1")) && !/ISP138|Group 3|\[Booth/.test(await site.textContent("body")), "site: home page is the showcase, without group or booth labels");
   ok(await site.isVisible("#app-frame"), "site: the assistant is on the home page, no tab change needed");
-  ok((await site.getAttribute("#call-1930-now", "href")) === "tel:1930" && await site.isVisible("#call-1930-now"), "site: “Call 1930 now” sits beside “Talk to the assistant”");
+  ok((await site.getAttribute("#call-1930-now", "href")) === "tel:1930" && await site.isVisible("#call-1930-now"), "site: “Call 1930 now” sits beside “Talk to PaiseBodyguard”");
   const app = site.frameLocator("#app-frame");
   await app.locator(".msg.agent").waitFor({ timeout: 15000 });
   await app.locator("#chat-input").fill("A fake KYC caller took 48,500 rupees from my HDFC account by UPI yesterday at 11:05 am");

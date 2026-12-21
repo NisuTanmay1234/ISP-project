@@ -36,7 +36,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   const say = async (text) => { const n = await p.locator(".msg").count(); await p.fill("#chat-input", text); await p.keyboard.press("Enter"); await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n); };
   const last = () => p.locator(".msg.agent").last().textContent();
 
-  ok(/Hello, I'm here to help/.test(await last()) && /what happened/i.test(await last()) && /OTP, PIN or password/.test(await last()), "welcomes briefly, says it never asks for secrets, asks what happened");
+  ok(/Hello, I'm PaiseBodyguard, here to help/.test(await last()) && /what happened/i.test(await last()) && /OTP, PIN or password/.test(await last()), "welcomes briefly, says it never asks for secrets, asks what happened");
   ok(await p.isVisible('a[href="tel:1930"]') && !(await p.$('#called')), "1930 is offered as information, never required");
   ok(await p.isDisabled('[data-act="intake-review"]'), "nothing to review before the first answer");
   await say("I got a fake KYC call and paid 48,500 rupees from my HDFC account by Google Pay");

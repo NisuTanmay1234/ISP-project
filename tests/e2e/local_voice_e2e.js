@@ -1,4 +1,4 @@
-/* End-to-end test of PaisaBodyguard on the local Hugging Face speech-to-speech engine. No mocks:
+/* End-to-end test of PaiseBodyguard on the local Hugging Face speech-to-speech engine. No mocks:
  * a real engine answers, and a WAV file plays the part of the microphone.
  *
  *   scripts/local_voice/run.sh                     (terminal 1, wait for "Uvicorn running")
@@ -51,7 +51,7 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   ok(true, `connected to the local engine (${secs()})`);
   const s = await sent();
   const upd = s.find((e) => e.type === "session.update");
-  ok(upd && /PaisaBodyguard/.test(upd.session.instructions) && upd.session.tools.length === 4, "persona, safety rules and tools sent to the engine");
+  ok(upd && /PaiseBodyguard/.test(upd.session.instructions) && upd.session.tools.length === 4, "persona, safety rules and tools sent to the engine");
 
   const gotReply = await page.waitForFunction(() => window.__paisaBodyguard.state().log.some((m) => m.role === "assistant" && !m.partial && m.text.length > 5), null, { timeout: process.env.MIC_WAV ? 60000 : WAIT }).then(() => true, () => false);
   const greet = (await state()).log.find((m) => m.role === "assistant");
@@ -78,7 +78,7 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   const before = (await state()).log.length;
   await page.waitForFunction((n) => { const l = window.__paisaBodyguard.state().log; return l.length > n && l.slice(n).some((m) => m.role === "assistant" && !m.partial && m.text.length > 5); }, before, { timeout: WAIT }).catch(() => {});
   const after = (await state()).log.slice(before).filter((m) => m.role === "assistant").map((m) => m.text).join(" ");
-  ok((await page.textContent("h1")).includes("Talk to our assistant") && !(await page.$("#primary")), `still on step 1 with Continue locked after asking to skip (reply: “${after.slice(0, 160)}”)`);
+  ok((await page.textContent("h1")).includes("Talk to PaiseBodyguard") && !(await page.$("#primary")), `still on step 1 with Continue locked after asking to skip (reply: “${after.slice(0, 160)}”)`);
   const tools = (await sent()).filter((e) => e.item && e.item.type === "function_call_output").map((e) => e.item.output);
   if (tools.length) console.log(`      tool results sent: ${tools.map((t) => t.slice(0, 90)).join(" | ")}`);
 
