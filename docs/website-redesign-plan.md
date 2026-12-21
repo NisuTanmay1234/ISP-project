@@ -57,6 +57,9 @@ Removed: gradient-coloured headline text, purple/blue glows, aurora blobs, the s
 
 ## Steps
 
+Status (21 Dec 2026): all 11 steps done on branch `claude/zen-maxwell-qs4uz2`; the assistant is now named PaiseBodyguard.
+
+
 | # | Step | What changes | Done when |
 |---|---|---|---|
 | 1 | **Foundations** | Colour roles as CSS variables; fonts added offline; paper grain; remove gradient text, glows and aurora; new button styles; hand-drawn icon set | Every page still works; nothing looks broken with the new fonts |
