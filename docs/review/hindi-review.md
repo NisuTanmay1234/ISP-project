@@ -6,10 +6,11 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-566 lines and 85 patterns.
+567 lines and 85 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
+| ☐ | Please sign in to save a case or upload evidence. Opening sign-in… | केस सेव करने या सबूत अपलोड करने के लिए कृपया साइन इन करें। साइन-इन खुल रहा है… | |
 | ☐ | Demo · sample cases only | डेमो · केवल नमूना केस | |
 | ☐ | Golden Hour Assistant | गोल्डन ऑवर असिस्टेंट | |
 | ☐ | Golden Hour | गोल्डन ऑवर | |
