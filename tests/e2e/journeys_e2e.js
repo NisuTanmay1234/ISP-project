@@ -267,7 +267,7 @@ const clean = async (p, label) => {
   const site = await ctx.newPage();
   const siteErrors = []; site.on("pageerror", (e) => siteErrors.push(e.message));
   await site.goto(BASE + "/");
-  ok(/The first hour after a fraud/.test(await site.textContent("h1")) && !/ISP138|Group 3|\[Booth/.test(await site.textContent("body")), "site: home page is the showcase, without group or booth labels");
+  ok(/The first hour decides if the money/.test(await site.textContent("h1")) && !/ISP138|Group 3|\[Booth/.test(await site.textContent("body")), "site: home page is the showcase, without group or booth labels");
   ok(await site.isVisible("#app-frame"), "site: the assistant is on the home page, no tab change needed");
   ok((await site.getAttribute("#call-1930-now", "href")) === "tel:1930" && await site.isVisible("#call-1930-now"), "site: “Call 1930 now” sits beside “Talk to PaiseBodyguard”");
   const app = site.frameLocator("#app-frame");

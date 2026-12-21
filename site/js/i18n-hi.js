@@ -378,7 +378,19 @@ window.GHA_HI = {
 "Get started": "शुरू करें",
 "Story chapters": "कहानी के हिस्से",
 "Previous chapter": "पिछला हिस्सा",
-"Next chapter": "अगला हिस्सा"
+"Next chapter": "अगला हिस्सा",
+"The first hour decides if the money can be": "पहला घंटा तय करता है कि पैसा",
+"stopped.": "रुक सकता है या नहीं।",
+"Take Sunita, one of our made-up test cases. She lost ₹25,000 to a fake KYC link at 2:04 pm. By 2:20 she had her complaint details, a letter for her bank and every deadline written down. Tell PaiseBodyguard what happened, in English or Hindi, and it will do the same with you.": "सुनीता को लीजिए, हमारे बनाए हुए टेस्ट केसों में से एक। दोपहर 2:04 बजे एक नकली KYC लिंक पर उनके ₹25,000 चले गए। 2:20 तक उनके पास शिकायत की जानकारी, बैंक के लिए पत्र और हर समय-सीमा लिखी हुई थी। PaiseBodyguard को बताइए कि क्या हुआ, हिंदी या अंग्रेज़ी में, और वह आपके साथ भी यही करेगा।",
+"↑ free, and it never asks for an OTP": "↑ मुफ़्त, और यह कभी OTP नहीं माँगता",
+"Try a sample case": "एक नमूना केस आज़माएँ",
+"PaiseBodyguard, live →": "PaiseBodyguard, लाइव →",
+"Tell your bank within": "बैंक को बताएँ",
+"working days": "कामकाजी दिनों में",
+"Steps, none skipped": "चरण, कोई छूटता नहीं",
+"Scam messages read right": "स्कैम मैसेज सही पढ़े गए",
+"Languages, voice or text": "भाषाएँ, आवाज़ या टेक्स्ट",
+"OTPs, PINs or fees asked": "माँगे गए OTP, PIN या फ़ीस"
 },
 "patterns": [
 [

@@ -48,25 +48,24 @@
   <main>
     <!-- ═══════════════ OVERVIEW (advertise) ═══════════════ -->
     <section class="view hero" id="view-overview" data-view="overview">
-      <canvas id="scene" class="scene" aria-hidden="true"></canvas>
       <div class="hero-inner">
-        <p class="eyebrow">Help after an online payment scam</p>
-        <h1 class="display">The first hour after a fraud decides whether the money can be stopped.</h1>
-        <p class="lede" data-cfg="pitch"></p>
+        <p class="eyebrow">After an online payment scam</p>
+        <h1 class="display">The first hour decides if the money can be <em class="pen">stopped.<svg class="pen-line" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14 C 80 4, 200 4, 297 10"/></svg></em></h1>
+        <p class="lede">Take Sunita, one of our made-up test cases. She lost ₹25,000 to a fake KYC link at 2:04 pm. By 2:20 she had her complaint details, a letter for her bank and every deadline written down. Tell PaiseBodyguard what happened, in English or Hindi, and it will do the same with you.</p>
         <div class="cta-row">
           <a class="btn btn-call" href="tel:1930" id="call-1930-now">Call 1930 now <small>free · 24 hours</small></a>
-          <a class="btn btn-primary btn-glow" href="#help" data-nav="help">Talk to PaiseBodyguard <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="#how" data-nav="how">How it works</a>
-          <a class="btn btn-ghost" href="#try" data-nav="try">Try a sample</a>
+          <a class="btn btn-primary" href="#help" data-nav="help">Talk to PaiseBodyguard <span aria-hidden="true">→</span></a>
         </div>
-        <ul class="facts">
-          <li><span class="fact-k">For</span>People in India who have just lost money to a UPI scam</li>
-          <li><span class="fact-k">Gives</span>Next steps, a checked incident summary, complaint fields, a bank letter and a deadline tracker</li>
-          <li><span class="fact-k">Never</span>Files, calls, moves money, or asks for an OTP, PIN or fee</li>
-        </ul>
+        <p class="hand hero-note" aria-hidden="true">↑ free, and it never asks for an OTP</p>
+        <p class="hero-links"><a href="#how" data-nav="how">How it works</a><span aria-hidden="true"> · </span><a href="#try" data-nav="try">Try a sample case</a></p>
       </div>
 
       <div class="hero-demo app-stage" id="app-stage">
+        <div class="desk" aria-hidden="true">
+          <div class="sheet desk-sms" data-no-tr><small>AX-SAMPLEBK · 2:04 pm</small><p>Rs.25,000.00 debited from A/c XX4521 to UPI ID kyc.update@okbank. Not you? Call 1930.</p></div>
+          <div class="sheet desk-cal"><div class="h">Tell your bank within</div><div class="d">3</div><div class="s">working days</div></div>
+          <span class="hand desk-note">PaiseBodyguard, live →</span>
+        </div>
         <div class="app-device">
           <iframe id="app-frame" title="Golden Hour Assistant" allow="microphone; clipboard-write" data-src="/app/?embed=1"></iframe>
           <div class="app-offline" id="app-offline" hidden>
@@ -76,6 +75,12 @@
         <p class="app-offline-note" id="app-offline-note" hidden>A recorded walkthrough on a made-up case. Try PaiseBodyguard live at our booth.</p>
         <button class="btn btn-ghost btn-sm app-max-btn" id="app-max" type="button" aria-pressed="false">Full screen</button>
       </div>
+      <dl class="hero-strip">
+        <div><dt>Steps, none skipped</dt><dd data-count="7">7</dd></div>
+        <div><dt>Scam messages read right</dt><dd id="strip-read" data-count="47">47 / 50</dd></div>
+        <div><dt>Languages, voice or text</dt><dd data-count="2">2</dd></div>
+        <div><dt>OTPs, PINs or fees asked</dt><dd>0</dd></div>
+      </dl>
     </section>
 
     <!-- 3D story: scroll to play it; swipe, the arrows or the chapter buttons jump between chapters (js/story3d.js) -->
@@ -417,10 +422,7 @@
   <script src="vendor/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/hero.js"></script>
   <script src="js/story3d.js"></script>
-  <script type="module">
-    import { mountScene } from "./js/scene.bundle.js";
-    mountScene(document.getElementById("scene"));
-  </script>
 </body>
 </html>
