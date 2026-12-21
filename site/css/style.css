@@ -584,7 +584,7 @@ body.app-max .hero .app-device { width: min(1100px, 100%); }
 .topbar :focus-visible { outline-color: #9fe6db; }
 @media (max-width: 900px) {
   .hero .app-device { width: 100%; }
-  .topbar .tabs { background: rgba(13, 26, 64, 0.95); border-color: rgba(255, 255, 255, 0.12); }
+  .topbar .tabs { background: #0d1a40; border-color: rgba(255, 255, 255, 0.12); }  /* solid: no text showing through (no backdrop blur, for speed) */
 }
 
 /* ── Colour meanings and warmth ── */
