@@ -44,6 +44,22 @@ synthesis (Chrome, Edge, Safari): no account, no key, no cost ([ADR 015](docs/ad
 The voice intake from issue #35 was built this way, **without Sarvam AI**: there is no Sarvam key to set up, and
 `server.py` calls no paid service.
 
+**Hands-free** ([ADR 019](docs/adr/019-hands-free-step-1.md)): on Step 1, tap **Talk hands-free** once (the browser
+needs one tap to use the microphone and to speak). From then on there is nothing to tap: the assistant says its
+question, listens when it has finished speaking, sends your answer about 1.3 seconds after you stop talking, and says
+the next question, until it has what it needs. Then tap “Review my details”; the details count only after you check
+them and press “Confirm details”, as before.
+
+- **Pause** stops listening (Resume asks the last question again); **Stop** goes back to typing. Typing at any moment
+  stops the listening and sends what you typed; hands-free carries on after the reply.
+- If it hears nothing, it says “Sorry, I didn't catch that. Please say it again, or type it.” and listens once more;
+  after a second silence it pauses and puts the cursor in the typing box.
+- It listens in the language chosen at the top (English or हिंदी). Never say an OTP or PIN; if one is said, it is hidden
+  in the captions and in the chat, as when typed.
+- Browsers: Chrome, Edge and Safari (desktop and phone). Firefox has no speech recognition, so it shows typing with a
+  note; a blocked or missing microphone also falls back to typing. Chrome and Edge send the audio to Google's or
+  Microsoft's speech service; Safari uses Apple's.
+
 The optional voice assistant **PaisaBodyguard** (a separate talking guide that explains scams and the steps) has three
 providers, chosen with `VOICE_PROVIDER` in `.env`: `local` (free, on a Mac), `anvevoice` (free plan) or `openai` (paid).
 With none set up, the app works the same without it.
@@ -173,6 +189,7 @@ Browser tests (need Node.js and Playwright: `npm install -g playwright && npx pl
 | `node tests/e2e/journeys_e2e.js` | Eight customer journeys end to end (UPI scam, unauthorised debit, no UTR, missing answers, corrections, Hindi, voice and text, going back), the website's embedded assistant, phone and desktop layouts |
 | `node tests/e2e/intake_e2e.js` | Step 1 conversation, review, editing and confirming |
 | `node tests/e2e/voice_turns_e2e.js` | Talk mode turn-taking with stand-in speech services |
+| `node tests/e2e/handsfree_e2e.js` | Hands-free Step 1: several turns with no taps, silence, Pause/Resume, typing mid-listen, OTP hidden, fallbacks, Hindi, Confirm still a real click |
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
 | `node tests/e2e/mask_e2e.js` | Account masking in the browser matches Python |
 | `node tests/e2e/study_e2e.js` | The booth timed test |
