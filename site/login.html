@@ -128,16 +128,26 @@
 
     // Google: Supabase sends the person to Google and back to this site, already signed in.
     // Works once the Google provider is switched on in the Supabase dashboard (see site/README.md).
+    async function googleEnabled() {
+      try {
+        const cfg = window.SITE_CONFIG;
+        const r = await fetch(cfg.supabaseUrl.replace(/\/$/, "") + "/auth/v1/settings", { headers: { apikey: cfg.supabaseAnonKey } });
+        if (r.ok) return Boolean(((await r.json()).external || {}).google);
+      } catch (e) { /* offline: let Supabase answer */ }
+      return true;
+    }
+    // Say it before anyone clicks, so the page doesn't look broken when Google is still off.
+    if (Auth.configured) googleEnabled().then((on) => {
+      if (on) return;
+      $("#google").disabled = true;
+      $("#google").title = "Google sign-in isn't available yet";
+      msg("Google sign-in isn't available yet. Sign in with your email below.");
+    });
     $("#google").addEventListener("click", async () => {
       if (!Auth.configured) return;
       $("#google").disabled = true;
       msg("Opening Google…");
-      let enabled = true;
-      try {
-        const cfg = window.SITE_CONFIG;
-        const r = await fetch(cfg.supabaseUrl.replace(/\/$/, "") + "/auth/v1/settings", { headers: { apikey: cfg.supabaseAnonKey } });
-        if (r.ok) enabled = Boolean(((await r.json()).external || {}).google);
-      } catch (e) { /* offline: let Supabase answer */ }
+      const enabled = await googleEnabled();
       const { data, error } = enabled
         ? await Auth.client.auth.signInWithOAuth({
           provider: "google",

@@ -34,7 +34,7 @@ OUTCOMES = {
     "refused": "The bank refused",
     "returned": "The money was returned",
 }
-TONE = {"urgent": st.error, "check": st.warning, "done": st.success}
+TONE = {"urgent": st.error, "act": st.warning, "check": st.warning, "done": st.success}  # tones from server.case_view
 TAG = {"say": "SAY", "ask": "ASK", "never": "NEVER"}
 
 st.set_page_config(page_title="Golden Hour Assistant", page_icon="🛡️", layout="centered")

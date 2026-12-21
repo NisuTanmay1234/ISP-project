@@ -329,6 +329,8 @@ EXACT = {
     "or use email": "या ईमेल से",
     "Opening Google…": "Google खुल रहा है…",
     "Google sign-in is not switched on yet. Use email for now.": "Google से साइन इन अभी चालू नहीं है। अभी ईमेल इस्तेमाल करें।",
+    "Google sign-in isn't available yet. Sign in with your email below.": "Google से साइन इन अभी उपलब्ध नहीं है। नीचे अपने ईमेल से साइन इन करें।",
+    "Google sign-in isn't available yet": "Google से साइन इन अभी उपलब्ध नहीं है",
     # --- How it works, Try it and Evidence after the conversation-first change ---
     "Scan to open this site on your phone.": "अपने फ़ोन पर यह साइट खोलने के लिए स्कैन करें।",
     "You tell us what happened. You get a checked plan for the next 45 days.": "आप बताते हैं कि क्या हुआ। आपको अगले 45 दिनों की जाँची हुई योजना मिलती है।",
