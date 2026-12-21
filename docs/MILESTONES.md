@@ -55,7 +55,7 @@ Legend: ✅ done · ↻ done differently (see note) · 👥 team task · ⏳ ope
 |---|---|---|---|
 | #26 | Results report | ⏳ | `docs/results/RESULTS.md` (`scripts/results_report.py`) and the Evidence tab (`scripts/booth_data.py`); real people's times still to measure at the booth (`docs/testing/usability-test.md`) |
 | #27 | README, 3-minute video, public link | ⏳ | README done; 35 s recording in `site/assets/demo.mp4`; the website publishes to GitHub Pages on every push to `main` (`.github/workflows/pages.yml`); the 3-minute video is still to record |
-| #28 | Retrospective and future work | ⏳ | not started |
+| #28 | Retrospective and future work | ⏳ | Draft in `docs/RETROSPECTIVE.md`; the group still adds its own reflections |
 | #29 | Remove API keys, close issues | ⏳ | at the end |
 
 ## Beyond the plan
