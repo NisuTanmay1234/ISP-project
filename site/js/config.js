@@ -17,7 +17,7 @@ window.SITE_CONFIG = {
 
   repoUrl: "https://github.com/NisuTanmay1234/ISP-project",
   wireframesUrl: "https://github.com/NisuTanmay1234/ISP-project/blob/main/docs/wireframes/Golden_Hour_Assistant_wireframes_v2.pdf",
-  publicUrl: "https://nisutanmay1234.github.io/ISP-project/",
+  publicUrl: "https://isp-project-sable.vercel.app/",
   slidesUrl: "",
   posterUrl: "",
   demoVideoUrl: "",

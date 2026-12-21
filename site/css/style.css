@@ -713,3 +713,86 @@ body.app-max .desk { display: none; }
 .hero.anim .hero-note { opacity: 0; }
 .hero.anim.in .hero-note { opacity: 1; transition: opacity 0.6s ease 1.5s; }
 @media (prefers-reduced-motion: reduce) { .hero.anim * { transition: none !important; } }
+
+/* ═════════ Redesign steps 6–9: inner pages as a case file ═════════ */
+/* page heads: a thick rule like a newspaper section front */
+.page-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 48px; }
+.page-head::after { content: ""; display: block; height: 3px; margin-top: 26px; background: var(--navy-deep); box-shadow: 0 5px 0 -4px var(--navy-deep); padding-bottom: 2px; background-clip: content-box; border-bottom: 1px solid var(--navy-deep); }
+.page-head .display-sm { font-size: clamp(32px, 3.6vw, 48px); max-width: 22ch; }
+.h3 { padding-bottom: 8px; border-bottom: 1px solid var(--border-2); }
+.callout { border-left: 3px solid var(--act); }
+
+/* 6 · How it works: the agents as a relay of paper forms */
+.flow { gap: 40px 34px; }
+.node { background: var(--sheet); border: 1px solid var(--border); border-top: 0; border-radius: 3px; padding: 20px 18px 18px; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 16px 30px -22px rgba(11, 23, 54, .5); }
+.node::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--navy-deep); }
+.node.human::after { background: var(--done); }
+.node .n { width: auto; height: auto; background: none; color: var(--navy-deep); font: 800 30px/1 var(--serif); border-radius: 0; }
+.node.human .n { background: none; color: var(--done); }
+.node b { font: 700 17px/1.25 var(--serif); }
+.node:nth-child(odd) { rotate: -0.6deg; } .node:nth-child(even) { rotate: 0.5deg; }
+.node:not(:nth-child(4n)):not(:last-child)::before { height: 0; border-top: 2px dashed var(--border-2); width: 24px; right: -30px; }
+.node.check::after { content: ""; }
+.node.check .tag::after { content: " · re-drafts once if it fails"; font-weight: 500; }
+.screens .shot img { border-radius: 10px; border: 6px solid var(--sheet); box-shadow: 0 18px 34px -20px rgba(11, 23, 54, .55); }
+.screens .shot:nth-child(odd) { --ry: 0deg; --rx: 0deg; rotate: -1.2deg; } .screens .shot:nth-child(even) { --ry: 0deg; --rx: 0deg; rotate: 1.2deg; }
+.shot figcaption { font: 500 12px var(--mono); letter-spacing: .02em; }
+
+/* 7 · Try it: messages look like messages, outputs look like stamped documents */
+.warning { border-radius: 4px; border-left-width: 4px; }
+.segmented { border-radius: 999px; padding: 4px; }
+.segmented button { border-radius: 999px; }
+.segmented button[aria-selected="true"] { background: var(--navy-deep); color: #fff; box-shadow: none; }
+.run-col { border-radius: 4px; background: var(--surface); }
+.col-h { font: 500 12px var(--mono); letter-spacing: .14em; color: var(--navy-deep); border-bottom: 1px solid var(--border-2); padding-bottom: 10px; }
+.sms { background: #eef2f9; border: 0; border-radius: 16px 16px 16px 4px; }
+.doc { background: var(--sheet); border: 1px solid var(--border); border-radius: 3px; box-shadow: 0 10px 22px -18px rgba(11, 23, 54, .55); }
+.doc-k { font: 500 11.5px var(--mono); letter-spacing: .14em; }
+.checks { border: 2px solid var(--done); border-radius: 4px; padding: 10px 12px; rotate: -1deg; width: fit-content; }
+.step::before { box-shadow: 0 0 0 3px var(--surface); }
+.sample { border-radius: 4px; }
+.sample.on { background: var(--sheet); border-color: var(--act); box-shadow: inset 4px 0 0 var(--act); }
+
+/* 8 · Evidence: a data page with big serif numbers and thin rules */
+.metrics { background: none; border: 0; border-top: 3px solid var(--navy-deep); border-bottom: 1px solid var(--navy-deep); border-radius: 0; gap: 0; box-shadow: none !important; }
+.metric { background: none; border-right: 1px solid var(--border-2); padding: 22px 22px 24px; }
+.metric:last-child { border-right: 0; }
+.metric-v { font-size: clamp(38px, 3.4vw, 52px); }
+.metric-t span { color: var(--done); font-weight: 600; }
+.card { border-radius: 4px; }
+.disclaimer { border-top: 3px double var(--border-2); }
+
+/* 9 · Team: ID cards and a QR code taped to the page */
+.members { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.members li { flex-direction: column; justify-content: flex-start; gap: 18px; padding: 0 0 16px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--sheet); overflow: hidden; box-shadow: 0 12px 24px -20px rgba(11, 23, 54, .55); }
+.members li::before { content: "Team member"; display: block; background: var(--navy-deep); color: #fff; font: 500 10.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; padding: 8px 16px; }
+.members li b { font: 700 21px/1.2 var(--serif); padding: 0 16px; }
+.members li span { text-align: left; padding: 0 16px; font: 500 13px var(--mono); letter-spacing: .06em; }
+.qr-card { border-radius: 3px; position: relative; rotate: 1.2deg; background: var(--sheet); }
+.qr-card::before { content: ""; position: absolute; top: -12px; left: 50%; width: 96px; height: 24px; translate: -50% 0; rotate: -3deg; background: rgba(246, 197, 107, .55); }
+.links .btn-ghost { border-radius: 999px; }
+html[lang="hi"] .members li::before { content: "टीम सदस्य"; letter-spacing: 0; }
+@media (max-width: 560px) { .members { grid-template-columns: 1fr; } }
+
+@media (prefers-color-scheme: dark) {
+  .node, .doc, .members li, .qr-card, .sample.on { background: var(--surface); }
+  .page-head::after { background: #c6d5ff; border-bottom-color: #c6d5ff; box-shadow: none; }
+  .metrics { border-top-color: #c6d5ff; border-bottom-color: #c6d5ff; }
+  .node .n { color: #c6d5ff; } .node::after { background: #a9c0ff; }
+  .col-h { color: #c6d5ff; }
+  .sms { background: #16213d; }
+  .members li::before { background: #2b4a94; }
+  .segmented button[aria-selected="true"] { background: #2b4a94; }
+}
+@media (max-width: 900px) { .node:nth-child(n) { rotate: 0deg; } }
+
+/* ═════════ Redesign step 10: sign-in page, a paper card on navy ═════════ */
+.login-page { background: var(--grain), linear-gradient(170deg, #0b1736, #13306a); }
+.login-clock { position: fixed; right: -6vw; bottom: -10vh; width: min(70vh, 620px); height: auto; z-index: 0; pointer-events: none; rotate: -8deg; }
+.login-wrap > .brand { font: 700 21px/1 var(--serif); }
+.login-card { background: var(--sheet); border: 0; border-radius: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.05), 0 30px 60px -24px rgba(0, 0, 0, .65); }
+.login-card .segmented button[aria-selected="true"] { background: var(--navy-deep); color: #fff; }
+.login-card .h3 { border-bottom: 0; padding-bottom: 0; }
+.login-card input { border-radius: 4px; background: #fff; }
+@media (prefers-color-scheme: dark) { .login-card { background: var(--surface); } .login-card input { background: var(--surface-2); } }
+@media (max-width: 560px) { .login-clock { opacity: .5; } }
