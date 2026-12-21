@@ -14,7 +14,7 @@ The Python agents remain the source of truth for intake, validation, triage, dra
 
 Set these for Preview, Production and Development:
 
-- `SUPABASE_URL`: `https://kfcejsatyzkudxedrgpg.supabase.co`
+- `SUPABASE_URL`: `https://xmltdfmchbohweeawjea.supabase.co`
 - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (server-side environment variable; never a service-role key)
 
 Optional, only if you intentionally enable the matching feature:
