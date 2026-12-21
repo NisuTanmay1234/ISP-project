@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from agents.drafting import prechecks
 from agents.shared.models import Guidance, TriageResult
 
 T = {
@@ -62,18 +63,19 @@ BY_TYPE = {
 HEADLINE = {"high": ("This is urgent", "यह ज़रूरी है"), "medium": ("Report it today", "आज ही शिकायत करें"),
             "low": ("What to do next", "आगे क्या करें")}
 
-# A reply is unsafe if it asks for a secret, promises money back or claims the app reported something.
-# Checked sentence by sentence; a sentence that warns ("never share your OTP") is fine.
-ASK_SECRET = r"\b(share|send|tell|give|enter|type|provide)\b[^.?!]{0,40}\b(otp|pin|password|cvv)\b|\b(otp|pin|password|cvv)\b[^.?!]{0,20}\b(please|now|here)\b"
-WARNS = r"\b(never|don'?t|do not|not|nobody|no one|beware)\b|कभी|न बताएँ|न दें"
-PROMISE = r"\b(will|shall|guarantee[ds]?)\b[^.?!]{0,30}\b(get|recover|refund|return)\w*\b[^.?!]{0,20}\b(money|amount)\b"
+# A reply is unsafe if it asks for a secret (OTP, PIN, password, CVV) or a fee, promises money back or claims the
+# app reported something. The patterns are the drafts' own (agents/drafting/prechecks.py), so the two checks can't
+# drift apart. Checked sentence by sentence; a sentence that warns ("never share your OTP") is fine, except that a
+# promise of money back or a claim of action is never fine, warning word or not.
+ASK_SECRET, FEE_REQUEST, WARNS = prechecks.ASK_SECRET, prechecks.FEE_REQUEST, prechecks.WARNS
+PROMISE = prechecks.RECOVERY_PROMISE
 CLAIM = r"\b(we|i) (have )?(reported|filed|frozen|blocked|contacted)\b"
 
 
 def is_safe(text: str) -> bool:
-    for sentence in re.split(r"(?<=[.?!।])\s+|\n+", text):
-        if re.search(ASK_SECRET, sentence, re.I) and not re.search(WARNS, sentence, re.I):
-            return False
+    if prechecks.unsafe_sentences(text):
+        return False
+    for sentence in re.split(r"(?<=[.?!।])\s+|\n+", text or ""):
         if re.search(PROMISE, sentence, re.I) or re.search(CLAIM, sentence, re.I):
             return False
     return True

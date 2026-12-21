@@ -276,14 +276,27 @@ let RAW_SMS = { shown: "", raw: "" }; // the pasted SMS as typed, in memory only
 const bankShort = (b) => ({ "State Bank of India": "SBI", "HDFC Bank": "HDFC", "ICICI Bank": "ICICI", "Axis Bank": "Axis", "Kotak Mahindra Bank": "Kotak", "Punjab National Bank": "PNB", "Bank of Baroda": "BoB" }[b] || b || "your bank");
 
 async function api(method, path, body) {
+  const headers = body ? { "Content-Type": "application/json" } : {};
+  if (window.Auth?.client) {
+    const { data: { session } } = await window.Auth.client.auth.getSession();
+    if (session?.access_token) headers.Authorization = "Bearer " + session.access_token;
+  }
   const res = await fetch(path, {
-    method, headers: body ? { "Content-Type": "application/json" } : {},
+    method, headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = {};
   try { data = await res.json(); } catch (e) { /* empty */ }
+  if (res.status === 401 && /sign in/i.test(data.error || "")) askToSignIn(data.error);
   if (!res.ok) { const err = new Error(data.error || `Request failed (${res.status})`); err.errors = data.errors || {}; throw err; }
   return data;
+}
+
+// Hosted with Supabase (Vercel), saving a case or uploading proof needs an account. The answers so far stay in
+// this tab's sessionStorage, so after signing in the person carries on where they were.
+function askToSignIn(msg) {
+  toast((msg || "Please sign in to save a case or upload evidence.") + " Opening sign-in…");
+  setTimeout(() => { (window.top || window).location.href = "/login.html"; }, 1800);
 }
 
 function toast(msg) {
@@ -605,19 +618,29 @@ function view1() {
     : `<div class="msg user" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("");
   const seg = (act, items, cur, keep) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${v === cur ? "on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}" ${keep ? "data-no-tr" : ""}>${l}</button>`).join("")}</div>`;
   const busy = I.busy ? "disabled" : "";
-  const hint = ui.fixWindow ? "Is that right? Say “no” to change it." : vstate === "speaking" ? "Tap the microphone to interrupt" : vstate === "listening" ? "I'm listening. Tap again when you're done." : vstate === "thinking" ? "One moment…" : "Tap the microphone and speak";
+  // Hands-free (ADR 019): after the first tap on "Talk hands-free" the assistant speaks, listens, sends and speaks again by itself.
+  const hint = ui.fixWindow ? "Is that right? Say “no” to change it." : I.done ? "That's everything I need. Tap “Review my details” to check them."
+    : ui.hfPaused ? (ui.hfNote ? "" : "Hands-free is paused. Type your answer, or tap Resume.") : vstate === "speaking" ? "Tap the microphone to interrupt"
+    : vstate === "listening" ? "I'm listening. Just speak, and I'll send it when you pause." : vstate === "thinking" ? "One moment…" : "Tap the microphone and speak";
+  const hfBtns = I.done ? "" : `<div class="hf-btns" role="group" aria-label="Hands-free">
+        ${ui.hfPaused ? `<button class="btn small" data-act="hf-resume">Resume</button>` : `<button class="btn small secondary" data-act="hf-pause">Pause</button>`}
+        <button class="btn small secondary" data-act="hf-stop">Stop</button>
+        ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">Stop speaking</button>` : ""}
+      </div>`;
+  const composer = (mic) => `<div class="composer">
+      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${busy}>${esc(I.draft || "")}</textarea>
+      ${mic && SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Answer by voice"}" ${busy}>${ICON.mic}</button>` : ""}
+      <button class="circle send" data-act="chat-send" aria-label="Send" ${busy}>${ICON.send}</button>
+    </div>`;
   const voiceCtl = `<div class="voice-ctl">
       <button class="mic-big ${rec ? "on" : ""}" id="mic" data-act="chat-mic" ${busy} aria-label="${rec ? "Stop listening" : vstate === "speaking" ? "Interrupt and talk" : "Start talking"}">${ICON.mic}</button>
       <div class="vmeter" id="vmeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <p class="vhint" aria-live="polite">${esc(hint)}</p>
-      ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">Stop speaking</button>` : ""}
+      ${hint ? `<p class="vhint" id="vhint" aria-live="polite">${esc(hint)}</p>` : ""}
+      ${hfBtns}
       ${voiceSelect()}
-    </div>`;
-  const textCtl = `<div class="composer">
-      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${busy}>${esc(I.draft || "")}</textarea>
-      ${SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Answer by voice"}" ${busy}>${ICON.mic}</button>` : ""}
-      <button class="circle send" data-act="chat-send" aria-label="Send" ${busy}>${ICON.send}</button>
-    </div>`;
+    </div>${composer(false)}`;
+  const textCtl = composer(true);
+  const note = ui.hfNote ? `<p class="hf-note" id="hf-note" role="status">${esc(ui.hfNote)}</p>` : "";
   const offer = I.langOffer ? `<div class="lang-offer" data-no-tr>${I.langOffer === "hi" ? "हिंदी में बात करें?" : "Continue in English?"}
       <button class="btn small" data-act="set-lang" data-v="${I.langOffer}">${I.langOffer === "hi" ? "हाँ, हिंदी" : "Yes, English"}</button>
       <button class="btn small secondary" data-act="lang-offer-no">${S.lang === "hi" ? "नहीं" : "No"}</button></div>` : "";
@@ -634,7 +657,8 @@ function view1() {
       <div class="chat" id="chat" aria-live="polite">${msgs}${!I.busy && !I.done && (I.choices || []).length && !rec ? `<div class="quick" role="group" aria-label="Quick answers" data-no-tr>${I.choices.map((c) => `<button class="qchip" data-act="quick" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}${rec && ui.liveText ? `<div class="msg user live" id="live-cap" data-no-tr>${esc(ui.liveText)}</div>` : ""}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
       <div class="as-foot">
         ${offer}
-        ${SR ? `<div class="mode">${seg("set-mode", [["text", "Type"], ["voice", "Talk"]], voice ? "voice" : "text")}</div>` : ""}
+        ${SR ? `<div class="mode">${seg("set-mode", [["text", "Type"], ["voice", "Talk hands-free"]], voice ? "voice" : "text")}</div>` : ""}
+        ${note}
         ${voice && SR ? voiceCtl : textCtl}
       </div>
     </section>
@@ -723,7 +747,7 @@ async function intakeTurn(text, viaVoice, alts, extra) {
   try {
     const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, ai, alts, fix }) => ({ role, slot, text, ...(ai !== undefined ? { ai } : {}), ...(alts ? { alts } : {}), ...(fix ? { fix } : {}) })) });
     if (text && "ai" in r) I.msgs[I.msgs.length - 1].ai = r.ai; // keep the local AI's reading so it isn't asked again
-    if (text && r.redacted) I.msgs[I.msgs.length - 1].text = r.redacted; // an OTP, PIN or password is never kept
+    if (text && r.redacted) { const m = I.msgs[I.msgs.length - 1]; m.text = r.redacted; delete m.alts; } // an OTP, PIN or password is never kept
     if (text && r.heard) { const m = I.msgs[I.msgs.length - 1]; m.text = r.heard; delete m.alts; } // what it understood (already scrubbed by the server)
     I.fields = r.fields;
     I.done = r.done;
@@ -737,7 +761,7 @@ async function intakeTurn(text, viaVoice, alts, extra) {
       // say what was noted, pause so it can be corrected, then ask the next question
       speak(r.readback, () => listenForFix((t, alts) => (SAYS_YES.test(t) ? speak(r.speech_rest) : intakeTurn(t, true, alts, { fix: true })),
         () => speak(r.speech_rest)));
-    } else if (viaVoice || I.mode === "voice") speak(r.speech || r.reply);
+    } else if ((viaVoice || I.mode === "voice") && !ui.hfPaused) speak(r.speech || r.reply); // paused: quiet until Resume
   } catch (e) { toast("Something went wrong. Please try again in a moment."); I.busy = false; setV("idle"); }
   render(); scrollChat();
   const box = $("#chat-input"); if (box && (text || !EMBED) && !viaVoice && I.mode !== "voice") box.focus(); // inside the website, the greeting must not pull the page down
@@ -785,7 +809,7 @@ function voiceSelect() {
 function sentences(text) {
   return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
 }
-function handsFree() { return S.intake.mode === "voice" && !S.intake.done && S.step === 1 && S.intake.view === "chat"; }
+function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && !S.intake.done && S.step === 1 && S.intake.view === "chat"; }
 function speak(text, onDone) {
   if (!window.speechSynthesis || !text) { if (onDone) onDone(); return; }
   speechSynthesis.cancel();
@@ -860,6 +884,7 @@ function stopMeter() {
 }
 /** Live captions: what the person is saying, shown as they say it. */
 function live(text) {
+  text = hideSecrets(text); // an OTP or PIN said out loud is never shown
   ui.liveText = text;
   let el = $("#live-cap");
   if (!el && text && $("#chat")) { el = document.createElement("div"); el.className = "msg user live"; el.id = "live-cap"; el.setAttribute("data-no-tr", ""); $("#chat").appendChild(el); }
@@ -879,7 +904,7 @@ function listenForFix(onHeard, onSilence) {
     if (heard || rec !== r) return;
     r.onend = null; try { r.abort(); } catch (e) { /* already stopped */ }
     rec = null; ui.fixWindow = false; setV("idle"); render(); onSilence();
-  }, 3000);
+  }, HF.fixMs);
   r.onresult = (e) => {
     heard = true;
     const res = Array.from(e.results);
@@ -896,45 +921,74 @@ function listenForFix(onHeard, onSilence) {
   try { r.start(); } catch (e) { clearTimeout(quiet); rec = null; ui.fixWindow = false; onSilence(); }
 }
 const SAYS_YES = /^\W*(yes|yeah|yep|right|correct|that'?s right|ok(ay)?|haan|ha|ji|sahi|हाँ|हां|जी|सही)\W*$/i;
-let silentTries = 0;
+/* ---------- hands-free listening (ADR 019) ----------
+ * Timings in milliseconds; a test can set window.GHA_HF before the page loads to make them short. */
+const HF = Object.assign({ silenceMs: 1300, patientMs: 2000, noSpeechMs: 8000, capMs: 25000, fixMs: 3000 }, window.GHA_HF || {});
+const MIC_FATAL = ["not-allowed", "service-not-allowed", "audio-capture", "network"]; // voice can't work here: go back to typing
+const SORRY = "Sorry, I didn't catch that. Please say it again, or type it.";
+let hfMisses = 0, recTimers = [];
+function clearRecTimers() { recTimers.forEach(clearTimeout); recTimers = []; }
+/** Stop listening without sending anything (the person typed, paused or stopped). */
+function cancelListen() {
+  clearRecTimers();
+  if (rec) { const r = rec; rec = null; r.onend = null; r.onerror = null; r.onresult = null; try { r.abort(); } catch (e) { /* already stopped */ } }
+  stopMeter(); ui.fixWindow = false; live("");
+}
+function quiet() { cancelListen(); stopBargeIn(); sayGen++; if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); }
+function focusBox() { setTimeout(() => { const box = $("#chat-input"); if (box) box.focus(); }, 0); }
+function pauseHandsFree(note) { quiet(); ui.hfPaused = true; ui.hfNote = note || ""; render(); focusBox(); }
+function stopHandsFree(note) { quiet(); S.intake.mode = "text"; ui.hfPaused = false; ui.hfNote = note || ""; hfMisses = 0; save(); render(); focusBox(); }
+/** Nothing was heard: say so once and listen again; the second time, pause and let the person type. */
+function heardNothing() {
+  hfMisses++;
+  if (hfMisses >= 2) return pauseHandsFree("I couldn't hear you, so hands-free is paused. Type your answer, or tap Resume.");
+  ui.hfNote = SORRY; render();
+  speak(S.lang === "hi" ? "माफ़ कीजिए, मैं सुन नहीं पाई। कृपया फिर से बोलिए, या लिख दीजिए।" : SORRY); // when it ends, hands-free listens again
+}
 function listen(heardSoFar = "") {
   if (rec) { rec.stop(); return; }
   stopBargeIn(); sayGen++;
   if (window.speechSynthesis) speechSynthesis.cancel();
-  let said = "", alts = [];
+  clearRecTimers();
+  let said = "", alts = [], missed = false, failed = "";
   const join = (t) => (heardSoFar ? heardSoFar + " " : "") + t;
-  rec = new SR();
-  rec.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
-  rec.interimResults = true;
-  rec.maxAlternatives = 4; // other guesses at what was said; the assistant tries them if the first makes no sense
+  const r = rec = new SR();
+  r.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
+  r.interimResults = true;
+  r.maxAlternatives = 4; // other guesses at what was said; the assistant tries them if the first makes no sense
   // Numbers are often read out slowly, with pauses: for these questions keep listening until ~2 s of silence.
   const asking = String((S.intake.msgs.filter((m) => m.role === "agent").pop() || {}).slot || "").replace(/^re:/, "");
   const patient = ["utr", "payee", "amount"].includes(asking);
-  let quiet = 0;
-  if (patient) { rec.continuous = true; setTimeout(() => { if (rec && rec.continuous) rec.stop(); }, 25000); }
-  rec.onresult = (e) => {
+  if (patient) r.continuous = true;
+  const done = () => { if (rec === r) { try { r.stop(); } catch (e) { /* already stopped */ } } };
+  let pause = 0;
+  recTimers.push(setTimeout(done, HF.capMs)); // never listen for more than ~25 s
+  if (!heardSoFar) recTimers.push(setTimeout(() => { if (rec === r && !said.trim()) { missed = true; done(); } }, HF.noSpeechMs));
+  r.onresult = (e) => {
     const res = Array.from(e.results);
-    said = res.map((r) => r[0].transcript).join(" ");
-    const last = res[res.length - 1], before = res.slice(0, -1).map((r) => r[0].transcript).join(" ");
+    said = res.map((x) => x[0].transcript).join(" ");
+    const last = res[res.length - 1], before = res.slice(0, -1).map((x) => x[0].transcript).join(" ");
     alts = last ? Array.from(last).slice(1).map((a) => join((before ? before + " " : "") + a.transcript).trim()).filter(Boolean) : [];
     live(join(said));
-    if (patient) { clearTimeout(quiet); quiet = setTimeout(() => { if (rec) rec.stop(); }, 2000); }
+    // the person stopped talking: send it after a short silence (the browser may also end on its own)
+    clearTimeout(pause); pause = setTimeout(done, patient ? HF.patientMs : HF.silenceMs); recTimers.push(pause);
   };
-  rec.onerror = (e) => {
+  r.onerror = (e) => {
     if (e.error === "aborted") return;
-    if (e.error === "no-speech" && handsFree() && silentTries < 1) { // silence: one gentle nudge, then wait for a tap
-      silentTries++;
-      rec.onend = () => { rec = null; stopMeter(); setV("idle"); live(""); render(); speak(S.lang === "hi" ? "आराम से बोलिए, मैं सुन रही हूँ।" : "Take your time. I'm listening."); };
-      return;
-    }
+    if (e.error === "no-speech") { missed = true; return; }
+    if (MIC_FATAL.includes(e.error)) { failed = e.error; return; }
     toast(MIC_ERRORS[e.error] || "I couldn't hear that. Try again, or type.");
   };
-  rec.onend = () => {
-    rec = null; stopMeter(); setV("idle"); live(""); render();
+  r.onend = () => {
+    if (rec !== r) return;
+    clearRecTimers(); rec = null; stopMeter(); setV("idle"); live(""); render();
+    if (failed) return stopHandsFree(MIC_ERRORS[failed]);
     const all = join(said).trim();
-    if (all) { silentTries = 0; intakeTurn(all, true, alts); }
+    if (all) { hfMisses = 0; ui.hfNote = ""; intakeTurn(all, true, alts); } // the same path as typing: the server hides any OTP or PIN
+    else if (handsFree()) heardNothing();
+    else if (missed) toast(MIC_ERRORS["no-speech"]);
   };
-  try { rec.start(); } catch (e) { rec = null; toast("I couldn't hear that. Try again, or type."); return; }
+  try { r.start(); } catch (e) { rec = null; clearRecTimers(); if (handsFree()) stopHandsFree("I couldn't hear that. Try again, or type."); else toast("I couldn't hear that. Try again, or type."); return; }
   setV("listening");
   render();
   if (heardSoFar) live(heardSoFar);
@@ -1766,7 +1820,7 @@ const ACTIONS = {
     if (!mid) I.msgs = []; // greet again in the new language
     render();
     // mid-conversation: ask the current question again, in the new language
-    if (mid && S.screen !== "home" && S.screen !== "welcome" && S.step === 1 && I.view === "chat" && !I.done && !I.busy) { stopSpeaking(); intakeTurn(""); }
+    if (mid && S.screen !== "home" && S.screen !== "welcome" && S.step === 1 && I.view === "chat" && !I.done && !I.busy) { cancelListen(); stopSpeaking(); intakeTurn(""); }
   },
   close() { closeOverlay(); },
   "close-bg"(el, ev) { if (ev.target === el && !String(ui.overlay?.kind).startsWith("study")) closeOverlay(); },
@@ -1792,27 +1846,39 @@ const ACTIONS = {
     if (!/^GH-[A-Z0-9-]{3,30}$/.test(id)) { const m = $("#open-msg"); if (m) m.textContent = "A case ID looks like GH-0106-ABCD."; return; }
     loadCase(id);
   },
-  "chat-send"() { const box = $("#chat-input"); const text = (box ? box.value : "").trim(); if (text) intakeTurn(text); },
-  "chat-mic"() { silentTries = 0; if (vstate === "speaking") stopSpeaking(); if (SR) listen(); },
+  "chat-send"() {
+    const box = $("#chat-input"); const text = (box ? box.value : "").trim();
+    if (!text || S.intake.busy) return;
+    if (S.intake.mode === "voice") { quiet(); ui.hfNote = ""; hfMisses = 0; } // typing wins over listening; hands-free carries on after the reply
+    intakeTurn(text);
+  },
+  "chat-mic"() { hfMisses = 0; if (vstate === "speaking") stopSpeaking(); if (SR) listen(); },
+  "hf-pause"() { pauseHandsFree(""); },
+  "hf-resume"() { // ask the last question again, then listen
+    ui.hfPaused = false; ui.hfNote = ""; hfMisses = 0;
+    const last = S.intake.msgs.filter((m) => m.role === "agent").pop();
+    render();
+    if (last && window.speechSynthesis) speak(last.speech || last.text); else if (SR) listen();
+  },
+  "hf-stop"() { stopHandsFree(""); },
   quick(el) {
     if (S.intake.busy) return;
-    if (rec) { rec.onend = null; try { rec.abort(); } catch (e) { /* already stopped */ } rec = null; stopMeter(); live(""); }
-    stopBargeIn(); sayGen++; if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle");
+    quiet();
     intakeTurn(el.dataset.v, S.intake.mode === "voice");
   },
   replay(el) { const m = S.intake.msgs[+el.dataset.i]; if (m) { sayGen++; speak(m.speech || m.text); } },
   "lang-offer-no"() { S.intake.langOffer = ""; render(); },
   "intake-review"() {
-    if (rec) { rec.onend = null; rec.stop(); rec = null; }
-    stopBargeIn(); sayGen++; live("");
-    stopMeter(); if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle");
+    quiet(); ui.hfNote = "";
     S.intake.view = "review"; S.intake.review = null; render(true);
   },
   "stop-speaking"() { stopSpeaking(); if (S.intake.mode === "voice") listen(); },
   "set-mode"(el) {
-    S.intake.mode = el.dataset.v;
-    if (el.dataset.v === "text") { if (rec) rec.stop(); stopSpeaking(); }
-    else if (SR && !S.intake.busy && !rec) { save(); render(); listen(); return; } // Talk: start listening straight away
+    if (el.dataset.v === "text") return stopHandsFree("");
+    // "Talk hands-free": this one real tap lets the browser use the microphone and speech; from here the
+    // assistant listens, sends and replies by itself until it has what it needs (ADR 019)
+    S.intake.mode = "voice"; ui.hfPaused = false; ui.hfNote = ""; hfMisses = 0;
+    if (SR && !S.intake.busy && !rec) { save(); render(); listen(); return; }
     save(); render();
   },
   "set-lang"(el) { S.intake.langOffer = ""; if (S.lang !== el.dataset.v) ACTIONS.lang(); else render(); },
@@ -1978,7 +2044,14 @@ function onInput(ev) {
   const key = el.dataset?.in;
   if (!key) return;
   if ((ev.type === "change") !== ON_CHANGE(el)) return; // handle each control once
-  if (key === "chat") { S.intake.draft = el.value; return; }
+  if (key === "chat") {
+    S.intake.draft = el.value;
+    if (S.intake.mode === "voice" && (rec || vstate === "speaking")) { // typing at any moment stops the listening (and speaking)
+      quiet(); const mic = $("#mic"); if (mic) mic.classList.remove("on");
+      const h = $("#vhint"); if (h) h.textContent = S.lang === "hi" ? "लिखकर भेजें, फिर मैं फिर से सुनूँगी।" : "Send what you typed, and I'll listen again after my reply.";
+    }
+    return;
+  }
   if (key === "voice") {
     try { localStorage.setItem(VOICE_KEY + S.lang, el.value); } catch (e) { /* private mode: this visit only */ }
     delete voicePick[S.lang];

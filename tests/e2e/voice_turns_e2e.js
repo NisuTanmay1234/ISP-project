@@ -1,7 +1,7 @@
 /* Step 1 talk mode: how the assistant takes turns, with stand-ins for the browser's speech services.
  * Checks: the best installed voice is chosen and replies are spoken a sentence at a time; its own voice
- * coming back through the speakers doesn't interrupt it; the person talking does; silence gets one gentle
- * nudge; live captions show while listening.
+ * coming back through the speakers doesn't interrupt it; the person talking does; silence gets one short
+ * "didn't catch that"; live captions show while listening.
  *   python3 server.py   then   node tests/e2e/voice_turns_e2e.js
  */
 const { chromium } = require("playwright");
@@ -96,7 +96,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   await p.evaluate(() => { window.__plan.push({ say: "" }); const u = window.__utter[window.__utter.length - 1]; u.onend && u.onend(); });
   await p.waitForFunction((b) => window.__utter.length > b && document.querySelector(".assistant").dataset.st === "speaking", b2);
   await p.evaluate(() => { window.__plan.push({ silence: true }); const u = window.__utter[window.__utter.length - 1]; u.onend && u.onend(); });
-  await p.waitForFunction(() => window.__utter.some((u) => /Take your time/.test(u.text)), null, { timeout: 5000 }).then(() => ok(true, "silence gets one gentle nudge"), () => ok(false, "silence gets one gentle nudge"));
+  await p.waitForFunction(() => /didn't catch that\. Please say it again, or type it/.test(window.__utter.map((u) => u.text).join(" ")), null, { timeout: 5000 }).then(() => ok(true, "silence: it says it didn't catch that and asks again (ADR 019)"), () => ok(false, "silence: it says it didn't catch that and asks again (ADR 019)"));
 
   // the person can choose another voice; it is remembered and used from then on
   await p.waitForSelector('[data-in="voice"]');

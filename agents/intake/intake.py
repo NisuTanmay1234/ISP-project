@@ -421,7 +421,15 @@ def _amount_raw(text: str, loose: bool) -> int | None:
     t = text.lower().replace(",", "")
     m = re.search(r"(\d+(?:\.\d+)?)\s*(lakh|lac|लाख)", t)
     if m:
-        return round(float(m[1]) * 100000)
+        # "1 lakh 20 thousand (and) 500" adds up: don't stop at the lakh part.
+        rest = t[m.end():m.end() + 40]
+        k = re.match(r"\s*(?:and\s+|aur\s+|और\s+)?(\d+)\s*(?:k|thousand|hazar|hazaar|हज़?ार)\b", rest)
+        extra = int(k[1]) * 1000 if k and int(k[1]) < 100 else 0
+        h = re.match(r"\s*(?:and\s+|aur\s+|और\s+)?(\d{1,3})\b(?!\s*(?:lakh|lac|लाख|k\b|thousand|hazar|hazaar|हज़?ार))",
+                     rest[k.end():] if extra else rest)
+        if h and int(h[1]) < 1000 and not re.match(r"\s*\d{4,}", rest):
+            extra += int(h[1]) if extra else 0  # a bare number only counts after a thousand part ("1 lakh 20 thousand 500")
+        return round(float(m[1]) * 100000) + extra
     m = re.search(r"(\d+(?:\.\d+)?)\s*(k|thousand|hazar|hazaar|हज़?ार)\b", t)
     if m:
         return round(float(m[1]) * 1000)

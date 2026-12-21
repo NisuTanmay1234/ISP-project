@@ -44,6 +44,22 @@ synthesis (Chrome, Edge, Safari): no account, no key, no cost ([ADR 015](docs/ad
 The voice intake from issue #35 was built this way, **without Sarvam AI**: there is no Sarvam key to set up, and
 `server.py` calls no paid service.
 
+**Hands-free** ([ADR 019](docs/adr/019-hands-free-step-1.md)): on Step 1, tap **Talk hands-free** once (the browser
+needs one tap to use the microphone and to speak). From then on there is nothing to tap: the assistant says its
+question, listens when it has finished speaking, sends your answer about 1.3 seconds after you stop talking, and says
+the next question, until it has what it needs. Then tap “Review my details”; the details count only after you check
+them and press “Confirm details”, as before.
+
+- **Pause** stops listening (Resume asks the last question again); **Stop** goes back to typing. Typing at any moment
+  stops the listening and sends what you typed; hands-free carries on after the reply.
+- If it hears nothing, it says “Sorry, I didn't catch that. Please say it again, or type it.” and listens once more;
+  after a second silence it pauses and puts the cursor in the typing box.
+- It listens in the language chosen at the top (English or हिंदी). Never say an OTP or PIN; if one is said, it is hidden
+  in the captions and in the chat, as when typed.
+- Browsers: Chrome, Edge and Safari (desktop and phone). Firefox has no speech recognition, so it shows typing with a
+  note; a blocked or missing microphone also falls back to typing. Chrome and Edge send the audio to Google's or
+  Microsoft's speech service; Safari uses Apple's.
+
 The optional voice assistant **PaisaBodyguard** (a separate talking guide that explains scams and the steps) has three
 providers, chosen with `VOICE_PROVIDER` in `.env`: `local` (free, on a Mac), `anvevoice` (free plan) or `openai` (paid).
 With none set up, the app works the same without it.
@@ -109,6 +125,12 @@ Open **http://localhost:8000/app/?study=1** to time a volunteer on a made-up cas
 times, Back/Help taps and a 1–7 ease score are kept, in the git-ignored `study/results.csv`).
 `python3 scripts/study_report.py` writes the summary. How to run it: [docs/testing/usability-test.md](docs/testing/usability-test.md).
 
+### Results
+
+[docs/results/RESULTS.md](docs/results/RESULTS.md) gives every success measure in `docs/DESIGN.md` with its target,
+the measured value and how it was measured, each marked MEASURED, TARGET-ONLY or NOT MEASURED. Regenerate it before
+the demo with `python3 scripts/results_report.py --browser` (`--browser` also times a scripted run in Chromium).
+
 ### The seven steps
 
 The web app (`web/`, served by `server.py`) follows the v2 wireframes in `docs/wireframes/`. Its home screen offers **Call 1930 now** (free, 24 hours; a plain `tel:1930` link, never a gate) above **Talk to the assistant** (PR #55, ADR 017, proposed). Then:
@@ -167,6 +189,7 @@ Browser tests (need Node.js and Playwright: `npm install -g playwright && npx pl
 | `node tests/e2e/journeys_e2e.js` | Eight customer journeys end to end (UPI scam, unauthorised debit, no UTR, missing answers, corrections, Hindi, voice and text, going back), the website's embedded assistant, phone and desktop layouts |
 | `node tests/e2e/intake_e2e.js` | Step 1 conversation, review, editing and confirming |
 | `node tests/e2e/voice_turns_e2e.js` | Talk mode turn-taking with stand-in speech services |
+| `node tests/e2e/handsfree_e2e.js` | Hands-free Step 1: several turns with no taps, silence, Pause/Resume, typing mid-listen, OTP hidden, fallbacks, Hindi, Confirm still a real click |
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
 | `node tests/e2e/mask_e2e.js` | Account masking in the browser matches Python |
 | `node tests/e2e/study_e2e.js` | The booth timed test |
@@ -228,7 +251,7 @@ Then make a public link (free, about 5 minutes):
 1. Go to **share.streamlit.io** and click **Continue with GitHub**. Use a GitHub account that can see
    `NisuTanmay1234/ISP-project`, and allow Streamlit to read your repositories when GitHub asks.
 2. Click **Create app** (top right), then **Deploy a public app from GitHub**.
-3. Fill in: **Repository** `NisuTanmay1234/ISP-project`, **Branch** `main`, **Main file path** `app.py`.
+3. Fill in: **Repository** `NisuTanmay1234/ISP-project`, **Branch** `main`, **Main file path** `app.py`. Use `app.py`, not `server.py`: Streamlit can't host the web server (if `server.py` is picked by mistake it now opens the Streamlit app instead of crashing, issue #61).
    Optionally pick a name under **App URL** (for example `golden-hour-assistant`).
 4. Click **Advanced settings**, choose **Python 3.12**, leave **Secrets** empty (demo mode needs no key),
    and click **Save**.
@@ -294,6 +317,7 @@ ISP-project/
 │   ├── booth_data.py · capture_booth_media.js   # website numbers and screenshots
 │   ├── demo_video/        # records and captions the 3-minute demo video
 │   ├── reader_eval.py · study_report.py          # accuracy and timed-test reports
+│   ├── results_report.py                         # docs/results/RESULTS.md: measured vs target
 │   ├── anvevoice_knowledge.py                    # knowledge file for the AnveVoice widget
 │   ├── i18n/              # Hindi text for the app and website (build.py makes the files)
 │   └── local_voice/       # free local voice engine and AI on a Mac (setup_mac.sh, run.sh)
@@ -301,10 +325,11 @@ ISP-project/
 │   └── e2e/               # browser tests (python3 server.py, then node tests/e2e/<name>.js)
 │
 ├── docs/
-│   ├── DESIGN.md · MILESTONES.md
+│   ├── DESIGN.md · MILESTONES.md · RETROSPECTIVE.md
 │   ├── adr/               # decisions, 011 onward
 │   ├── demo/              # the 3-minute demo video
 │   ├── research/          # product report, product ideas, research notes
+│   ├── results/           # RESULTS.md: measured vs target for each success measure
 │   ├── review/            # Hindi review sheets, rulebook source check
 │   ├── testing/           # booth timed test: how to run it, results
 │   ├── anvevoice/ · wireframes/
