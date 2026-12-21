@@ -1,6 +1,6 @@
 /* The 3D story on the home page (js/story3d.js): scroll down to play it, or swipe / use the arrows to jump
  * between its five chapters. The stage is drawn at 1280×720 and scaled to fit the window. */
-.s3 { position: relative; height: 650vh; background: #070d22; color: #fff; }
+.s3 { position: relative; height: 1100vh; background: #070d22; color: #fff; }
 .s3-pin { position: sticky; top: 58px; height: calc(100vh - 58px); overflow: hidden; touch-action: pan-y;
   background:
     radial-gradient(60vw 40vw at 72% 38%, rgba(240, 162, 74, 0.16), transparent 60%),

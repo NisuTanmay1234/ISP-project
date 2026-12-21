@@ -28,8 +28,8 @@
     stars.push({ el, x: (rnd() - 0.5) * 2, y: (rnd() - 0.5) * 2, z: rnd() });
   }
   const PEAKS = [5.2, 10.4, 16.6, 24.2];
-  const warp = (t) => 0.05 + 1.6 * PEAKS.reduce((s, c) => s + Math.exp(-Math.pow((t - c) / 0.5, 2)), 0) + (t < 2 ? (2 - t) * 0.6 : 0);
-  const travel = (t) => 0.36 * (0.05 * t + 1.6 * PEAKS.reduce((s, c) => s + 0.443 * (1 + Math.tanh(2.4 * (t - c))), 0)
+  const warp = (t) => 0.05 + 0.9 * PEAKS.reduce((s, c) => s + Math.exp(-Math.pow((t - c) / 0.5, 2)), 0) + (t < 2 ? (2 - t) * 0.6 : 0);
+  const travel = (t) => 0.36 * (0.05 * t + 0.9 * PEAKS.reduce((s, c) => s + 0.443 * (1 + Math.tanh(2.4 * (t - c))), 0)
     + (t < 2 ? 0.6 * (2 * t - t * t / 2) : 1.2));
   for (let i = 0; i < 7; i++) $("s3c-prog").insertAdjacentHTML("beforeend", '<div class="s3-seg"><i id="s3c-pg' + i + '"></i></div>');
 
@@ -154,8 +154,22 @@
   const tick = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
   function goTo(i) {
     i = clamp(i, 0, CHAPTERS.length - 1);
-    window.scrollTo({ top: top() + (CHAPTERS[i][1] / T) * span(), behavior: reduce.matches ? "auto" : "smooth" });
+    const to = top() + (CHAPTERS[i][1] / T) * span(), from = window.scrollY;
+    cancelAnimationFrame(glide);
+    if (reduce.matches) return window.scrollTo(0, to);
+    // a slow glide (about 2–4 s), so the chapter's animation plays at an easy pace on the way
+    const ms = clamp(Math.abs(to - from) / span() * T * 450, 1200, 4000), t0 = performance.now();
+    const stepGlide = (now) => {
+      const k = clamp((now - t0) / ms);
+      window.scrollTo(0, from + (to - from) * ease(k));
+      if (k < 1) glide = requestAnimationFrame(stepGlide);
+    };
+    glide = requestAnimationFrame(stepGlide);
   }
+  let glide = 0;
+  ["wheel", "touchstart", "keydown"].forEach((ev) => window.addEventListener(ev, (e) => {
+    if (ev !== "keydown" || /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key)) cancelAnimationFrame(glide); // the person takes over
+  }, { passive: true }));
   const step = (d) => goTo(chapterAt(timeNow() + 0.3) + d);
 
   $("s3-nav").addEventListener("click", (e) => {
