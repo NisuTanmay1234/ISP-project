@@ -24,6 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/story3d.css" />
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -76,6 +77,122 @@
         </div>
         <p class="app-offline-note" id="app-offline-note" hidden>A recorded walkthrough on a made-up case. Try the live assistant at our booth.</p>
         <button class="btn btn-ghost btn-sm app-max-btn" id="app-max" type="button" aria-pressed="false">Full screen</button>
+      </div>
+    </section>
+
+    <!-- 3D story: scroll to play it; swipe, the arrows or the chapter buttons jump between chapters (js/story3d.js) -->
+    <section class="s3" id="story3d" data-view="overview" aria-labelledby="s3-title">
+      <div class="s3-pin" id="s3-pin">
+        <div class="s3-progress" id="s3-progress" aria-hidden="true"></div>
+        <h2 class="s3-sr" id="s3-title">The app in five short scenes</h2>
+        <ol class="s3-sr">
+          <li>Intro: Golden Hour Assistant. The first hour decides whether the money can be stopped.</li>
+          <li>About the app: talk, check, act. It never asks for your OTP, PIN or a fee.</li>
+          <li>How to try it: open the website, talk to the assistant, then check and confirm.</li>
+          <li>A sample case with made-up data: a fake KYC link, ₹25,000 paid by UPI; a complaint, a bank letter and deadlines.</li>
+          <li>Talk. Check. Act, in the first hour.</li>
+        </ol>
+        <p class="s3-hint" aria-hidden="true">Scroll or swipe ↕ ↔</p>
+        <div class="s3-stars" id="s3-stars" aria-hidden="true"></div>
+        <div class="s3-stage" id="s3-stage" aria-hidden="true">
+          <div class="s3-world">
+            <div class="s3-scene" id="s3a">
+              <div class="s3-c" id="s3a-clock"><div class="s3-clock"><svg viewBox="0 0 300 300">
+                <rect width="300" height="300" rx="70" fill="#0c0d10" id="s3a-tile" opacity="0"/>
+                <circle cx="150" cy="150" r="96" fill="none" stroke="#ece6da" stroke-width="12"/>
+                <line x1="150" y1="150" x2="150" y2="84" stroke="#ece6da" stroke-width="12" stroke-linecap="round" id="s3a-hand"/>
+                <path id="s3a-arc" class="s3-glow" d="" fill="none" stroke="#f0a24a" stroke-width="22" stroke-linecap="round"/>
+              </svg></div></div>
+              <div class="s3-tag" id="s3a-t" style="top:520px">
+                <p class="s3-eyebrow">After an online payment scam</p>
+                <p class="s3-h1">Golden Hour Assistant</p>
+                <p class="s3-muted">The first hour decides whether the money can be stopped.</p>
+              </div>
+            </div>
+
+            <div class="s3-scene" id="s3b">
+              <div class="s3-tag" id="s3b-t" style="top:70px"><p class="s3-eyebrow">About the app</p><p class="s3-h2"><span class="s3-gold">Talk. Check. Act.</span></p></div>
+              <div class="s3-c">
+                <div class="s3-card" id="s3b-1"><div class="s3-ic b">🎙️</div><b>Talk</b><p>Voice or text, in English or Hindi. One short question at a time.</p></div>
+                <div class="s3-card" id="s3b-2"><div class="s3-ic t">✅</div><b>Check</b><p>You confirm every detail. Nothing counts until you say so.</p></div>
+                <div class="s3-card" id="s3b-3"><div class="s3-ic g">⚡</div><b>Act</b><p>Next steps, complaint details, a bank letter and your deadlines.</p></div>
+              </div>
+              <div class="s3-c"><div class="s3-badge" id="s3b-sh">🛡️ Never asks for your OTP, PIN or a fee</div></div>
+            </div>
+
+            <div class="s3-scene" id="s3c">
+              <div class="s3-tag" id="s3c-t" style="top:46px"><p class="s3-eyebrow">How to try it</p><p class="s3-h2"><span class="s3-gold">Three steps to help</span></p></div>
+              <div class="s3-c" id="s3c-b">
+                <div class="s3-browser" data-no-tr>
+                  <div class="s3-bar"><span class="s3-dot" style="background:#ff5f57"></span><span class="s3-dot" style="background:#febc2e"></span><span class="s3-dot" style="background:#28c840"></span><span class="s3-url">nisutanmay1234.github.io/ISP-project</span></div>
+                  <div class="s3-bhero">
+                    <p class="s3-eyebrow">Help after an online payment scam</p>
+                    <h3>The first hour after a fraud decides whether the money can be stopped.</h3>
+                    <span class="s3-bbtn s3-bgold">Call 1930 now</span><span class="s3-bbtn s3-bwhite" id="s3c-talk">Talk to the assistant →</span>
+                  </div>
+                </div>
+                <div class="s3-cursor" id="s3c-cur">👆</div>
+              </div>
+              <div class="s3-c">
+                <div class="s3-step" id="s3c-1"><div class="s3-num">1</div><div><b>Open the website</b><span>Phone or laptop, nothing to install</span></div></div>
+                <div class="s3-step" id="s3c-2"><div class="s3-num">2</div><div><b>Talk to the assistant</b><span>Type, or press Talk and speak</span></div></div>
+                <div class="s3-step" id="s3c-3"><div class="s3-num">3</div><div><b>Check and confirm</b><span>Then follow 7 guided steps</span></div></div>
+              </div>
+              <div class="s3-c"><div class="s3-prog" id="s3c-prog"></div></div>
+            </div>
+
+            <div class="s3-scene" id="s3d">
+              <div class="s3-tag" id="s3d-t" style="top:40px"><p class="s3-eyebrow">A sample case · made-up data</p><p class="s3-h2"><span class="s3-gold">A fake KYC link</span></p></div>
+              <div class="s3-c" id="s3d-p">
+                <div class="s3-phone" data-no-tr><div class="s3-screen">
+                  <div class="s3-ph"><svg width="30" height="30" viewBox="0 0 300 300"><circle cx="150" cy="150" r="96" fill="none" stroke="#ece6da" stroke-width="18"/><line x1="150" y1="150" x2="150" y2="84" stroke="#ece6da" stroke-width="18" stroke-linecap="round"/><path d="M150 54 A96 96 0 0 1 198 67" fill="none" stroke="#f0a24a" stroke-width="30" stroke-linecap="round"/></svg>
+                    <div><b>Golden Hour Assistant</b><small id="s3d-status">● Listening…</small></div></div>
+                  <p class="s3-msg s3-bot" id="s3d-m1" style="top:80px">What happened? Tell me in a few words.</p>
+                  <p class="s3-msg s3-me" id="s3d-m2" style="top:150px">I paid ₹25,000 on a KYC link yesterday, by UPI.</p>
+                  <p class="s3-msg s3-bot" id="s3d-m3" style="top:236px">I'm sorry this happened. Noted: ₹25,000, yesterday, UPI. Which bank is it?</p>
+                  <p class="s3-msg s3-me" id="s3d-m4" style="top:336px">Sample Bank.</p>
+                  <p class="s3-msg s3-bot" id="s3d-m5" style="top:392px">Thank you. Please check the summary and confirm.</p>
+                </div></div>
+              </div>
+              <div class="s3-c" data-no-tr>
+                <div class="s3-chip" id="s3d-k1">₹25,000 ✓</div><div class="s3-chip" id="s3d-k2">Yesterday ✓</div>
+                <div class="s3-chip" id="s3d-k3">UPI ✓</div><div class="s3-chip" id="s3d-k4">Fake KYC link ✓</div>
+              </div>
+              <div class="s3-c" data-no-tr>
+                <div class="s3-doc" id="s3d-d1"><div class="h">NCRP COMPLAINT</div><div class="l"></div><div class="l" style="width:70%"></div><div class="l" style="width:85%"></div><div class="l" style="width:60%"></div><span class="s3-stamp">✓ CHECKED</span></div>
+                <div class="s3-doc" id="s3d-d2"><div class="h">BANK DISPUTE LETTER</div><div class="l"></div><div class="l" style="width:80%"></div><div class="l"></div><div class="l" style="width:55%"></div><span class="s3-stamp">✓ CHECKED</span></div>
+                <div class="s3-doc" id="s3d-d3"><div class="h">YOUR DEADLINES</div><div class="dl">⏱ Tell your bank: <b>within 3 working days</b></div><div class="dl">📄 Bank reply: <b>tracked</b></div><div class="dl">✅ Complaint number: <b>saved</b></div></div>
+              </div>
+            </div>
+
+            <div class="s3-scene" id="s3e">
+              <div class="s3-c" id="s3e-clock"><div class="s3-clock"><svg viewBox="0 0 300 300">
+                <rect width="300" height="300" rx="70" fill="#0c0d10"/>
+                <circle cx="150" cy="150" r="96" fill="none" stroke="#ece6da" stroke-width="12"/>
+                <line x1="150" y1="150" x2="150" y2="84" stroke="#ece6da" stroke-width="12" stroke-linecap="round"/>
+                <path class="s3-glow" d="M150 54 A96 96 0 0 1 198 67" fill="none" stroke="#f0a24a" stroke-width="22" stroke-linecap="round"/>
+              </svg></div></div>
+              <div class="s3-tag" id="s3e-t" style="top:500px">
+                <p class="s3-h1">Golden Hour Assistant</p>
+                <p class="s3-muted">Talk. Check. Act, in the first hour.</p>
+                <p class="s3-small">English · हिंदी · Voice or text · Free</p>
+              </div>
+            </div>
+          </div>
+          <p class="s3-cap" id="s3-cap1">Calling 1930 is recommended, never required</p>
+          <p class="s3-cap" id="s3-cap2">Drafted, then checked by a separate AI step · deadlines from official rules</p>
+          <p class="s3-cap" id="s3-cap3">Demo with made-up cases</p>
+          <div class="s3-flash" id="s3-flash"></div>
+        </div>
+        <nav class="s3-nav" id="s3-nav" aria-label="Story chapters">
+          <button type="button" class="s3-arrow" data-s3="prev" aria-label="Previous chapter">←</button>
+          <button type="button" data-s3="0" aria-label="Intro"><span class="s3-n">1</span><span class="s3-label">Intro</span></button>
+          <button type="button" data-s3="1" aria-label="About the app"><span class="s3-n">2</span><span class="s3-label">About the app</span></button>
+          <button type="button" data-s3="2" aria-label="How to try"><span class="s3-n">3</span><span class="s3-label">How to try</span></button>
+          <button type="button" data-s3="3" aria-label="Sample case"><span class="s3-n">4</span><span class="s3-label">Sample case</span></button>
+          <button type="button" data-s3="4" aria-label="Get started"><span class="s3-n">5</span><span class="s3-label">Get started</span></button>
+          <button type="button" class="s3-arrow" data-s3="next" aria-label="Next chapter">→</button>
+        </nav>
       </div>
     </section>
 
@@ -302,6 +419,7 @@
   <script src="vendor/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/story3d.js"></script>
   <script type="module">
     import { mountScene } from "./js/scene.bundle.js";
     mountScene(document.getElementById("scene"));

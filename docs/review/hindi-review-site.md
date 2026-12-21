@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-340 lines and 29 patterns.
+376 lines and 29 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -350,6 +350,42 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Step 5 · Report it | चरण 5 · शिकायत करें | |
 | ☐ | Reported through 1930 when ready and added the 14-digit acknowledgement number (optional; 3120 1260 0123 45, made up). | तैयार होने पर 1930 के ज़रिए शिकायत की और 14 अंकों का पावती नंबर जोड़ा (वैकल्पिक; 3120 1260 0123 45, बनाया हुआ)। | |
 | ☐ | Recorded walkthrough of the assistant | असिस्टेंट का रिकॉर्ड किया गया डेमो | |
+| ☐ | The app in five short scenes | पाँच छोटे दृश्यों में ऐप | |
+| ☐ | Intro: Golden Hour Assistant. The first hour decides whether the money can be stopped. | परिचय: गोल्डन ऑवर असिस्टेंट। पहला घंटा तय करता है कि पैसा रोका जा सकता है या नहीं। | |
+| ☐ | About the app: talk, check, act. It never asks for your OTP, PIN or a fee. | ऐप के बारे में: बात करें, जाँचें, कदम उठाएँ। यह कभी आपका OTP, PIN या कोई फ़ीस नहीं माँगता। | |
+| ☐ | How to try it: open the website, talk to the assistant, then check and confirm. | कैसे आज़माएँ: वेबसाइट खोलें, असिस्टेंट से बात करें, फिर जाँचें और पुष्टि करें। | |
+| ☐ | A sample case with made-up data: a fake KYC link, ₹25,000 paid by UPI; a complaint, a bank letter and deadlines. | बनाए हुए डेटा वाला एक नमूना केस: नकली KYC लिंक, UPI से ₹25,000 भेजे गए; एक शिकायत, बैंक को पत्र और समय-सीमाएँ। | |
+| ☐ | Talk. Check. Act, in the first hour. | बात करें। जाँचें। पहले घंटे में कदम उठाएँ। | |
+| ☐ | Scroll or swipe ↕ ↔ | स्क्रॉल या स्वाइप करें ↕ ↔ | |
+| ☐ | After an online payment scam | ऑनलाइन पेमेंट स्कैम के बाद | |
+| ☐ | The first hour decides whether the money can be stopped. | पहला घंटा तय करता है कि पैसा रोका जा सकता है या नहीं। | |
+| ☐ | About the app | ऐप के बारे में | |
+| ☐ | Talk. Check. Act. | बात करें। जाँचें। कदम उठाएँ। | |
+| ☐ | Voice or text, in English or Hindi. One short question at a time. | आवाज़ या टेक्स्ट, अंग्रेज़ी या हिंदी में। एक बार में एक छोटा सवाल। | |
+| ☐ | You confirm every detail. Nothing counts until you say so. | हर जानकारी की पुष्टि आप करते हैं। आपके कहे बिना कुछ नहीं गिना जाता। | |
+| ☐ | Act | कदम उठाएँ | |
+| ☐ | Next steps, complaint details, a bank letter and your deadlines. | अगले कदम, शिकायत की जानकारी, बैंक को पत्र और आपकी समय-सीमाएँ। | |
+| ☐ | 🛡️ Never asks for your OTP, PIN or a fee | 🛡️ कभी आपका OTP, PIN या फ़ीस नहीं माँगता | |
+| ☐ | How to try it | कैसे आज़माएँ | |
+| ☐ | Three steps to help | मदद तक तीन कदम | |
+| ☐ | Open the website | वेबसाइट खोलें | |
+| ☐ | Phone or laptop, nothing to install | फ़ोन या लैपटॉप, कुछ इंस्टॉल नहीं करना | |
+| ☐ | Type, or press Talk and speak | टाइप करें, या Talk दबाकर बोलें | |
+| ☐ | Check and confirm | जाँचें और पुष्टि करें | |
+| ☐ | Then follow 7 guided steps | फिर 7 आसान चरणों का पालन करें | |
+| ☐ | A sample case · made-up data | नमूना केस · बनाया हुआ डेटा | |
+| ☐ | A fake KYC link | नकली KYC लिंक | |
+| ☐ | English · हिंदी · Voice or text · Free | English · हिंदी · आवाज़ या टेक्स्ट · मुफ़्त | |
+| ☐ | Calling 1930 is recommended, never required | 1930 पर कॉल करने की सलाह है, यह ज़रूरी नहीं | |
+| ☐ | Drafted, then checked by a separate AI step · deadlines from official rules | पहले ड्राफ़्ट, फिर एक अलग AI चरण से जाँच · समय-सीमाएँ सरकारी नियमों से | |
+| ☐ | Demo with made-up cases | बनाए हुए केसों के साथ डेमो | |
+| ☐ | Intro | परिचय | |
+| ☐ | How to try | कैसे आज़माएँ | |
+| ☐ | Sample case | नमूना केस | |
+| ☐ | Get started | शुरू करें | |
+| ☐ | Story chapters | कहानी के हिस्से | |
+| ☐ | Previous chapter | पिछला हिस्सा | |
+| ☐ | Next chapter | अगला हिस्सा | |
 
 ## Patterns (text with numbers or names in it)
 
