@@ -287,8 +287,16 @@ async function api(method, path, body) {
   });
   let data = {};
   try { data = await res.json(); } catch (e) { /* empty */ }
+  if (res.status === 401 && /sign in/i.test(data.error || "")) askToSignIn(data.error);
   if (!res.ok) { const err = new Error(data.error || `Request failed (${res.status})`); err.errors = data.errors || {}; throw err; }
   return data;
+}
+
+// Hosted with Supabase (Vercel), saving a case or uploading proof needs an account. The answers so far stay in
+// this tab's sessionStorage, so after signing in the person carries on where they were.
+function askToSignIn(msg) {
+  toast((msg || "Please sign in to save a case or upload evidence.") + " Opening sign-in…");
+  setTimeout(() => { (window.top || window).location.href = "/login.html"; }, 1800);
 }
 
 function toast(msg) {
