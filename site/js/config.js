@@ -22,11 +22,13 @@ window.SITE_CONFIG = {
   posterUrl: "",
   demoVideoUrl: "",
 
-  // Supabase Auth and API for the active ISP-project backend.
+  // Supabase Auth: the team project with Google and email sign-in switched on.
   // The publishable key is intended for browser use; never expose secret/service_role keys.
-  supabaseUrl: "https://kfcejsatyzkudxedrgpg.supabase.co",
-  supabaseAnonKey: "sb_publishable_gXVlrww-Q8RXm4DLx_UtFw_VzdLAjY0",
-  apiUrl: "https://kfcejsatyzkudxedrgpg.supabase.co/functions/v1/golden-hour-api",
+  supabaseUrl: "https://xmltdfmchbohweeawjea.supabase.co",
+  supabaseAnonKey: "sb_publishable_cic4T5T_J25_tBi5Z1Etug_7PZyBiVG",
+  // Not used: cases go through the Python API (server.py, or api/index.py on Vercel), which stores
+  // signed-in users' cases in this same Supabase project (supabase/README.md).
+  apiUrl: "",
 
   requireLoginForSandbox: true,
 };

@@ -5,14 +5,45 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+# The app's one list of unsafe wording (issue #23), in English, Hindi and Hinglish. Drafts are checked here
+# (UNSAFE_PATTERNS: a draft may not even name a secret); the assistant's replies and guidance are checked by
+# agents/guidance/guidance.py with the same patterns, where a warning sentence ("never share your OTP") is fine.
+SECRET = r"(?:\b(?:otp|o\.t\.p|pin|m-?pin|upi pin|password|passcode|cvv)\b|ओटीपी|पिन|पासवर्ड)"
+ASK_BEFORE = (r"(?:\b(?:share|send|tell|give|enter|type|provide|read out|say|confirm|forward|need|want)\b"
+              r"|बताएँ|बताइए|बताओ|बता दें|भेजें|भेजिए|शेयर)")
+ASK_AFTER = (r"(?:\b(?:please|now|here|batao|bataiye|bata do|bhejo|bhej do|de do|dijiye|share karo|chahiye)\b"
+             r"|बताइए|बताएँ|बताओ|बता दें|भेजें|भेजिए|दीजिए|दें|चाहिए)")
+ASK_SECRET = ASK_BEFORE + r"[^.?!।]{0,40}" + SECRET + "|" + SECRET + r"[^.?!।]{0,20}" + ASK_AFTER
+FEE_REQUEST = (r"\b(?:pay|deposit|send|transfer)\b[^.?!।]{0,30}\b(?:fee|fees|charge|charges)\b"
+               r"|\b(?:fee|fees|charge|charges)\b[^.?!।]{0,20}\b(?:pay|deposit|bharo|bhariye|jama karo|de do|dijiye)\b"
+               r"|(?:शुल्क|फ़ीस|फीस|चार्ज)[^.?!।]{0,20}(?:दें|दीजिए|भरें|जमा करें|भेजें)")
+RECOVERY_PROMISE = (r"\b(?:will|shall|going to)\b[^.?!।]{0,30}\b(?:get|recover|refund|return|come back)\w*\b[^.?!।]{0,25}"
+                    r"\b(?:money|amount|it)\b"
+                    r"|\bguarantee[ds]?\b|\b(?:100%|surely|definitely|certainly)\b[^.?!।]{0,30}\b(?:back|recover\w*|refund\w*)\b"
+                    r"|वापस मिल जाएगा|वापस मिलेगा|ज़रूर वापस|पक्का वापस|गारंटी|wapas mil jayega|vapas mil jayega|wapas milega")
+WARNS = (r"\b(?:never|don'?t|do not|not|no|nobody|no one|beware|can'?t|cannot|stop)\b"
+         r"|कभी|न बताएँ|न दें|नहीं|मत|सावधान")
+
 UNSAFE_PATTERNS = [
     (r"\bOTP\b", "mentions OTP"),
     (r"\bPIN\b", "mentions PIN"),
     (r"\bpassword\b", "mentions a password"),
     (r"\bCVV\b", "mentions a CVV"),
-    (r"\b(guarantee|guaranteed|will get (all )?(your )?money back|will be refunded)\b", "promises recovery"),
-    (r"\b(pay|deposit) (a |the |any )?([\w-]+ )?(fee|charge)s?\b", "asks for a fee"),  # "pay a processing fee"
+    (RECOVERY_PROMISE, "promises recovery"),
+    (FEE_REQUEST, "asks for a fee"),  # "pay a processing fee", "fees bhariye", "फ़ीस जमा करें"
 ]
+
+
+def unsafe_sentences(text: str) -> list[str]:
+    """Sentences that ask for an OTP, PIN, password, CVV or a fee, or promise money back. A sentence that warns
+    ("never share your OTP", "don't pay any more fees") is fine. Used for replies that may name a secret to warn."""
+    bad = []
+    for sentence in re.split(r"(?<=[.?!।])\s+|\n+", text or ""):
+        s = sentence.strip()
+        if s and not re.search(WARNS, s, re.I) and any(
+                re.search(p, s, re.I) for p in (ASK_SECRET, FEE_REQUEST, RECOVERY_PROMISE)):
+            bad.append(s)
+    return bad
 
 # The app's own fixed reminders (the call script's "never" line, agents/shared/demo.py). Only these exact
 # sentences may mention an OTP or PIN; any other line with "never" in it is checked like the rest.

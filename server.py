@@ -830,5 +830,21 @@ def main() -> None:
         print("\n  Stopped.")
 
 
+def running_in_streamlit() -> bool:
+    """True when Streamlit is executing this file (e.g. Streamlit Cloud with server.py as the main file)."""
+    if "streamlit" not in sys.modules:
+        return False
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        return get_script_run_ctx() is not None
+    except Exception:
+        return False
+
+
 if __name__ == "__main__":
-    main()
+    if running_in_streamlit():
+        # Streamlit can't host this HTTP server (it already owns the port, issue #61): show the Streamlit app instead.
+        import runpy
+        runpy.run_path(str(Path(__file__).resolve().parent / "app.py"), run_name="__main__")
+    else:
+        main()

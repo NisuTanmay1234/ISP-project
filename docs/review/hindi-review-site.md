@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-340 lines and 29 patterns.
+342 lines and 29 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -311,6 +311,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | or use email | या ईमेल से | |
 | ☐ | Opening Google… | Google खुल रहा है… | |
 | ☐ | Google sign-in is not switched on yet. Use email for now. | Google से साइन इन अभी चालू नहीं है। अभी ईमेल इस्तेमाल करें। | |
+| ☐ | Google sign-in isn't available yet. Sign in with your email below. | Google से साइन इन अभी उपलब्ध नहीं है। नीचे अपने ईमेल से साइन इन करें। | |
+| ☐ | Google sign-in isn't available yet | Google से साइन इन अभी उपलब्ध नहीं है | |
 | ☐ | Scan to open this site on your phone. | अपने फ़ोन पर यह साइट खोलने के लिए स्कैन करें। | |
 | ☐ | You tell us what happened. You get a checked plan for the next 45 days. | आप बताते हैं कि क्या हुआ। आपको अगले 45 दिनों की जाँची हुई योजना मिलती है। | |
 | ☐ | Golden Hour Assistant listens, then does the reading, the writing and the date-keeping. | गोल्डन ऑवर असिस्टेंट पहले सुनती है, फिर पढ़ने, लिखने और तारीख़ें सँभालने का काम करती है। | |

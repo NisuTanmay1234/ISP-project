@@ -372,6 +372,10 @@ html[lang="hi"] .isec h2 { letter-spacing: 0; }
 .assistant[data-st="listening"] .vmeter i:nth-child(2n) { height: calc(4px + var(--lvl) * 12px); }
 .assistant[data-st="speaking"] .vmeter i { background: var(--navy); animation: blink 1s infinite; height: 10px; }
 .vbtns { width: 100%; }
+.hf-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.hf-btns .btn { width: auto; min-width: 104px; }
+.voice-ctl + .composer { margin-top: 10px; }
+.hf-note { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2, #f4f6f8); color: var(--text-2); font-size: .85rem; text-align: center; }
 .call-strip.small, .opt { font-weight: 400; color: var(--muted); font-size: .85em; }
 
 /* ---------- incident summary (review) ---------- */

@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-555 lines and 85 patterns.
+566 lines and 85 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -29,6 +29,17 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | I'm listening. Tap again when you're done. | मैं सुन रही हूँ। बोल लें, फिर दोबारा दबाएँ। | |
 | ☐ | One moment… | एक पल… | |
 | ☐ | Tap the microphone and speak | माइक्रोफ़ोन दबाएँ और बोलें | |
+| ☐ | Talk hands-free | हैंड्स-फ़्री बात करें | |
+| ☐ | Hands-free | हैंड्स-फ़्री | |
+| ☐ | Pause | रोकें | |
+| ☐ | Resume | फिर शुरू करें | |
+| ☐ | Stop | बंद करें | |
+| ☐ | I'm listening. Just speak, and I'll send it when you pause. | मैं सुन रही हूँ। बस बोलिए, आप रुकेंगे तो मैं भेज दूँगी। | |
+| ☐ | Hands-free is paused. Type your answer, or tap Resume. | हैंड्स-फ़्री रुका हुआ है। अपना जवाब लिखें, या “फिर शुरू करें” दबाएँ। | |
+| ☐ | That's everything I need. Tap “Review my details” to check them. | मुझे जो चाहिए था, सब मिल गया। जाँचने के लिए “मेरी जानकारी देखें” दबाएँ। | |
+| ☐ | Sorry, I didn't catch that. Please say it again, or type it. | माफ़ कीजिए, मैं सुन नहीं पाई। कृपया फिर से बोलिए, या लिख दीजिए। | |
+| ☐ | I couldn't hear you, so hands-free is paused. Type your answer, or tap Resume. | मैं आपको सुन नहीं पाई, इसलिए हैंड्स-फ़्री रुका है। अपना जवाब लिखें, या “फिर शुरू करें” दबाएँ। | |
+| ☐ | Send what you typed, and I'll listen again after my reply. | जो लिखा है उसे भेजें, मेरे जवाब के बाद मैं फिर से सुनूँगी। | |
 | ☐ | Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud. | आपके ब्राउज़र की स्पीच सेवा आपकी आवाज़ को टेक्स्ट में बदलती है। OTP, PIN या पासवर्ड कभी बोलकर न बताएँ। | |
 | ☐ | I'm done, review my details | हो गया, मेरी जानकारी देखें | |
 | ☐ | Play this again | इसे फिर से सुनें | |
