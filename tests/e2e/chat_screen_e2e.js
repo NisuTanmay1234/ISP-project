@@ -64,6 +64,31 @@ const st = (p, v) => p.waitForFunction((x) => document.querySelector(".assistant
   await t.waitForFunction(() => document.querySelectorAll(".msg.agent:not(.typing)").length >= 3);
   ok(await focused(t) !== "chat-input", "after a tapped answer the keyboard stays shut");
 
+  /* ---------- typing while the assistant talks and listens (issue #83) ---------- */
+  const k = await open(b, "", { charMs: 12 });
+  await k.evaluate(() => {
+    window.__blur = 0; window.__added = [];
+    document.addEventListener("focusout", (e) => { if (e.target.id === "chat-input") window.__blur++; });
+    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+      if (n.nodeType === 1 && n.matches(".msg:not(.typing):not(.live)")) window.__added.push(n.textContent);
+    }))).observe(document.querySelector("#chat"), { childList: true, subtree: true });
+    window.__plan.push({ hold: true }, { hold: true });
+  });
+  await k.tap('[data-act="set-mode"][data-v="voice"]'); await st(k, "listening");
+  await k.tap("#chat-input");
+  await k.keyboard.type("I paid 5000 rupees ", { delay: 10 });
+  await k.evaluate(async () => { for (const s of ["speaking", "listening", "thinking", "idle"]) { setV(s); render(); await new Promise((r) => setTimeout(r, 40)); } });
+  await k.keyboard.type("to a fake refund link", { delay: 10 });
+  ok(await k.inputValue("#chat-input") === "I paid 5000 rupees to a fake refund link" && await focused(k) === "chat-input" && await k.evaluate(() => window.__blur) === 0,
+    "typing goes on through every state change: the text and the cursor stay");
+  await k.keyboard.press("Enter");
+  await k.waitForFunction(() => document.querySelectorAll(".msg.agent:not(.typing)").length >= 2);
+  await st(k, "listening"); // it has spoken and listens again: several updates later
+  const added = await k.evaluate(() => window.__added), shown = await k.$$eval(".msg:not(.typing):not(.live)", (m) => m.length);
+  ok(added.length === shown - 1 && new Set(added).size === added.length, `each new message is added once for a screen reader (${added.length} added, ${shown - 1} new)`);
+  ok(await k.evaluate(() => document.querySelectorAll('#chat[role="log"] [aria-live="off"]').length > 0 || !document.querySelector(".quick")), "captions, dots and quick answers are not read out");
+  ok(!k.errors.length, `no page errors ${k.errors.join("; ")}`);
+
   /* ---------- Hindi put in by the translator survives the updates ---------- */
   const h = await open(b, "?lang=hi");
   await h.evaluate(() => window.__plan.push({ hold: true }));
