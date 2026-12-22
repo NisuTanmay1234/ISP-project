@@ -23,3 +23,5 @@ Records remain in the project database until deleted through the app or by the p
 
 ## Services
 The project uses Supabase for authentication, database, file storage and Edge Functions; GitHub for source code; and any optional voice or AI provider explicitly configured by the project team.
+
+On the deployed site, when the team has set a Google Gemini key, the agents send the case details a person typed (story, amount, date, bank, UTR, payee) to Google's Gemini API to draft and check the documents. OTPs, PINs and passwords are hidden before anything is sent, and the key is kept in the host's settings, never in the code. Without a key, nothing leaves our server: the agents use a model on our own computer or their built-in templates.

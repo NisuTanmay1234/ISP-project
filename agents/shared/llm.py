@@ -1,4 +1,9 @@
-"""Client for the free local language model that powers the Triage, Drafter and Checker agents.
+"""Client for the language model that powers the Triage, Drafter and Checker agents.
+
+Two providers, one interface (ADR 023):
+- Google Gemini, only when GEMINI_API_KEY is set (the deployed site on Vercel). The key lives in the host's
+  environment settings, never in code. Case text sent to it has OTPs/PINs hidden first (intake.redact).
+- Otherwise the free local model below.
 
 The model runs on this computer: `mlx_lm.server` (MIT) with Qwen3 (Apache-2.0), started by
 scripts/local_voice/run.sh next to the voice engine. It speaks the OpenAI-compatible Chat Completions
@@ -18,6 +23,8 @@ import urllib.request
 from agents.voice.voice import load_dotenv
 
 DEFAULT_URL = "http://127.0.0.1:8766/v1"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"  # Gemini's OpenAI-compatible API
+GEMINI_DEFAULT_MODEL = "gemini-2.5-flash-lite"  # free tier, fast; override with GEMINI_MODEL
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never via a system proxy
 _cache: dict = {"at": 0.0, "model": None}
 
@@ -35,8 +42,22 @@ def base_url() -> str:
     return url if url.endswith("/v1") else url + "/v1"
 
 
+def gemini_key() -> str | None:
+    load_dotenv()
+    return os.environ.get("GEMINI_API_KEY", "").strip() or None
+
+
+def provider() -> str | None:
+    """"gemini", "local" or None (no model: the agents use their code stand-ins)."""
+    if gemini_key():
+        return "gemini"
+    return "local" if model_name() else None
+
+
 def model_name(opener=_DIRECT.open) -> str | None:
-    """The served model, or None if no local model is running. Cached for 20 s."""
+    """The model in use, or None if there is none. The local check is cached for 20 s."""
+    if gemini_key():
+        return os.environ.get("GEMINI_MODEL", "").strip() or GEMINI_DEFAULT_MODEL
     if time.time() - _cache["at"] < 20:
         return _cache["model"]
     model = None
@@ -57,8 +78,28 @@ def available() -> bool:
     return model_name() is not None
 
 
+def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float, timeout: float, opener) -> str:
+    body = {"model": model_name(), "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "max_tokens": max_tokens, "temperature": temperature}
+    req = urllib.request.Request(GEMINI_URL + "/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + gemini_key()})
+    try:
+        with (opener or urllib.request.urlopen)(req, timeout=min(timeout, 25)) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        text = data["choices"][0]["message"].get("content") or ""
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
+        # includes the free tier's daily limit (HTTP 429): the agents fall back to their code stand-ins
+        raise LLMUnavailable(f"Gemini didn't answer: {type(e).__name__}")
+    if not text.strip():
+        raise LLMUnavailable("Gemini sent an empty reply.")
+    return text.strip()
+
+
 def chat(system: str, user: str, *, max_tokens: int = 600, temperature: float = 0.2, timeout: float = 90,
-         opener=_DIRECT.open) -> str:
+         opener=None) -> str:
+    if gemini_key():
+        return _gemini_chat(system, user, max_tokens=max_tokens, temperature=temperature, timeout=timeout, opener=opener)
+    opener = opener or _DIRECT.open
     model = model_name(opener)
     if model is None:
         raise LLMUnavailable("No local model is running.")

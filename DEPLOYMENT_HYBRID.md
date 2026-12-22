@@ -19,7 +19,7 @@ Set these for Preview, Production and Development:
 
 Optional, only if you intentionally enable the matching feature:
 
-- `ANTHROPIC_API_KEY`: optional model provider key. Without it, existing code/template fallback remains active.
+- `GEMINI_API_KEY`: the agents' AI (Triage, Drafter, Checker; ADR 023). Without it, the code/template fallback stays active. Optional `GEMINI_MODEL` (default `gemini-2.5-flash-lite`).
 - Voice provider credentials and `VOICE_PROVIDER`: optional. Persistent/local voice session endpoints may not be suitable for serverless execution; validate provider-specific behavior separately.
 
 Never configure `service_role`, `sb_secret_*`, database passwords, or Anthropic keys in browser JavaScript or GitHub.
