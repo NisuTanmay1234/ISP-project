@@ -25,8 +25,12 @@ ROOT = Path(__file__).resolve().parents[2]
 SLOTS = ["story", "datetime", "amount", "scam_type", "payment", "bank", "utr", "payee", "coerced", "followup", "name"]
 FACTS = ("datetime", "amount", "scam_type", "payment", "bank", "utr", "payee", "coerced", "name")
 PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "Wallet", "Other"]
-APPS = [("Google Pay", r"\bg\s?pay\b|google\s?pay"), ("PhonePe", r"phone\s?pe|फ़?फोन\s?पे"), ("Paytm", r"\bpaytm\b(?!\s+payments)"),
-        ("BHIM", r"\bbhim\b"), ("Amazon Pay", r"amazon\s?pay"), ("WhatsApp Pay", r"whats\s?app\s?pay"), ("CRED", r"\bcred\b")]
+APPS = [("Google Pay", r"\bg\s?pay\b|google\s?pay|(?:गूगल|जी)\s?पे(?![\u0900-\u097F])"),
+        ("PhonePe", r"phonepe|phone pe\b(?!\s+(?:baat|bola|boli|kaha|bataya|dhamk|call))|फ़?ोनपे"
+                    r"|फ़?ोन पे(?=\s+(?:से|ऐप|एप|के ज़?रिए|द्वारा|पर|यूपीआई|UPI))"),  # "फ़ोन पे बात" is "on the phone"
+        ("Paytm", r"\bpaytm\b(?!\s+payments)|पेटीएम(?!\s+पेमेंट)"),
+        ("BHIM", r"\bbhim\b|भीम\s?(?:ऐप|एप|यूपीआई)"), ("Amazon Pay", r"amazon\s?pay|(?:अमेज़न|अमेज़न|अमेजन)\s?पे(?![\u0900-\u097F])"),
+        ("WhatsApp Pay", r"whats\s?app\s?pay|व्हाट्सएप\s?पे(?![\u0900-\u097F])"), ("CRED", r"\bcred\b")]
 SCAM_WORDS = [  # first match wins, so the more specific kinds come first
     ("Fake customer care", r"customer\s?(care|service|support)|helpline|toll[-\s]?free|कस्टमर\s?केयर|हेल्पलाइन"),
     ("Unauthorised debit (I didn't make it)", r"unauthori[sz]ed|didn'?t (make|do|authori[sz]e)|without my (permission|knowledge)|i never (made|paid|sent)|hack|मैंने नहीं (किया|भेजा)|बिना (बताए|पूछे)|मेरी जानकारी के बिना"),
@@ -552,7 +556,7 @@ def _coerced(text: str) -> str | None:
     t = text.lower()
     if re.search(r"not sure|pata nahi|पता नहीं|maybe|शायद", t):
         return "not_sure"
-    if re.search(r"^\s*(no|nope|nahi|nahin)\b|^\s*(नहीं|ना)|not (threatened|forced)", t):
+    if re.search(r"^\s*(no|nope|nahi|nahin)\b|^\s*(नहीं|ना)|not (threatened|forced)", t) or (re.search(NOT_FORCED, t, re.I) and not re.search(_FORCE, re.sub(NOT_FORCED, " ", t, flags=re.I), re.I)):
         return "no"
     if re.search(r"^\s*(yes|yeah|yep|haan?)\b|^\s*(हाँ|हां|जी)|threat|forced|scared|धमकी|डरा|मजबूर", t):
         return "yes"
@@ -589,6 +593,36 @@ def _time(t: str) -> tuple[int, int, bool] | None:
     return hour, minute, bool(suffix in ("am", "pm") or m[2] or part)
 
 
+WEEKDAYS = ("monday|somv[aā]+r|सोमवार", "tuesday|mangalv[aā]+r|मंगलवार", "wednesday|budhv[aā]+r|बुधवार", "thursday|guruv[aā]+r|गुरुवार|बृहस्पतिवार|वीरवार",
+            "friday|shukrav[aā]+r|शुक्रवार", "saturday|shaniv[aā]+r|शनिवार", "sunday|raviv[aā]+r|itv[aā]+r|रविवार|इतवार")
+
+
+def _relative_day(t: str, today: date) -> date | None:
+    """"last Monday", "on the 20th", "20 tareekh", "3 days ago": always the latest such day before today or today itself."""
+    n = r"(\d{1,2}|[a-z]+|[\u0900-\u097F]+)"
+    m = re.search(n + r"\s+(days?|weeks?|din|hafte|hafta|दिन|हफ़?्ते|हफ़?्ता)\s+(?:ago|before|back|pehle|पहले)", t)
+    if m:
+        count = 1 if m[1] in ("a", "one", "ek", "एक") else _num_word(m[1])
+        if count and count <= 60:
+            return today - timedelta(days=int(count) * (7 if re.match(r"week|haft|हफ", m[2]) else 1))
+    for i, names in enumerate(WEEKDAYS):
+        m = re.search(r"(?<![\w\u0900-\u097F])(?:" + names + r")(?![\w\u0900-\u097F])", t)
+        if m and not re.search(r"\b(?:next|by|till|until|before|coming|agle|will|would)\b[^.,;]{0,25}$|(?:अगले|तक)\s*$", t[:m.start()]) \
+                and not re.match(r"\s*(?:tak\b|तक)", t[m.end():]):
+            return today - timedelta(days=(today.weekday() - i) % 7 or 7)
+    m = re.search(r"\bon (?:the )?(\d{1,2})(?:st|nd|rd|th)\b|(?<!\d)(\d{1,2})\s*(?:tare+kh|tarikh|तारीख़|तारीख|तारीख़)", t)
+    if m:
+        d = int(m[1] or m[2])
+        first = today.replace(day=1)
+        for start in (first, (first - timedelta(days=1)).replace(day=1), (first - timedelta(days=32)).replace(day=1)):
+            try:
+                if start.replace(day=d) <= today:
+                    return start.replace(day=d)
+            except ValueError:
+                continue
+    return None
+
+
 def _when(text: str, now: datetime, known_day: date | None = None) -> tuple[str | None, str]:
     """(ISO 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', status). Rough or partial answers come back as 'check'."""
     t = text.lower()
@@ -610,9 +644,11 @@ def _when(text: str, now: datetime, known_day: date | None = None) -> tuple[str 
             except ValueError:
                 day = None
     if day is None:
+        day = _relative_day(t, now.date())
+    if day is None:
         if re.search(r"day before yesterday|\bparso|" + HW + "परसों", t):
             day = now.date() - timedelta(days=2)
-        elif re.search(r"yesterday|\bkal\b|" + HW + "कल(?![\u0900-\u097F])", t):
+        elif re.search(r"yesterday|last night|\bkal\b|" + HW + "कल(?![\u0900-\u097F])", t):
             day = now.date() - timedelta(days=1)
         elif re.search(r"today|this morning|this afternoon|this evening|tonight|\baaj\b|" + HW + "आज", t):
             day = now.date()
@@ -745,6 +781,50 @@ def _field(fields: dict, key: str, value, status: str) -> None:
     fields[key] = {"value": value, "status": status}
 
 
+NAME_STOP = ("the my his her their him them me our your a an this that it someone somebody person man woman guy account number upi qr otp kyc bank police officer "
+             "customer care support agent company google paytm phonepe amazon flipkart whatsapp facebook instagram telegram india indian rbi cbi "
+             "on in not at of and i we was is so very from by for used being blocked hindu muslim sikh christian sorry scammer fraud fake link").split()
+_CAPS = r"[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}"
+
+
+def _clean_said(name: str | None) -> str | None:
+    """A name taken from the middle of a sentence, or None if any word is an ordinary word, a bank or an app."""
+    name = (name or "").strip(" .,")
+    if not name or any(w.lower() in NAME_STOP for w in re.split(r"[ .]", name)) or demo._find_bank(name)[0] or _app(name) or _scam(name):
+        return None
+    return name
+
+
+def _told_name(text: str) -> str | None:
+    """"my name is Ravi Kumar", "I'm Ravi.", "मेरा नाम रवि है"; never the name a caller gave."""
+    for pat in (r"\b(?:[Mm]y name(?:'s| is)|[Mm]era na+m)\s+([A-Za-z]+(?:\s+[A-Z][a-z]+){0,2})", r"मेरा नाम\s+([\u0900-\u097F]+(?:\s+[\u0900-\u097F]+)?)\s+है",
+                r"^\W*(?:(?:[Hh]i|[Hh]ello|[Nn]amaste)\W+)?(?:[Ii]'m|[Ii] am|[Tt]his is)\s+(" + _CAPS + r")(?=\s*[.,]|\s+(?:and|from|here)\b)"):
+        m = re.search(pat, text)
+        if m and not re.search(r"\b(?:said|says|saying|told|bola|kaha|introduced)\b|कहा|बोला", text[max(0, m.start() - 25):m.start()]):
+            return _clean_said(m[1])
+    return None
+
+
+def _told_payee(text: str) -> str | None:
+    """Who the money went to, when it is clearly said: a UPI ID, or a name, handle or number right after "sent/paid … to"."""
+    if "@" in text:
+        return demo._find_payee(text)[0]
+    m = re.search(r"\b(?:paid|pay|sent|send|transferred|transfer|gave)\b[^.;?]{0,40}?\bto\s+(?:(?:an?|the|this|his|her)\s+)?(?:(?:phone|mobile|account|a/c)\s+)?(?:(?:number|no\.?)\s+)?"
+                  r"(?:(?:person|man|woman|someone)\s+(?:named|called)\s+)?"
+                  r"(\d{9,18}(?!\d)|[a-z]+\d*(?:[._][a-z0-9]+)+|" + _CAPS + r")", text)
+    m = m or re.search(r"\b(" + _CAPS + r")\s+ko\s+(?:\S+\s+){0,3}(?:bhej|diy|diye|transfer)", text)
+    if not m:
+        return None
+    return _payee(m[1]) if m[1].isdigit() else _clean_said(m[1])
+
+
+NO_UTR = (r"\b(?:don'?t|do not|didn'?t|did not)\s+(?:have|get|know|remember|find)\b[^.,;]{0,20}\b(?:utr|transaction id|reference number)\b|\b(?:no|without(?: a| the)?|lost (?:the|my))\s+utr\b"
+          r"|\butr\b[^.,;]{0,15}\b(?:nahi|nahin|not (?:available|there|with me))\b|(?:यूटीआर|UTR)[^,।]{0,15}नहीं")
+_FORCE = r"threat\w*|forced?\b|dhamk\w*|धमक\S*|धमकी|डरा\S*|मजबूर"
+NOT_FORCED = (r"\b(?:nobody|no one|noone|none|never|not|wasn'?t|weren'?t|didn'?t|did not|without)\b[^.,;]{0,20}?(?:threat\w*|forced?\b)"
+              r"|\bno threats?\b|\bdhamk\w*\s+(?:nahi|nahin)|\b(?:nahi|nahin)\s+dhamk\w*|(?:धमक\S*|मजबूर)\s+(?:\S+\s+)?नहीं|नहीं\s+(?:धमक\S*|मजबूर|डरा\S*)")
+
+
 def _skim(fields: dict, text: str, now: datetime, status: str = "check") -> None:
     """Pick up details mentioned in passing; they still need the person's check on the review screen."""
     amt = _amount(text, loose=False)
@@ -756,12 +836,18 @@ def _skim(fields: dict, text: str, now: datetime, status: str = "check") -> None
     _field(fields, "bank", bank, status)
     _field(fields, "app", _app(text), status)
     _field(fields, "payment", _payment(text), status)
-    payee, _ = demo._find_payee(text) if "@" in text else (None, 0)
-    _field(fields, "payee", payee, status)
+    if not utr and not fields.get("utr") and re.search(NO_UTR, text, re.I):
+        _put(fields, "utr", "none", "missing")
+    _field(fields, "payee", _told_payee(text), status)
+    _field(fields, "name", _told_name(text), status)
     if "scam_type" not in fields:
         _field(fields, "scam_type", _scam(text), "check")
-    if "coerced" not in fields and re.search(r"threat|forced|धमकी|डरा|मजबूर", text, re.I):
-        _field(fields, "coerced", "yes", "check")
+    if "coerced" not in fields:
+        calm = re.sub(NOT_FORCED, " ", text, flags=re.I)  # "nobody threatened me" is a no, not a threat
+        if re.search(_FORCE, calm, re.I):
+            _field(fields, "coerced", "yes", "check")
+        elif calm != text:
+            _field(fields, "coerced", "no", "check")
     if "datetime" not in fields or "T" not in fields["datetime"]["value"]:
         known = fields.get("datetime", {}).get("value")
         when, st = _when(text, now, date.fromisoformat(known) if known else None)
