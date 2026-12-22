@@ -656,12 +656,12 @@ function view1() {
     <section class="assistant" data-st="${vstate}" aria-label="Golden Hour Assistant">
       <header class="as-head">
         <span class="as-mark" aria-hidden="true">${ICON.mark}</span>
-        <span class="as-name"><b>Golden Hour Assistant</b><small id="vstate" data-st="${vstate}" aria-live="polite">${VSTATE[vstate]}</small></span>
+        <span class="as-name"><b>Golden Hour Assistant</b><small id="vstate" data-st="${vstate}" ${voice ? "" : `aria-live="polite"`}>${VSTATE[vstate]}</small></span>
         ${I.progress && !I.done ? `<span class="as-count">Question ${I.progress.n} of ${I.progress.of}</span>` : ""}
         ${seg("set-lang", [["en", "English"], ["hi", "हिंदी"]], S.lang, true)}
       </header>
       ${notedChips()}
-      <div class="chat" id="chat" aria-live="polite">${msgs}${!I.busy && !I.done && (I.choices || []).length && !rec ? `<div class="quick" role="group" aria-label="Quick answers" data-no-tr>${I.choices.map((c) => `<button class="qchip" data-act="quick" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}${rec && ui.liveText ? `<div class="msg user live" id="live-cap" data-no-tr>${esc(ui.liveText)}</div>` : ""}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
+      <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions">${msgs}${!I.busy && !I.done && (I.choices || []).length && !rec ? `<div class="quick" role="group" aria-live="off" aria-label="Quick answers" data-no-tr>${I.choices.map((c) => `<button class="qchip" data-act="quick" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}${rec && ui.liveText ? `<div class="msg user live" id="live-cap" aria-live="off" data-no-tr>${esc(ui.liveText)}</div>` : ""}${I.busy ? `<div class="msg agent typing" aria-live="off" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
       <div class="as-foot">
         ${offer}
         ${SR ? `<div class="mode">${seg("set-mode", [["text", "Type"], ["voice", "Talk hands-free"]], voice ? "voice" : "text")}</div>` : ""}
@@ -896,7 +896,7 @@ function live(text) {
   text = hideSecrets(text); // an OTP or PIN said out loud is never shown
   ui.liveText = text;
   let el = $("#live-cap");
-  if (!el && text && $("#chat")) { el = document.createElement("div"); el.className = "msg user live"; el.id = "live-cap"; el.setAttribute("data-no-tr", ""); $("#chat").appendChild(el); }
+  if (!el && text && $("#chat")) { el = document.createElement("div"); el.className = "msg user live"; el.id = "live-cap"; el.setAttribute("aria-live", "off"); el.setAttribute("data-no-tr", ""); $("#chat").appendChild(el); }
   if (el) { dirty(el); if (text) el.textContent = text; else el.remove(); }
   scrollChat();
 }
@@ -1512,7 +1512,7 @@ function stamp(el) {
 }
 /** A script changed this element itself: compare it afresh next time. */
 function dirty(el) { for (; el; el = el.parentElement) el.__src = null; }
-const sameNode = (a, b) => a.nodeName === b.nodeName && (a.nodeType !== 1 || (a.id === b.id && a.classList[0] === b.classList[0] && a.dataset.act === b.dataset.act));
+const sameNode = (a, b) => a.nodeName === b.nodeName && (a.nodeType !== 1 || (a.id === b.id && (a.classList.contains("msg") ? a.className === b.className : a.classList[0] === b.classList[0]) && a.dataset.act === b.dataset.act));
 function patch(el, next) {
   const src = next.outerHTML;
   if (el.__src === src) return;
@@ -1521,14 +1521,19 @@ function patch(el, next) {
   if (el.nodeName === "TEXTAREA") { if (el.value !== next.value) el.value = next.value; el.__src = src; return; }
   const want = [...next.childNodes];
   want.forEach((n, i) => {
-    const cur = el.childNodes[i];
+    let cur = el.childNodes[i];
+    if (cur && !sameNode(cur, n)) { // something was removed before it?
+      const later = [...el.childNodes].slice(i + 1).find((x) => x.nodeType === 1 && sameNode(x, n));
+      if (later && !want.slice(i + 1).some((x) => sameNode(cur, x))) { while (el.childNodes[i] !== later) el.childNodes[i].remove(); cur = later; }
+    }
     if (cur && sameNode(cur, n)) {
       if (n.nodeType === 1) patch(cur, n);
       else if ((cur.__src ?? cur.nodeValue) !== n.nodeValue) { cur.nodeValue = n.nodeValue; cur.__src = n.nodeValue; }
       return;
     }
     if (n.nodeType === 1) stamp(n); else n.__src = n.nodeValue;
-    if (cur) cur.replaceWith(n); else el.append(n);
+    if (cur && cur.nodeType === 1 && want.slice(i + 1).some((x) => sameNode(cur, x))) cur.before(n); // something new before it
+    else if (cur) cur.replaceWith(n); else el.append(n);
   });
   while (el.childNodes.length > want.length) el.lastChild.remove();
   el.__src = src;
