@@ -1032,6 +1032,9 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             prev_noted = info["noted"]
         elif not (fixed and (info.get("fix_ask") or info.get("confirmed"))):
             prev_noted = []
+        if info["noted"] and info.get("dropped"):  # not an answer to this question, but a useful one: that is no failed try
+            done.discard(slot)
+            del info["dropped"]
         if is_last:
             last = info
     now = real_now
@@ -1084,7 +1087,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         fix_ask = user_last and last.get("fix_ask")
         settled = user_last and (last.get("corrected") or last.get("confirmed"))
         retry = user_last and pending == _base(last_raw) and not faq and not small and not need and not fix_ask and not settled \
-            and not last.get("greet") and not last.get("hidden") and not ask_when
+            and not last.get("greet") and not last.get("hidden") and not ask_when and not last.get("noted")
         if fix_ask:
             k = last["fix_ask"]
             q = FIX_ASK[hi].format(label=LABELS[k][hi] if hi or k == "utr" else LABELS[k][hi].lower())
@@ -1109,7 +1112,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 q = q.split("\n\n")[-1]
         if small and set(small) & {"wait", "bye"} and not clash and pending != "story":
             q = WHEN_READY[hi] + q[0].lower() + q[1:] if not hi else WHEN_READY[hi] + q
-        if ((faq or small or need or settled or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
+        if ((faq or small or need or settled or last.get("hidden") or (last.get("noted") and not ask_when)) and pending == _base(last_raw)) or (messages and not user_last and not clash):
             slot_out = "re:" + pending  # asked again (after their question, or in the other language): not a retry
         plain = not (clash or retry or faq or small or pending in ("story", "name", "followup") or q != Q[pending][hi])
         if plain and parts and len(parts[-1]) > 2:  # after "Got it: …", vary how the question starts
