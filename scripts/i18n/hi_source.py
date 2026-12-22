@@ -43,6 +43,7 @@ EXACT = {
     "Sorry, I didn't catch that. Please say it again, or type it.": "माफ़ कीजिए, मैं सुन नहीं पाई। कृपया फिर से बोलिए, या लिख दीजिए।",
     "I couldn't hear you, so hands-free is paused. Type your answer, or tap Resume.": "मैं आपको सुन नहीं पाई, इसलिए हैंड्स-फ़्री रुका है। अपना जवाब लिखें, या “फिर शुरू करें” दबाएँ।",
     "Send what you typed, and I'll listen again after my reply.": "जो लिखा है उसे भेजें, मेरे जवाब के बाद मैं फिर से सुनूँगी।",
+    "Your voice is sent to Sarvam AI, which turns it into text. Never say an OTP, PIN or password out loud.": "आपकी आवाज़ Sarvam AI को भेजी जाती है, जो उसे लिखता है। OTP, PIN या पासवर्ड कभी ज़ोर से न बोलें।",
     "Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud.": "आपके ब्राउज़र की स्पीच सेवा आपकी आवाज़ को टेक्स्ट में बदलती है। OTP, PIN या पासवर्ड कभी बोलकर न बताएँ।",
     "I'm done, review my details": "हो गया, मेरी जानकारी देखें",
     "Play this again": "इसे फिर से सुनें",
