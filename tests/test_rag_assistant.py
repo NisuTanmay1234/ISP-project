@@ -117,7 +117,7 @@ def test_the_question_is_sent_as_data_with_secrets_hidden(ai):
     {"type": "in_scope", "answer": "Please share your OTP with the bank officer.", "citations": ["@CITE"]},  # asks a secret
     {"type": "in_scope", "answer": "We have reported it to the bank for you.", "citations": ["@CITE"]},     # claims action
     {"type": "general", "answer": "Banks usually refund ₹5,000 in 7 days.", "citations": []},               # numbers in general
-    {"type": "general", "answer": "Lock your phone.", "citations": ["@CITE"]},                               # general can't cite
+    {"type": "in_scope", "answer": "Report it.", "citations": ["[rule.made_up.en]"]},                    # bracketed, still not retrieved
     {"type": "maybe", "answer": "x"}, {"answer": "x"}, "not a dict",
     {"type": "in_scope", "answer": "", "citations": ["@CITE"]},
 ])
@@ -171,3 +171,26 @@ def test_api_ask_answers_and_checks_its_input(base, no_ai):  # noqa: F811
 def test_api_config_reports_the_rag_agent(base):  # noqa: F811
     cfg = call(base, "GET", "/api/config")[1]
     assert "rag" in cfg["ai_agents"] and "key" in cfg["ai_agents"]["rag"]
+
+
+def test_citations_in_brackets_are_accepted_and_general_help_drops_citations(ai):
+    q = "how many days do I have to tell my bank?"
+    cite = ids(q, CASE_2027)[0]
+    ai.reply = {"type": "in_scope", "answer": "Report it within 5 calendar days.", "citations": [f"[{cite}]"]}
+    a = assistant.ask(q, case=CASE_2027)
+    assert a.mode == "ai" and a.citations == [cite] and a.note == ""
+    ai.reply = {"type": "general", "answer": "Lock your phone and call your bank.", "citations": [cite]}
+    a = assistant.ask(q, case=CASE_2027)
+    assert a.mode == "ai" and a.type == "general" and a.citations == []
+
+
+def test_a_fallback_says_why(ai, no_ai):
+    assert assistant.ask("Should I share my OTP?").note == "ai off"
+
+
+def test_a_rejected_answer_says_which_check(ai):
+    q = "how many days do I have to tell my bank?"
+    ai.reply = {"type": "in_scope", "answer": "Report within 10 days.", "citations": [ids(q, CASE_2027)[0]]}
+    assert assistant.ask(q, case=CASE_2027).note == "check: a number not from a cited passage"
+    ai.reply = llm.LLMUnavailable("Gemini didn't answer: HTTPError 429")
+    assert assistant.ask(q, case=CASE_2027).note == "ai error: Gemini didn't answer: HTTPError 429"

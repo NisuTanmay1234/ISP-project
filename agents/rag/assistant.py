@@ -94,54 +94,60 @@ def _sources(passages: list[dict]) -> list[dict]:
 
 
 def _reply(type_, answer, *, lang, citations=(), passages=(), params=None, follow_up="", confidence=0.0,
-           mode="retrieval") -> Answer:
+           mode="retrieval", note="") -> Answer:
     hi = 1 if lang == "hi" else 0
     return Answer(type=type_, answer=answer, citations=list(citations), params=params or {}, follow_up=follow_up,
                   confidence=round(min(max(float(confidence), 0.0), 1.0), 3), mode=mode,
-                  label=GENERAL_LABEL[hi] if type_ == "general" else "", sources=_sources(list(passages)))
+                  label=GENERAL_LABEL[hi] if type_ == "general" else "", sources=_sources(list(passages)),
+                  note=note)
 
 
-def fallback(hits: list, lang: str, params: dict, conf: float) -> Answer:
+def fallback(hits: list, lang: str, params: dict, conf: float, note: str = "") -> Answer:
     """No AI, or the AI's answer failed a check: the best passage word for word, else the reviewed default."""
     hi = 1 if lang == "hi" else 0
     if hits and conf >= retrieve.CONFIDENT:
         p = hits[0].passage
-        return _reply("in_scope", p["text"], lang=lang, citations=[p["id"]], passages=[p], params=params, confidence=conf)
-    return _reply("general", NOT_COVERED[hi], lang=lang, params=params, confidence=conf)
+        return _reply("in_scope", p["text"], lang=lang, citations=[p["id"]], passages=[p], params=params,
+                      confidence=conf, note=note)
+    return _reply("general", NOT_COVERED[hi], lang=lang, params=params, confidence=conf, note=note)
 
 
-def check(reply: dict, hits: list, params: dict, conf: float, lang: str) -> Answer | None:
-    """The AI's reply as the person may see it, or None if it fails any check."""
+def check(reply: dict, hits: list, params: dict, conf: float, lang: str) -> tuple[Answer | None, str]:
+    """(the AI's reply as the person may see it, "") or (None, why it was rejected)."""
     if not isinstance(reply, dict) or reply.get("type") not in TYPES:
-        return None
+        return None, "check: no answer type"
     type_, answer = reply["type"], reply.get("answer")
     follow = reply.get("follow_up") or ""
     if not isinstance(answer, str) or not answer.strip() or len(answer) > 900 or not isinstance(follow, str):
-        return None
+        return None, "check: empty or too long"
     by_id = {h.passage["id"]: h.passage for h in hits}
     cites = reply.get("citations") or []
-    if not isinstance(cites, list) or any(c not in by_id for c in cites):
-        return None  # a citation the search didn't return
-    if type_ == "in_scope" and (not cites or conf < retrieve.CONFIDENT):
-        return None
-    if type_ != "in_scope" and cites:
-        return None
+    if not isinstance(cites, list):
+        return None, "check: citations not a list"
+    cites = list(dict.fromkeys(str(c).strip().strip("[]()").strip() for c in cites))  # "[faq.00.en]" → "faq.00.en"
+    if type_ != "in_scope":
+        cites = []  # general help and refusals cite nothing
+    if any(c not in by_id for c in cites):
+        return None, "check: citation not from the search"
+    if type_ == "in_scope" and not cites:
+        return None, "check: no citation"
+    if type_ == "in_scope" and conf < retrieve.CONFIDENT:
+        return None, "check: in_scope with a weak search"
     # Numbers the AI wrote itself (before code fills the placeholders) must be in a cited passage or a helpline.
     allowed = set(HELPLINES)
-    if type_ == "in_scope":
-        for c in cites:
-            allowed |= _numbers(by_id[c]["text"])
+    for c in cites:
+        allowed |= _numbers(by_id[c]["text"])
     if _numbers(answer + " " + follow) - allowed:
-        return None  # a number that came from nowhere
+        return None, "check: a number not from a cited passage"
     filled, follow = _fill(answer.strip(), params), _fill(follow.strip()[:200], params)
     if filled is None or follow is None:
-        return None
+        return None, "check: unknown placeholder"
     if not guidance.is_safe(filled) or not guidance.is_safe(follow) or intake.redact(filled)[0] != filled:
-        return None
+        return None, "check: unsafe text"
     if type_ == "refuse":
         filled, follow = REFUSE[1 if lang == "hi" else 0], ""  # refusals are fixed, reviewed text
     return _reply(type_, filled, lang=lang, citations=cites, passages=[by_id[c] for c in cites], params=params,
-                  follow_up=follow, confidence=conf, mode="ai")
+                  follow_up=follow, confidence=conf, mode="ai"), ""
 
 
 def ask(question: str, lang: str = "en", case: dict | None = None) -> Answer:
@@ -157,8 +163,8 @@ def ask(question: str, lang: str = "en", case: dict | None = None) -> Answer:
                                    embed=embed.embed_question if llm.gemini_key("embed") else None)
     conf = retrieve.confidence(hits)
     if not llm.available("rag"):
-        return fallback(hits, lang, params, conf)
-    passages = "\n\n".join(f"[{h.passage['id']}] (score {h.score})\n" + llm.data_block(h.passage["text"], 1200)
+        return fallback(hits, lang, params, conf, "ai off")
+    passages = "\n\n".join(f"PASSAGE id={h.passage['id']} score={h.score}\n" + llm.data_block(h.passage["text"], 1200)
                            for h in hits) or "(none)"
     user = (f"LANGUAGE: {'Hindi' if lang == 'hi' else 'English'}\n"
             f"RULES PERIOD (from the transaction date, by code): {regime or 'unknown, no confirmed date'}\n"
@@ -168,6 +174,7 @@ def ask(question: str, lang: str = "en", case: dict | None = None) -> Answer:
     try:
         reply = llm.json_reply(PROMPT.read_text(encoding="utf-8"), user, max_tokens=350, temperature=0.1,
                                timeout=12, agent="rag")
-    except (llm.LLMUnavailable, ValueError):
-        return fallback(hits, lang, params, conf)
-    return check(reply, hits, params, conf, lang) or fallback(hits, lang, params, conf)
+    except (llm.LLMUnavailable, ValueError) as e:
+        return fallback(hits, lang, params, conf, f"ai error: {str(e)[:80]}")
+    answer, why = check(reply, hits, params, conf, lang)
+    return answer or fallback(hits, lang, params, conf, why)
