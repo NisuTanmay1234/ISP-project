@@ -581,7 +581,7 @@ def api_config() -> dict:
     return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
             "better_voice": sarvam.enabled(),
             "ai": llm.provider(),  # "gemini" (a key set on the host), "local", or None: code stand-ins
-            # per agent: AI on or off, and whether it has its own key; never a key (ADR 024)
+            # per agent: AI on or off, and whether it has its own key; never a key (ADR 025)
             "ai_agents": {a: {"on": llm.available(a), "key": llm.key_source(a)} for a in llm.AGENTS},
             "ai_checker_shares_drafter_key": llm.checker_shares_drafter_key(),
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,

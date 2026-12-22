@@ -9,8 +9,12 @@ It is static, so GitHub Pages can host it, and `server.py` also serves it at `/b
 | `js/generated.js` | **Don't edit.** The example run, sample cases and measured results. Rebuild with `python3 scripts/booth_data.py` |
 | `assets/` | Real app screenshots (`app-*.webp`) and the screen recording (`demo.mp4`) |
 | `index.html` | Page text (How it works, Evidence lists) |
-| `css/style.css` | Colours and layout |
-| `src/scene.js` | The 3D scene. After editing, run `npm install && npm run build` here to rebuild `js/scene.bundle.js` |
+| `css/site.css`, `css/fonts.css` | Colours, layout and fonts |
+| `src/movement.js` | The 3D watch movement, built in code (no model files). Add `?3d` to the address to force it on a computer without a graphics card |
+| `src/stage.js` | Where the camera stands on each page, scrolling, the opening, page changes, card tilt |
+| `assets/watch.webp`, `watch-phone.webp` | Still pictures shown while the 3D loads, or when there is no WebGL |
+
+After editing anything in `src/`, run `npm install && npm run build` here to rebuild `js/*.bundle.js`.
 
 Anything still in `[square brackets]` in `config.js` or `data.js` shows up highlighted on the page so you can see what's left.
 
@@ -64,7 +68,7 @@ The QR code on the Team tab is generated from whatever address the page is opene
 ## Before the booth
 
 - [ ] Fill in booth number, members and contact email in `js/config.js`
-- [ ] Set `publicUrl` in `js/config.js` to the live site address, so the QR code works on visitors' phones
+- [x] `publicUrl` in `js/config.js` is the address in the QR code: the main site on Vercel, which runs the assistant
 - [ ] Run `python3 scripts/booth_data.py` after the last code change, so the numbers are current
 - [ ] Check the targets in `scripts/booth_data.py` match what your group agreed
 - [ ] Add slides/poster links if you have them (the screen recording is already in `assets/demo.mp4`)

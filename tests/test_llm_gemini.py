@@ -79,7 +79,7 @@ def test_the_key_is_not_in_the_reply_or_error(key):
     assert "test-key-not-real" not in str(e.value)
 
 
-# ---------- One key per agent (ADR 024) ----------
+# ---------- One key per agent (ADR 025) ----------
 
 @pytest.fixture
 def no_keys(monkeypatch):
