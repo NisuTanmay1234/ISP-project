@@ -576,7 +576,7 @@ const INTAKE = [
 ];
 const INTAKE_OPTIONAL = ["name", "phone", "app", "payee"];
 const PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "Wallet", "Other"];
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let SR = window.SpeechRecognition || window.webkitSpeechRecognition; // Sarvam's stand-in when only that is available
 let rec = null;
 const IS_SAFARI = /^((?!chrome|chromium|android|crios|edg).)*safari/i.test(navigator.userAgent);
 const MIC_ERRORS = {
@@ -619,7 +619,7 @@ function view1() {
   if (I.view === "review") return viewReview();
   if (!I.msgs.length && !I.busy) setTimeout(() => intakeTurn(""), 0);
   const voice = I.mode === "voice";
-  const canSay = Boolean(window.speechSynthesis);
+  const canSay = Boolean(window.speechSynthesis) || sarvamOn();
   const msgs = I.msgs.map((m, i) => m.role === "agent"
     ? `<div class="msg agent" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}${canSay ? `<button class="replay" data-act="replay" data-i="${i}" aria-label="${S.lang === "hi" ? "इसे फिर से सुनें" : "Play this again"}">${ICON.speaker}</button>` : ""}</div>`
     : `<div class="msg user" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("");
@@ -669,7 +669,7 @@ function view1() {
         ${voice && SR ? voiceCtl : textCtl}
       </div>
     </section>
-    ${SR ? (voice ? `<p class="hint">Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud.</p>` : "") : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
+    ${SR ? (voice ? `<p class="hint">${sarvamOn() ? "Your voice is sent to Sarvam AI, which turns it into text. Never say an OTP, PIN or password out loud." : "Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud."}</p>` : "") : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
     <p class="fine-note">The assistant helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.</p>
     <div class="spacer"></div>
     <button class="btn ${I.done ? "" : "secondary"}" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>${I.done ? "Review my details" : "I'm done, review my details"}</button>`;
@@ -757,6 +757,7 @@ async function intakeTurn(text, viaVoice, alts, extra) {
     if (text && r.redacted) { const m = I.msgs[I.msgs.length - 1]; m.text = r.redacted; delete m.alts; } // an OTP, PIN or password is never kept
     if (text && r.heard) { const m = I.msgs[I.msgs.length - 1]; m.text = r.heard; delete m.alts; } // what it understood (already scrubbed by the server)
     I.fields = r.fields;
+    if (r.say) I.say = { ...I.say, ...r.say }; // the lines Sarvam may say
     I.done = r.done;
     I.choices = r.choices || []; I.progress = r.progress || null;
     I.urgent = r.urgent;
@@ -818,9 +819,102 @@ function sentences(text) {
   return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
 }
 function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && (!S.intake.done || ui.editing) && S.step === 1 && S.intake.view === "chat"; }
+function speechStarted(text) { setV("speaking"); render(); startBargeIn(text); }
+function speechEnded(onDone) {
+  stopBargeIn(); setV("idle"); render();
+  if (onDone) onDone();
+  else if (handsFree()) listen(); // hands-free: listen again when the assistant has finished
+}
+/** Stop any speech, the browser's or Sarvam's. */
+function hush() { if (window.speechSynthesis) speechSynthesis.cancel(); if (player && player.src) player.pause(); }
+
+/* ---------- Sarvam, the optional better voice (issue #89, ADR 022): only when the server has a key ----------
+ * On any error it is switched off for this visit and the browser's own speech takes over. */
+let sarvamFailed = false, player = null;
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+function sarvamOn() { return Boolean(CFG && CFG.better_voice) && !sarvamFailed && Boolean(window.MediaRecorder && navigator.mediaDevices); }
+function sarvamOff() { sarvamFailed = true; if (SR === SarvamSR) SR = null; }
+/** One player for everything, first used inside a tap: iPhones then let it speak later without another tap. */
+function unlockPlayer() { if (sarvamOn() && !player) { player = new Audio(SILENT); player.play().catch(() => {}); } }
+async function sarvamSay(text, onDone) {
+  unlockPlayer();
+  const gen = ++sayGen;
+  try {
+    const { audio } = await api("POST", "/api/speech/say", { text, lang: S.lang, sig: (S.intake.say || {})[text] || "" });
+    if (gen !== sayGen) return;
+    player.onended = () => { if (gen === sayGen && vstate === "speaking") speechEnded(onDone); };
+    player.src = "data:audio/mpeg;base64," + audio;
+    await player.play();
+    if (gen === sayGen) speechStarted(text); else player.pause();
+  } catch (e) {
+    if (gen !== sayGen) return;
+    sarvamOff(); render(); speak(text, onDone);
+  }
+}
+/** Records one answer and has it written down by Sarvam. Used like the browser's SpeechRecognition; as it gives no words
+ * while the person talks, it finds the silence at the end by loudness. */
+class SarvamSR {
+  constructor() { this.silence = 1400; }
+  async start() {
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) { return this.finish("not-allowed"); }
+    if (this.dead) return this.close();
+    const chunks = [];
+    this.recorder = new MediaRecorder(this.stream);
+    this.recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    this.recorder.onstop = () => this.write(new Blob(chunks, { type: this.recorder.mimeType || "audio/webm" }));
+    this.recorder.start();
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = this.ctx.createAnalyser(); an.fftSize = 1024;
+    this.ctx.createMediaStreamSource(this.stream).connect(an);
+    const buf = new Uint8Array(an.fftSize), t0 = Date.now();
+    let floor = 0.01, loud = 0, last = 0;
+    this.timer = setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (const v of buf) sum += ((v - 128) / 128) ** 2;
+      const level = Math.sqrt(sum / buf.length), now = Date.now();
+      const el = $("#vmeter"); if (el) el.style.setProperty("--lvl", Math.min(1, level * 5).toFixed(2));
+      if (level > Math.max(0.02, floor * 3)) { last = now; if (++loud === 3) { this.spoke = true; if (this.onvoice) this.onvoice(); } } // ~150 ms of voice
+      else { if (!this.spoke) loud = 0; floor = floor * 0.95 + level * 0.05; }
+      if ((this.spoke && now - last > this.silence) || now - t0 > 28000) this.stop(); // Sarvam takes up to 30 seconds
+    }, 50);
+  }
+  stop() {
+    if (this.dead || this.stopping) return;
+    this.stopping = true; clearInterval(this.timer);
+    if (this.recorder && this.recorder.state !== "inactive") this.recorder.stop(); else this.finish();
+  }
+  abort() { this.dead = true; this.close(); }
+  close() {
+    clearInterval(this.timer);
+    if (this.recorder && this.recorder.state !== "inactive") { this.recorder.onstop = null; this.recorder.stop(); }
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    if (this.ctx && this.ctx.state !== "closed") this.ctx.close();
+  }
+  async write(blob) {
+    this.close();
+    if (this.dead || !this.spoke) return this.finish(); // nothing was said: nothing is sent
+    setV("thinking");
+    try {
+      const res = await fetch(`/api/speech/hear?lang=${S.lang}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+      if (!res.ok) throw new Error(String(res.status));
+      const { text } = await res.json();
+      if (!this.dead && text && this.onresult) this.onresult({ results: [[{ transcript: text }]] });
+      this.finish();
+    } catch (e) { sarvamOff(); this.finish(SR ? "" : "network"); } // asked again, with the browser's own recognition
+  }
+  finish(error) {
+    if (this.dead) return;
+    this.dead = this.over = true;
+    if (error && this.onerror) this.onerror({ error });
+    if (this.onend) this.onend();
+  }
+}
 function speak(text, onDone) {
-  if (!window.speechSynthesis || !text) { if (onDone) onDone(); return; }
-  speechSynthesis.cancel();
+  hush();
+  if (text && sarvamOn()) return sarvamSay(text, onDone);
+  if (!window.speechSynthesis || !text) { if (onDone) onDone(); else if (handsFree()) listen(); return; }
   let started = false;
   const gen = ++sayGen, parts = sentences(text), v = pickVoice(S.lang);
   parts.forEach((part, i) => {
@@ -832,24 +926,21 @@ function speak(text, onDone) {
     const ask = /[?？]\s*$/.test(part);
     u.pitch = ask ? 1.1 : [1.02, 0.97, 1.04, 0.99][i % 4];
     if (ask) u.rate -= 0.04; // questions a touch slower, so they are easy to follow
-    if (i === 0) u.onstart = () => { if (gen !== sayGen) return; started = true; setV("speaking"); render(); startBargeIn(text); };
+    if (i === 0) u.onstart = () => { if (gen !== sayGen) return; started = true; speechStarted(text); };
     if (i === parts.length - 1) u.onend = () => {
-      if (gen !== sayGen || vstate !== "speaking") return;
-      stopBargeIn(); setV("idle"); render();
-      if (onDone) onDone();
-      else if (handsFree()) listen(); // hands-free: listen again when the assistant has finished
+      if (gen === sayGen && vstate === "speaking") speechEnded(onDone);
     };
     speechSynthesis.speak(u); // one sentence each: starts sooner, and long speech isn't cut off
   });
   // a device with no working voice must not leave the person waiting: carry on as if it had been said (it is on screen)
-  setTimeout(() => { if (started || gen !== sayGen) return; sayGen++; speechSynthesis.cancel(); if (onDone) onDone(); else if (handsFree()) listen(); }, HF.noVoiceMs);
+  setTimeout(() => { if (started || gen !== sayGen) return; sayGen++; hush(); if (onDone) onDone(); else if (handsFree()) listen(); }, HF.noVoiceMs);
 }
 /** Say the current question, then listen for the answer. */
 function sayQuestion() {
   const last = S.intake.msgs.filter((m) => m.role === "agent").pop();
-  if (last && window.speechSynthesis) speak(last.speech || last.text); else if (SR && handsFree()) listen();
+  if (last && (window.speechSynthesis || sarvamOn())) speak(last.speech || last.text); else if (SR && handsFree()) listen();
 }
-function stopSpeaking() { sayGen++; stopBargeIn(); if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); render(); }
+function stopSpeaking() { sayGen++; stopBargeIn(); hush(); setV("idle"); render(); }
 
 /* ---------- interrupting by voice (Chrome and Edge): stop talking when the person starts talking ---------- */
 let barge = null;
@@ -859,7 +950,7 @@ const SHORT_ANSWER = new RegExp("^(?:\\d[\\d,.]*|yes|yeah|no|nope|skip|wait|stop
   + "|sbi|hdfc|icici|axis|kotak|pnb|gpay|phonepe|paytm|bhim|haan|han|nahi|nahin|ruko|rukiye|galat|aaj|kal|parso|lakh|crore|thousand|hundred|hazaar|hazar"
   + "|हाँ|हां|नहीं|रुको|रुकिए|गलत|ग़लत|आज|कल|परसों|कार्ड|वॉलेट|यूपीआई|लाख|करोड़|हज़ार|हजार)$", "iu");
 function startBargeIn(saying) {
-  if (!SR || IS_SAFARI || barge || !handsFree()) return;
+  if (!SR || SR === SarvamSR || IS_SAFARI || barge || !handsFree()) return;
   const own = new Set(words(saying));
   try {
     const b = barge = new SR();
@@ -877,7 +968,7 @@ function startBargeIn(saying) {
       if (!short && !(fresh.length >= 2 && fresh.length / heard.length > 0.5)) return;
       // Stop talking and go on listening with the same recogniser, so nothing they say is lost.
       barge = null; b.onend = null;
-      sayGen++; speechSynthesis.cancel();
+      sayGen++; hush();
       listen("", { adopt: b, own, from, first: e });
     };
     b.onerror = () => {};
@@ -954,7 +1045,7 @@ function cancelListen() {
   if (rec) { const r = rec; rec = null; r.onend = null; r.onerror = null; r.onresult = null; try { r.abort(); } catch (e) { /* already stopped */ } }
   stopMeter(); ui.fixWindow = false; live("");
 }
-function quiet() { cancelListen(); ui.rest = null; stopBargeIn(); sayGen++; if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); }
+function quiet() { cancelListen(); ui.rest = null; stopBargeIn(); sayGen++; hush(); setV("idle"); }
 /** The cursor goes to the typing box, except on a phone or tablet, where that would open the keyboard by itself. */
 function focusBox() { if (!TOUCH) setTimeout(() => { const box = $("#chat-input"); if (box) box.focus(); }, 0); }
 function pauseHandsFree(note) { quiet(); ui.hfPaused = true; ui.hfNote = note || ""; render(); focusBox(); }
@@ -973,14 +1064,14 @@ function heardNothing() {
 function listen(heardSoFar = "", opts = {}) {
   if (rec) { rec.over = true; rec.stop(); return; }
   stopBargeIn(); sayGen++;
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  hush();
   clearRecTimers();
   const rest = opts.rest !== undefined ? opts.rest : ui.rest; // set while a read-back is being said or checked
   ui.rest = null;
   const since = opts.since || Date.now();
   let said = "", alts = opts.alts || [], missed = false, failed = "";
   const join = (t) => (heardSoFar ? heardSoFar + " " : "") + t;
-  const r = rec = opts.adopt || new SR();
+  const r = rec = opts.adopt || (sarvamOn() ? new SarvamSR() : new SR());
   r.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
   r.interimResults = true;
   r.maxAlternatives = 4; // other guesses at what was said; the assistant tries them if the first makes no sense
@@ -998,7 +1089,12 @@ function listen(heardSoFar = "", opts = {}) {
   const waitForSilence = () => { clearTimeout(pause); pause = setTimeout(done, silence); recTimers.push(pause); };
   recTimers.push(setTimeout(done, Math.max(0, HF.capMs - (Date.now() - since)))); // never listen for more than about a minute
   if (heardSoFar) waitForSilence();
-  else recTimers.push(setTimeout(() => { if (rec === r && !said.trim()) { missed = true; done(); } }, opts.waitMs || HF.noSpeechMs));
+  else {
+    const nothing = setTimeout(() => { if (rec === r && !said.trim()) { missed = true; done(); } }, opts.waitMs || HF.noSpeechMs);
+    recTimers.push(nothing);
+    r.onvoice = () => clearTimeout(nothing);
+  }
+  r.silence = silence;
   r.onresult = (e) => {
     const res = Array.from(e.results).slice(opts.from || 0);
     said = theirs(heardText(res));
@@ -1031,7 +1127,7 @@ function listen(heardSoFar = "", opts = {}) {
   setV("listening");
   render();
   if (join(said).trim()) live(join(said));
-  if (!IS_SAFARI && !TOUCH && !rest) startMeter(); // a second microphone user stops recognition in Safari, and can move the sound to the earpiece on Android
+  if (!IS_SAFARI && !TOUCH && !rest && !(r instanceof SarvamSR)) startMeter(); // a second microphone user stops recognition in Safari, and can move the sound to the earpiece on Android
 }
 /** The confirmed answers fill in steps 2 and 4, so nobody types them twice. */
 function applyIntake() {
@@ -1921,7 +2017,7 @@ const ACTIONS = {
   continue() { onContinue(); },
   welcome() { S.screen = "welcome"; render(true); },
   start() { S.screen = "flow"; goStep(1); },
-  home() { if (window.speechSynthesis) speechSynthesis.cancel(); if (EMBED) return goStep(1); S.screen = "home"; render(true); },
+  home() { hush(); if (EMBED) return goStep(1); S.screen = "home"; render(true); },
   "new-case"() {
     const lang = S.lang;
     sessionStorage.removeItem(STORE);
@@ -1963,6 +2059,7 @@ const ACTIONS = {
     // assistant speaks, listens, sends and replies by itself until it has what it needs (ADR 019)
     S.intake.mode = "voice"; ui.hfPaused = false; ui.hfNote = ""; hfMisses = 0;
     ui.hfReload = false;
+    unlockPlayer();
     save(); render();
     if (!S.intake.busy && !rec) sayQuestion(); // inside the tap, so iPhones allow it to speak
   },
@@ -2303,6 +2400,7 @@ window.GHA = {
   try {
     CFG = await api("GET", "/api/config");
     // The server's time in India, kept moving while the page stays open (a payment "just now" is never "after today").
+    if (!SR && sarvamOn()) SR = SarvamSR;
     const start = Date.parse(CFG.today + "Z"), loaded = Date.now();
     Object.defineProperty(CFG, "today", { get: () => new Date(start + Math.max(0, Date.now() - loaded)).toISOString().slice(0, 16) });
   } catch (e) {

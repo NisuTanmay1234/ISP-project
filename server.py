@@ -39,7 +39,7 @@ from agents.shared import demo, llm, study, validation
 from agents.shared.models import Attachment, CaseFile, ExtractedField, ExtractedRecord
 from agents.tracker import tracker
 from agents.triage import triage as triage_agent
-from agents.voice import voice
+from agents.voice import sarvam, voice
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -578,6 +578,7 @@ def api_config() -> dict:
                         "meta": f"₹{prechecks.fmt_inr(amt)} · {demo.BANK_SHORT.get(s['bank'], s['bank'])}",
                         "sms": s["sms"]})
     return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
+            "better_voice": sarvam.enabled(),
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
 
@@ -707,7 +708,22 @@ class Handler(BaseHTTPRequestHandler):
                     msgs = body.get("messages") or []
                     if not isinstance(msgs, list) or len(msgs) > 120 or not all(isinstance(m, dict) for m in msgs):
                         raise ApiError(400, "Bad request.")
-                    return self.send_json(200, coordinator.intake_turn(msgs, body.get("lang") or "en", now()))
+                    reply = coordinator.intake_turn(msgs, body.get("lang") or "en", now())
+                    return self.send_json(200, {**reply, "say": sarvam.signatures(reply)})
+                if method == "POST" and path in ("/api/speech/hear", "/api/speech/say") and sarvam.enabled():
+                    if not sarvam.LIMITER.allow(self.client_address[0]):
+                        raise ApiError(429, "Too many voice requests. Please wait a minute.")
+                    try:
+                        if path.endswith("say"):
+                            body = self.body()
+                            return self.send_json(200, {"audio": sarvam.say(str(body.get("text") or ""), str(body.get("lang") or ""), str(body.get("sig") or ""))})
+                        length = int(self.headers.get("Content-Length") or 0)
+                        if length > sarvam.MAX_AUDIO:
+                            raise ApiError(413, "That recording is too long.")
+                        lang = "hi" if "lang=hi" in self.path else "en"
+                        return self.send_json(200, {"text": sarvam.hear(self.rfile.read(max(0, length)), self.headers.get("Content-Type") or "", lang)})
+                    except voice.VoiceError as e:
+                        raise ApiError(e.status, e.message)
                 if method == "POST" and path == "/api/intake/review":
                     body = self.body()
                     return self.send_json(200, coordinator.review_summary(body.get("values") or {}, body.get("lang") or "en", now()))

@@ -9,6 +9,7 @@ Golden Hour Assistant is a student project. Do not enter real banking credential
 - **Cases.** When the live case-saving feature is enabled, the app stores case information you submit, such as incident details, transaction references, complaint acknowledgement numbers, case status, generated documents and case history, in the project's Supabase database.
 - **Evidence.** If evidence upload is enabled, uploaded files are stored in a private Supabase Storage bucket with access restricted to the signed-in account that owns the case.
 - **Usability testing.** Optional usability metrics may include language, device type, proof category, completion status, step timings and ease scores. Avoid including names or case details in test metrics.
+- **Step 1 voice.** Talk mode uses your browser's own speech service (in Chrome, Google's). If the project team has switched on Sarvam AI, each spoken answer is recorded and sent to Sarvam AI to be turned into text, and the assistant's lines, which can repeat details such as the amount, are sent there to be spoken. The app does not store recordings. The page says so while you talk.
 - **Voice and AI.** If an external voice or AI provider is configured, the information needed for that feature may be sent to that provider while it is used. Check the provider's own privacy terms.
 
 ## How access is restricted
