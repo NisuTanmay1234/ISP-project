@@ -191,6 +191,7 @@ They expect that fixed date; only `real_date_e2e.js` runs against a plain `pytho
 | `node tests/e2e/intake_e2e.js` | Step 1 conversation, review, editing and confirming |
 | `node tests/e2e/voice_turns_e2e.js` | Talk mode turn-taking with stand-in speech services |
 | `node tests/e2e/handsfree_e2e.js` | Hands-free Step 1: several turns with no taps, silence, Pause/Resume, typing mid-listen, OTP hidden, fallbacks, Hindi, Confirm still a real click |
+| `node tests/e2e/chat_screen_e2e.js` | On an emulated phone: the chat stays at the newest message, typing is not interrupted, the keyboard never opens by itself |
 | `node tests/e2e/real_date_e2e.js` | With the real clock: today's date in India, examples never in the future, a time later today is asked about in the chat |
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
 | `node tests/e2e/mask_e2e.js` | Account masking in the browser matches Python |

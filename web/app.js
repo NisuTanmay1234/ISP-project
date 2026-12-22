@@ -11,6 +11,7 @@ const STORE = "gha-state-v1";
 const CASES = "gha-cases-v1";
 let CFG = null;
 const EMBED = new URLSearchParams(location.search).get("embed") === "1"; // shown inside the website's “Get help” tab
+const TOUCH = matchMedia("(pointer: coarse)").matches; // a phone or tablet: focusing a box opens its keyboard
 let IMG = null; // screenshot data URL, kept in memory only
 const ui = { overlay: null, open: null, phase: null, toastTimer: null };
 
@@ -603,7 +604,7 @@ const VSTATE = { idle: "Ready", listening: "Listening…", thinking: "Thinking�
 let vstate = "idle", meter = null;
 function setV(st) {
   vstate = st;
-  const el = $("#vstate"); if (el) { el.textContent = VSTATE[st]; el.dataset.st = st; }
+  const el = $("#vstate"); if (el) { el.textContent = VSTATE[st]; el.dataset.st = st; dirty(el); }
   const panel = $(".assistant"); if (panel) panel.dataset.st = st;
 }
 const NOTED_KEYS = ["amount", "datetime", "scam_type", "payment", "bank", "app", "utr", "payee"];
@@ -634,7 +635,7 @@ function view1() {
         ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">Stop speaking</button>` : ""}
       </div>`;
   const composer = (mic) => `<div class="composer">
-      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${busy}>${esc(I.draft || "")}</textarea>
+      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${I.busy ? "readonly" : ""}>${esc(I.draft || "")}</textarea>
       ${mic && SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Answer by voice"}" ${busy}>${ICON.mic}</button>` : ""}
       <button class="circle send" data-act="chat-send" aria-label="Send" ${busy}>${ICON.send}</button>
     </div>`;
@@ -770,7 +771,9 @@ async function intakeTurn(text, viaVoice, alts, extra) {
     } else if ((viaVoice || I.mode === "voice") && !ui.hfPaused) speak(r.speech || r.reply); // paused: quiet until Resume
   } catch (e) { toast("Something went wrong. Please try again in a moment."); I.busy = false; setV("idle"); }
   render(); scrollChat();
-  const box = $("#chat-input"); if (box && (text || !EMBED) && !viaVoice && I.mode !== "voice") box.focus(); // inside the website, the greeting must not pull the page down
+  // Back to the typing box, but on a phone only after a typed answer: otherwise the keyboard would open by itself.
+  const box = $("#chat-input"), typed = Boolean(extra && extra.typed);
+  if (box && !viaVoice && I.mode !== "voice" && (typed || (!TOUCH && (text || !EMBED)))) box.focus(); // inside the website, the greeting must not pull the page down
 }
 function scrollChat() { const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight; }
 function unconfirm() { S.start.details_confirmed = false; touched(1); }
@@ -894,7 +897,7 @@ function live(text) {
   ui.liveText = text;
   let el = $("#live-cap");
   if (!el && text && $("#chat")) { el = document.createElement("div"); el.className = "msg user live"; el.id = "live-cap"; el.setAttribute("data-no-tr", ""); $("#chat").appendChild(el); }
-  if (el) { if (text) el.textContent = text; else el.remove(); }
+  if (el) { dirty(el); if (text) el.textContent = text; else el.remove(); }
   scrollChat();
 }
 /** After the read-back ("Got it: ₹30,000."), listen for about 3 seconds for a correction (issue #60). */
@@ -941,7 +944,8 @@ function cancelListen() {
   stopMeter(); ui.fixWindow = false; live("");
 }
 function quiet() { cancelListen(); stopBargeIn(); sayGen++; if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); }
-function focusBox() { setTimeout(() => { const box = $("#chat-input"); if (box) box.focus(); }, 0); }
+/** The cursor goes to the typing box, except on a phone or tablet, where that would open the keyboard by itself. */
+function focusBox() { if (!TOUCH) setTimeout(() => { const box = $("#chat-input"); if (box) box.focus(); }, 0); }
 function pauseHandsFree(note) { quiet(); ui.hfPaused = true; ui.hfNote = note || ""; render(); focusBox(); }
 function stopHandsFree(note) { quiet(); S.intake.mode = "text"; ui.hfPaused = false; ui.hfNote = note || ""; hfMisses = 0; save(); render(); focusBox(); }
 /** Nothing was heard: say so once and listen again; the second time, pause and let the person type. */
@@ -1499,13 +1503,57 @@ function renderOverlay() {
 
 /* ---------------- render ---------------- */
 
+/* The chat is updated in place: only what changed is touched, so the scroll position, the typing box (its focus and
+ * the phone's keyboard) and the screen reader's place all stay. Each node remembers the source it was drawn from, so
+ * the Hindi put in afterwards doesn't look like a change. */
+function stamp(el) {
+  el.__src = el.outerHTML;
+  el.childNodes.forEach((n) => { if (n.nodeType === 1) stamp(n); else n.__src = n.nodeValue; });
+}
+/** A script changed this element itself: compare it afresh next time. */
+function dirty(el) { for (; el; el = el.parentElement) el.__src = null; }
+const sameNode = (a, b) => a.nodeName === b.nodeName && (a.nodeType !== 1 || (a.id === b.id && a.classList[0] === b.classList[0] && a.dataset.act === b.dataset.act));
+function patch(el, next) {
+  const src = next.outerHTML;
+  if (el.__src === src) return;
+  for (const { name } of [...el.attributes]) if (!next.hasAttribute(name)) el.removeAttribute(name);
+  for (const { name, value } of next.attributes) if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  if (el.nodeName === "TEXTAREA") { if (el.value !== next.value) el.value = next.value; el.__src = src; return; }
+  const want = [...next.childNodes];
+  want.forEach((n, i) => {
+    const cur = el.childNodes[i];
+    if (cur && sameNode(cur, n)) {
+      if (n.nodeType === 1) patch(cur, n);
+      else if ((cur.__src ?? cur.nodeValue) !== n.nodeValue) { cur.nodeValue = n.nodeValue; cur.__src = n.nodeValue; }
+      return;
+    }
+    if (n.nodeType === 1) stamp(n); else n.__src = n.nodeValue;
+    if (cur) cur.replaceWith(n); else el.append(n);
+  });
+  while (el.childNodes.length > want.length) el.lastChild.remove();
+  el.__src = src;
+}
+let chatShown = ""; // the language the chat is on screen in, or "" for any other screen
 function render(focusTitle = false) {
   const tag = STUDY && !STUDY.sent ? (S.lang === "hi" ? "समय वाला टेस्ट चल रहा है" : "Timed test in progress") : "";
   $("#banner").textContent = tag;
   $("#banner").hidden = !tag;
   document.documentElement.lang = S.lang;
   const app = $("#app");
-  app.innerHTML = S.screen === "welcome" ? viewWelcome() : S.screen === "home" ? viewHome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
+  const html = S.screen === "welcome" ? viewWelcome() : S.screen === "home" ? viewHome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
+  const chat = S.screen === "flow" && S.step === 1 && S.intake.view === "chat" ? S.lang : "";
+  if (chat && chat === chatShown && $("#chat")) {
+    const c = $("#chat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
+    const next = app.cloneNode(false);
+    next.innerHTML = html;
+    app.__src = null;
+    patch(app, next);
+    if (atEnd) scrollChat();
+  } else {
+    app.innerHTML = html;
+    if (chat) { stamp(app); scrollChat(); }
+  }
+  chatShown = chat;
   if (focusTitle) { const h = $("#title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   save();
   bridgeListeners.forEach((cb) => { try { cb(); } catch (e) { /* a listener must never break the app */ } });
@@ -1856,7 +1904,8 @@ const ACTIONS = {
     const box = $("#chat-input"); const text = (box ? box.value : "").trim();
     if (!text || S.intake.busy) return;
     if (S.intake.mode === "voice") { quiet(); ui.hfNote = ""; hfMisses = 0; } // typing wins over listening; hands-free carries on after the reply
-    intakeTurn(text);
+    if (S.intake.mode === "voice") box.blur(); // back to talking: close the phone's keyboard
+    intakeTurn(text, false, null, { typed: true });
   },
   "chat-mic"() { hfMisses = 0; if (vstate === "speaking") stopSpeaking(); if (SR) listen(); },
   "hf-pause"() { pauseHandsFree(""); },
@@ -2053,7 +2102,8 @@ function onInput(ev) {
   if (key === "chat") {
     S.intake.draft = el.value;
     if (S.intake.mode === "voice" && (rec || vstate === "speaking")) { // typing at any moment stops the listening (and speaking)
-      quiet(); const mic = $("#mic"); if (mic) mic.classList.remove("on");
+      quiet(); const mic = $("#mic"); if (mic) { mic.classList.remove("on"); dirty(mic); }
+      dirty($("#vhint"));
       const h = $("#vhint"); if (h) h.textContent = S.lang === "hi" ? "लिखकर भेजें, फिर मैं फिर से सुनूँगी।" : "Send what you typed, and I'll listen again after my reply.";
     }
     return;
