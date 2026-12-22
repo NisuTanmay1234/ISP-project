@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "redesign-3d": false
+    }
+  },
   "functions": {
     "api/index.py": {
       "includeFiles": "{server.py,agents/**,site/**,web/**,rules/**,prompts/**,scenarios/**}",
@@ -7,6 +12,9 @@
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
   ]
 }

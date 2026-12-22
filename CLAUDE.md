@@ -17,7 +17,7 @@ ISP-project/
 │
 ├── site/                  # the website (home page with the live assistant, How it works, Try it, Evidence, Team)
 │   ├── index.html · login.html
-│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/scene.js builds js/scene.bundle.js)
+│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/movement.js + src/stage.js build js/*.bundle.js)
 ├── web/                   # the app itself (the seven steps), served at /app/
 │   ├── index.html · app.js · styles.css · voice.js · voice.css · i18n-hi.js
 │
