@@ -372,7 +372,7 @@ EXACT = {
     "Step 5 · Report it": "चरण 5 · शिकायत करें",
     "Reported through 1930 when ready and added the 14-digit acknowledgement number (optional; 3120 1260 0123 45, made up).": "तैयार होने पर 1930 के ज़रिए शिकायत की और 14 अंकों का पावती नंबर जोड़ा (वैकल्पिक; 3120 1260 0123 45, बनाया हुआ)।",
     "Recorded walkthrough of PaiseBodyguard": "PaiseBodyguard का रिकॉर्ड किया गया डेमो",
-    # --- 3D story on the home page (js/story3d.js) ---
+    # --- 3D story on the home page (index.html, src/stage.js) ---
     'The app in five short scenes': 'पाँच छोटे दृश्यों में ऐप',
     'Intro: Golden Hour Assistant. The first hour decides whether the money can be stopped.': 'परिचय: गोल्डन ऑवर असिस्टेंट। पहला घंटा तय करता है कि पैसा रोका जा सकता है या नहीं।',
     'About the app: talk, check, act. It never asks for your OTP, PIN or a fee.': 'ऐप के बारे में: बात करें, जाँचें, कदम उठाएँ। यह कभी आपका OTP, PIN या कोई फ़ीस नहीं माँगता।',
@@ -422,7 +422,7 @@ EXACT = {
     'Scam messages read right': 'स्कैम मैसेज सही पढ़े गए',
     'Languages, voice or text': 'भाषाएँ, आवाज़ या टेक्स्ट',
     'OTPs, PINs or fees asked': 'माँगे गए OTP, PIN या फ़ीस',
-    # --- How it works / Try it motion (js/motion.js) ---
+    # --- How it works / Try it motion (index.html, src/stage.js) ---
     'CASE': 'केस',
     'Message arriving': 'मैसेज आ रहा है',
 }

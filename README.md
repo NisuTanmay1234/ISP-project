@@ -194,6 +194,7 @@ They expect that fixed date; only `real_date_e2e.js` runs against a plain `pytho
 | `node tests/e2e/chat_screen_e2e.js` | On an emulated phone: the chat stays at the newest message, typing is not interrupted, the keyboard never opens by itself |
 | `node tests/e2e/sarvam_e2e.js` | The optional Sarvam voice with stand-ins: recording, speaking, falling back to the browser |
 | `node tests/e2e/static_site_e2e.js` | The website on GitHub Pages: “Talk to the assistant” goes to the live site, or shows the recorded walkthrough if it is unreachable |
+| `node tests/e2e/site_3d_e2e.js` | The website's 3D design: every page, menu, tab and form, 360 to 1920 px, touch scrolling, with motion off and without WebGL |
 | `node tests/e2e/save_case_e2e.js` | Saving a made-up case on the hosted setup: no call, sign in at the last step, back to the same case (starts its own server and a stand-in Supabase) |
 | `node tests/e2e/real_date_e2e.js` | With the real clock: today's date in India, examples never in the future, a time later today is asked about in the chat |
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
@@ -302,7 +303,7 @@ ISP-project/
 │
 ├── site/                  # the website (home page with the live assistant, How it works, Try it, Evidence, Team)
 │   ├── index.html · login.html
-│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/scene.js builds js/scene.bundle.js)
+│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/movement.js + src/stage.js build js/*.bundle.js)
 ├── web/                   # the app itself (the seven steps), served at /app/
 │   ├── index.html · app.js · styles.css · voice.js · voice.css · i18n-hi.js
 │
