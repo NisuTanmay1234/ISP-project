@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<!-- One-page product infographic. Render: python3 server.py, then node docs/infographic/render.js
+     (makes golden-hour-infographic.pdf and .png next to this file). Paths below are the website's. -->
+<html lang="en"><head><meta charset="utf-8"><title>Golden Hour Assistant · one page</title>
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+  :root { --navy:#0b1736; --navy2:#13306a; --gold:#f0a24a; --gold2:#f6c56b; --teal:#12867a; --teal2:#5fd6c6; --paper:#fffdf8; --ink:#1b2440; --muted:#5a6480;
+    --serif:"Fraunces",Georgia,serif; --sans:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",monospace; --hand:"Caveat",cursive; }
+  * { box-sizing:border-box; margin:0; }
+  @page { size: A4; margin: 0; }
+  html, body { width:794px; height:1123px; }
+  body { font-family:var(--sans); color:var(--ink); background:#f6f3ec; overflow:hidden; position:relative; }
+  .ic { width:22px; height:22px; }
+  /* header band */
+  .top { background:linear-gradient(170deg,var(--navy),var(--navy2)); color:#fff; padding:20px 36px 18px; position:relative; overflow:hidden; }
+  .brand { display:flex; align-items:center; gap:10px; font:700 17px var(--serif); }
+  .pill { position:absolute; right:36px; top:24px; border:1.5px solid rgba(246,197,107,.75); color:var(--gold2); border-radius:999px; padding:5px 13px; font:600 12px var(--sans); }
+  h1 { font:800 33px/1.02 var(--serif); letter-spacing:-.02em; margin:12px 0 8px; max-width:19ch; }
+  h1 em { font-style:italic; font-weight:500; position:relative; }
+  h1 em svg { position:absolute; left:-2%; bottom:-6px; width:104%; height:12px; }
+  .sub { color:#c9d4ec; font-size:12.5px; line-height:1.45; max-width:60ch; }
+  .clock { position:absolute; right:-30px; bottom:-80px; width:210px; opacity:.9; }
+  .note { position:absolute; right:150px; bottom:20px; font:600 20px var(--hand); color:var(--gold2); rotate:-4deg; }
+  /* sections */
+  main { padding:13px 36px 0; display:grid; gap:10px; }
+  .k { font:500 9.5px var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--teal); margin-bottom:4px; }
+  h2 { font:700 15.5px var(--serif); color:var(--navy2); margin-bottom:6px; }
+  .row { display:grid; gap:12px; }
+  .r2 { grid-template-columns:1fr 1fr; } .r3 { grid-template-columns:1.1fr 1fr; }
+  .sheet { background:var(--paper); border-radius:3px; padding:11px 14px; box-shadow:0 1px 0 rgba(0,0,0,.04), 0 10px 22px -16px rgba(11,23,54,.45); }
+  p.t { font-size:11.3px; line-height:1.45; color:#3b4259; }
+  /* talk check act */
+  .tca { display:grid; grid-template-columns:1fr 22px 1fr 22px 1fr; align-items:center; }
+  .tca .s { text-align:center; padding:4px 6px; }
+  .tca .b { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; margin:0 auto 6px; }
+  .tca .s:nth-child(1) .b { background:#e8effc; color:var(--navy2); } .tca .s:nth-child(3) .b { background:#e1f5f1; color:#0b6157; } .tca .s:nth-child(5) .b { background:#fff1dc; color:#9a5608; }
+  .tca b { display:block; font:700 15px var(--serif); color:var(--navy2); }
+  .tca span { font-size:10.3px; line-height:1.3; color:var(--muted); display:block; }
+  .arrow { color:var(--gold); font-size:18px; text-align:center; }
+  /* 7 steps */
+  .steps { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; counter-reset:s; }
+  .steps div { counter-increment:s; background:var(--paper); border-top:3px solid var(--navy2); padding:6px 7px 7px; font-size:10.5px; font-weight:600; color:var(--navy2); line-height:1.25; border-radius:2px; }
+  .steps div::before { content:counter(s); display:block; font:800 16px var(--serif); color:var(--gold); margin-bottom:2px; }
+  .steps div.h { border-top-color:var(--teal); }
+  /* agents */
+  ol.relay { list-style:none; padding:0; display:grid; gap:3px; counter-reset:a; }
+  ol.relay li { counter-increment:a; display:grid; grid-template-columns:16px 1fr; gap:6px; font-size:10.6px; line-height:1.3; color:#3b4259; }
+  ol.relay li::before { content:counter(a); font:800 13px var(--serif); color:var(--navy2); }
+  ol.relay li.h::before { color:var(--teal); }
+  ol.relay b { color:var(--ink); }
+  /* outputs */
+  .outs { display:grid; gap:5px; }
+  .out { display:grid; grid-template-columns:24px 1fr; gap:7px; align-items:center; font-size:10.6px; color:#3b4259; line-height:1.35; }
+  .out .ic { color:var(--navy2); width:20px; height:20px; }
+  .out b { color:var(--ink); display:block; font-size:11.2px; }
+  .stamp { display:inline-block; margin-top:8px; border:2.5px solid var(--teal); color:var(--teal); font:500 11px var(--mono); letter-spacing:.14em; padding:4px 8px; rotate:-6deg; border-radius:3px; }
+  /* numbers */
+  .nums { display:grid; grid-template-columns:repeat(6,1fr); border-top:3px solid var(--navy2); border-bottom:1px solid var(--navy2); }
+  .nums div { padding:8px 8px 9px; border-right:1px solid #cfd5e3; }
+  .nums div:last-child { border-right:0; }
+  .nums b { display:block; font:800 22px/1 var(--serif); color:var(--navy2); }
+  .nums span { display:block; font-size:9.4px; line-height:1.25; color:var(--muted); margin-top:5px; }
+  /* safety + rules */
+  .safe { border:2px solid var(--teal); background:#f2faf8; }
+  ul.x { list-style:none; padding:0; display:grid; gap:2px; }
+  ul.x li { font-size:10.6px; color:#23423e; padding-left:16px; position:relative; line-height:1.4; }
+  ul.x li::before { content:"✕"; position:absolute; left:0; color:var(--teal); font-weight:700; }
+  ul.rules li::before { content:"§"; color:var(--gold); }
+  .rules li { color:#3b4259; }
+  /* footer */
+  .foot { position:absolute; left:0; right:0; bottom:0; background:var(--navy); color:#c9d4ec; padding:11px 36px; display:grid; grid-template-columns:1fr auto; gap:16px; align-items:center; }
+  .team { font-size:11px; line-height:1.6; }
+  .team b { color:#fff; font:700 13px var(--serif); display:block; margin-bottom:2px; }
+  .fine { font-size:9.5px; color:#8fa0c8; margin-top:4px; }
+  .qr { display:flex; align-items:center; gap:10px; }
+  .qr #q { width:66px; height:66px; background:#fff; padding:4px; border-radius:3px; }
+  .qr #q svg { width:100%; height:100%; display:block; }
+  .qr span { font:500 10.5px var(--mono); color:#fff; }
+  .qr small { display:block; color:var(--gold2); font:600 15px var(--hand); }
+</style></head><body>
+<!--ICONS-->
+<header class="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M16 3 A13 13 0 0 1 22.5 4.74" fill="none" stroke="#f0a24a" stroke-width="3.6" stroke-linecap="round"/><path d="M16 16 L16 7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>Golden Hour Assistant</div>
+  <span class="pill">Meet PaiseBodyguard</span>
+  <h1>The first hour decides if the money can be <em>stopped.<svg viewBox="0 0 300 20" preserveAspectRatio="none"><path d="M3 14 C 80 4, 200 4, 297 10" fill="none" stroke="#f0a24a" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></em></h1>
+  <p class="sub">A free assistant for people in India who have just lost money to an online payment scam. Talk to <b style="color:#fff">PaiseBodyguard</b> by voice or text, in English or Hindi, and leave with checked complaint details, a bank letter and every deadline.</p>
+  <svg class="clock" viewBox="0 0 470 470"><g fill="none" stroke="rgba(236,230,218,.35)" stroke-linecap="round" id="ticks"><circle cx="235" cy="235" r="200" stroke-width="2"/><line x1="235" y1="235" x2="235" y2="95" stroke-width="3"/></g><path d="M235 35 A200 200 0 0 1 335 61.8" fill="none" stroke="#f0a24a" stroke-width="16" stroke-linecap="round"/></svg>
+</header>
+
+<main>
+  <div class="row r2">
+    <section class="sheet">
+      <div class="k">The problem</div><h2>Panic costs the golden hour</h2>
+      <p class="t">A quick report to the <b>1930</b> helpline and the bank can get money put on hold before it moves on. In a panic, people don't know whom to call, which details matter (amount, time, the 12-digit UTR) or their deadlines, and some fall for a second scam asking for a "fee".</p>
+    </section>
+    <section class="sheet">
+      <div class="k">Our answer</div><h2>Talk · Check · Act</h2>
+      <div class="tca">
+        <div class="s"><div class="b"><svg class="ic"><use href="#i-mic"/></svg></div><b>Talk</b><span>One short question at a time, voice or text</span></div><div class="arrow">→</div>
+        <div class="s"><div class="b"><svg class="ic"><use href="#i-check"/></svg></div><b>Check</b><span>Nothing counts until you confirm it</span></div><div class="arrow">→</div>
+        <div class="s"><div class="b"><svg class="ic"><use href="#i-act"/></svg></div><b>Act</b><span>Next steps, documents, deadlines</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <div class="k">The app · 7 steps, none can be skipped</div>
+    <div class="steps"><div class="h">Your story</div><div>What happened</div><div class="h">Add proof</div><div class="h">Check details</div><div>Report it</div><div>Documents</div><div>Your case</div></div>
+  </section>
+
+  <div class="row r3">
+    <section class="sheet">
+      <div class="k">Behind the scenes</div><h2>A relay of agents</h2>
+      <ol class="relay">
+        <li class="h"><span><b>Talk to PaiseBodyguard</b>: the person says what happened</span></li>
+        <li><span><b>Intake</b> notes only what was said; hides any OTP</span></li>
+        <li><span><b>Triage + Guidance</b>: scam type, urgency, what to do now</span></li>
+        <li class="h"><span><b>The person confirms</b> the summary</span></li>
+        <li><span><b>Proof reader</b> reads the bank SMS or screenshot</span></li>
+        <li><span><b>Drafter + a separate Checker</b>: script, complaint, letter</span></li>
+        <li class="h"><span><b>The person reports</b> through 1930 or cybercrime.gov.in</span></li>
+        <li><span><b>Case tracker</b>: deadlines in plain code, no AI for dates</span></li>
+      </ol>
+    </section>
+    <section class="sheet">
+      <div class="k">What you walk away with</div><h2>Ready in minutes</h2>
+      <div class="outs">
+        <div class="out"><svg class="ic"><use href="#i-phone"/></svg><span><b>1930 call script</b>what to say, what never to share</span></div>
+        <div class="out"><svg class="ic"><use href="#i-doc"/></svg><span><b>NCRP complaint fields</b>ready for cybercrime.gov.in</span></div>
+        <div class="out"><svg class="ic"><use href="#i-letter"/></svg><span><b>Bank dispute letter</b>with the amount, time and UTR</span></div>
+        <div class="out"><svg class="ic"><use href="#i-calendar"/></svg><span><b>Deadline tracker</b>bank, refund and escalation dates</span></div>
+      </div>
+      
+    </section>
+  </div>
+
+  <section>
+    <div class="k">Evidence · measured on made-up test data</div>
+    <div class="nums" id="nums"></div>
+  </section>
+
+  <div class="row r2">
+    <section class="sheet safe">
+      <div class="k" style="color:#0b6157">Safety, built in</div><h2 style="color:#0b6157">It never…</h2>
+      <ul class="x"><li>asks for an OTP, PIN, password or fee</li><li>files, calls or freezes money for you</li><li>promises your money back</li><li>lets a step be skipped: the server checks every step</li></ul>
+    </section>
+    <section class="sheet">
+      <div class="k">Rules, never from memory</div><h2>A dated rulebook with sources</h2>
+      <ul class="x rules">
+        <li>Report to your bank within 3 working days of its alert (payments before 1 Jan 2027)</li>
+        <li>Banks must resolve a fraud complaint within 45 days (payments from 1 Jan 2027)</li>
+        <li>An NCRP complaint gets a 14-digit acknowledgement number</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="team"><b>Built by</b>Kritika Lunkad · Hiya Shah · Nisarg Patel · Tanmay Ashiya
+    <div class="fine">English · हिंदी · voice or text · free. A student project and demo on made-up data. Not financial or legal advice. If you have lost money, call 1930.</div></div>
+  <div class="qr"><div id="q"></div><span><small>try it →</small>isp-project-sable<br>.vercel.app</span></div>
+</footer>
+<script src="vendor/qrcode.js"></script>
+<script src="js/generated.js"></script>
+<script>
+  // tick marks on the clock
+  const g = document.getElementById("ticks");
+  for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 176 : 188;
+    g.insertAdjacentHTML("beforeend", `<line x1="${235 + r1 * Math.sin(a)}" y1="${235 - r1 * Math.cos(a)}" x2="${235 + 196 * Math.sin(a)}" y2="${235 - 196 * Math.cos(a)}" stroke-width="${big ? 3 : 1.2}"/>`); }
+  // numbers from the same measured data as the website's Evidence page
+  const M = (label) => (window.RESULTS.metrics.find((m) => m.label.startsWith(label)) || {}).measured || "";
+  const nums = [[M("Fields read: unseen"), "fields read right on unseen bank SMS"], [M("Fields read: held-out"), "fields read right on held-out messages"],
+    [M("Planted errors"), "planted errors caught"], [M("Scam-text attacks"), "scam-text attacks blocked"],
+    [M("AI cost"), "AI cost per case (free local models)"], ["592", "automated tests passing"]];
+  document.getElementById("nums").innerHTML = nums.map(([v, l]) => `<div><b>${v.replace(/ \/ /, "/")}</b><span>${l}</span></div>`).join("");
+  const q = qrcode(0, "M"); q.addData("https://isp-project-sable.vercel.app/"); q.make();
+  document.getElementById("q").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+</script>
+</body></html>
