@@ -426,7 +426,7 @@ window.GHA_HI = {
 "5 में से $1 पेमेंट जानकारियाँ पढ़ीं (इस सैंडबॉक्स में नियमों वाला विकल्प)।"
 ],
 [
-"^(.+) · ([\\d.]+) h since (?:loss|the payment \\(demo clock\\)) · urgency (\\w+) · rules (from 1 Jan 2027|before 2027)\\.$",
+"^(.+) · ([\\d.]+) h since (?:loss|the payment) · urgency (\\w+) · rules (from 1 Jan 2027|before 2027)\\.$",
 "{1} · पेमेंट को $2 घंटे · ज़रूरत: {3} · नियम: {4}।"
 ],
 [

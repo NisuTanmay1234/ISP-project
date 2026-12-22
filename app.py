@@ -6,7 +6,7 @@ Public link:  Streamlit Community Cloud, main file app.py (see README).
 This is a thin screen layer over the same code the web app uses: every step calls the functions in
 server.py (reader, drafts, checks, case view, case updates) and the step gates in
 agents/shared/validation.py, so the two apps cannot drift apart. Demo mode: synthetic cases, no API key,
-and "today" is the server's demo date (set GHA_REAL_CLOCK=1 for the real time in India).
+and "today" is the real date and time in India.
 The full app with the voice assistant runs with `python3 server.py`.
 """
 
@@ -105,7 +105,7 @@ if ss.get("moves"):
 with st.sidebar:
     st.markdown("### Demo")
     n = server.now()
-    st.caption(f"Today in this demo: {n.day} {n:%b %Y, %H:%M} (the sample cases are dated around it).")
+    st.caption(f"Today: {n.day} {n:%b %Y, %H:%M} in India (the sample cases are dated around it).")
     if st.button("Start a new case", key="new_case"):
         for k in list(ss.keys()):
             del ss[k]
@@ -204,7 +204,7 @@ elif ss.step == 2:
 
     tab_sample, tab_sms, tab_img, tab_type = st.tabs(["Sample case", "Paste bank SMS", "Screenshot", "Type it"])
     with tab_sample:
-        samples = demo.all_samples()
+        samples = demo.all_samples(server.now().date())
         pick = st.radio("Try the demo with a made-up case", list(samples), key="sample")
         st.code(samples[pick]["sms"], language=None, wrap_lines=True)
         st.caption("Using a sample also sets the kind of scam and whether you were forced to pay.")

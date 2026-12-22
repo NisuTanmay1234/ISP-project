@@ -151,8 +151,8 @@ reached; if you change an answer, the later steps must be confirmed again. The h
 on every screen lists 1930, cybercrime.gov.in, 112 and the RBI complaint portal. The app never calls
 anyone, files anything or asks for an OTP, PIN or fee.
 
-Demo clock: “today” is 6 Jan 2027, so the sample cases fall under the 2027 rules. Run
-`GHA_REAL_CLOCK=1 python3 server.py` to use the real time in India.
+“Today” is always the real date and time in India, and the sample cases are dated a day or two before it. The rules follow
+the payment date: before 1 Jan 2027 the 2017 RBI circular applies, from then on the 2027 rules (ADR 020).
 
 ## Settings (`.env`, optional)
 
@@ -182,7 +182,8 @@ python3 -m pytest -q             # 500+ tests, about 15 s, no network or key nee
 ```
 
 Browser tests (need Node.js and Playwright: `npm install -g playwright && npx playwright install chromium`). Start
-`python3 server.py` first (or `--port N` and `BASE=http://localhost:N`), then:
+`GHA_TEST_NOW=2027-01-06T10:30 python3 server.py` first (or `--port N` and `BASE=http://localhost:N`), then the tests below.
+They expect that fixed date; only `real_date_e2e.js` runs against a plain `python3 server.py`. The hosted site ignores `GHA_TEST_NOW`.
 
 | Test | Checks |
 |---|---|
@@ -190,6 +191,7 @@ Browser tests (need Node.js and Playwright: `npm install -g playwright && npx pl
 | `node tests/e2e/intake_e2e.js` | Step 1 conversation, review, editing and confirming |
 | `node tests/e2e/voice_turns_e2e.js` | Talk mode turn-taking with stand-in speech services |
 | `node tests/e2e/handsfree_e2e.js` | Hands-free Step 1: several turns with no taps, silence, Pause/Resume, typing mid-listen, OTP hidden, fallbacks, Hindi, Confirm still a real click |
+| `node tests/e2e/real_date_e2e.js` | With the real clock: today's date in India, examples never in the future, a time later today is asked about in the chat |
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
 | `node tests/e2e/mask_e2e.js` | Account masking in the browser matches Python |
 | `node tests/e2e/study_e2e.js` | The booth timed test |
@@ -263,7 +265,7 @@ Then make a public link (free, about 5 minutes):
 Good to know:
 - Saved cases live on the app's temporary disk and disappear when Streamlit restarts the app (the app says so on
   the case screen). Use **Download summary** to keep a copy.
-- "Today" is the demo date 6 Jan 2027, like `server.py`, so the sample cases fall under the 2027 rules.
+- "Today" is the real date in India, like `server.py`; the rules follow the payment date.
 - Only synthetic data. Never put a real `.env`, key or bank detail in the repository; any future key goes under
   **Secrets** in the app's settings (the local `.streamlit/secrets.toml` is git-ignored).
 - Free apps go to sleep after a few days without visitors; the first visitor then clicks **Yes, get this app back

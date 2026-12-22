@@ -124,6 +124,8 @@ FOLLOWUP = {  # one question for the kind of scam; the answer is added to the pe
     "Unauthorised debit (I didn't make it)": ("When did you last use your card or UPI yourself? Did you get any message or call you didn't expect?",
                                               "आपने आख़िरी बार ख़ुद कार्ड या UPI कब इस्तेमाल किया? क्या कोई अनचाहा मैसेज या कॉल आया था?"),
 }
+FUTURE = ("That time hasn't come yet. When did the money leave? For example: today, 9 am, or yesterday, 2 pm.",
+          "वह समय अभी आया नहीं है। पैसा कब गया? जैसे: आज, सुबह 9 बजे, या कल, दोपहर 2 बजे।")
 RETRY = ("Sorry, I didn't catch that.", "माफ़ कीजिए, मैं समझ नहीं पाई।")
 RETRIES = [RETRY, ("Sorry, I missed that.", "माफ़ कीजिए, यह मुझसे छूट गया।"),
            ("Hmm, I didn't quite get that.", "माफ़ कीजिए, मैं ठीक से समझ नहीं पाई।")]
@@ -826,6 +828,33 @@ def _put(fields: dict, slot: str, value, status: str) -> None:
         _field(fields, slot, value, status)
 
 
+def _said_at(m: dict, now: datetime) -> datetime:
+    """When the person sent this message (the browser keeps it), so "yesterday" still means the same day when
+    the conversation is read again later, for example after midnight. Never later than now."""
+    try:
+        at = datetime.fromisoformat(str(m.get("at") or ""))
+        return at if at <= now else now
+    except (ValueError, TypeError):
+        return now
+
+
+def _drop_future(fields: dict, now: datetime) -> bool:
+    """A payment can't be later than now: keep the day if it is today, never the time. True if something was dropped."""
+    later = lambda v: datetime.fromisoformat(v) > now  # noqa: E731 - a date alone counts from 00:00
+    f = fields.get("datetime") or {}
+    dropped = False
+    if f.get("conflict") and later(f["conflict"]):
+        del f["conflict"]
+        dropped = True
+    if f.get("value") and later(f["value"]):
+        dropped = True
+        if f["value"][:10] == now.date().isoformat():
+            f.update(value=f["value"][:10], status="check")
+        else:
+            del fields["datetime"]
+    return dropped
+
+
 def _base(slot: str | None) -> str | None:
     return slot[3:] if slot and slot.startswith("re:") else slot
 
@@ -840,6 +869,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
     slot = None
     last: dict = {}  # what happened with the person's latest message
     ai_new = ()  # () = the AI wasn't asked this turn
+    real_now = now
     prev_noted: list[str] = []  # what the previous answer added: a correction can only change these
     for m in messages[-80:]:
         if m.get("role") == "agent":
@@ -849,6 +879,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 tries[slot] = tries.get(slot, 0) + 1
             continue
         is_last = m is messages[-1]
+        now = _said_at(m, real_now)
         text, hidden = redact(hear(str(m.get("text") or "")[:1000]))
         alts = [demo.drop_orders(redact(hear(str(a)[:300]))[0]) for a in (m.get("alts") or [])[:4] if isinstance(a, str) and a.strip()]
         info: dict = {"hidden": hidden, "slot": slot}
@@ -955,6 +986,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             _skim(fields, said, now, "check", phone=slot not in ("payee", "followup"))
         else:  # "more": changes after the review screen
             _skim(fields, said, now, "ok")
+        info["future"] = _drop_future(fields, now)
         if re.search(DISTRESS, text, re.I):
             info["distress"] = True
         info["noted"] = [k for k, v in fields.items() if k != "story" and v.get("value") != before.get(k) and v.get("value")]
@@ -964,6 +996,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             prev_noted = []
         if is_last:
             last = info
+    now = real_now
+    ask_when = bool(last.get("future")) and tries.get("datetime", 0) < 3  # then it is left for the review screen
     for k in FACTS:
         if k in fields or (k == "bank" and "app" in fields):
             if k == "datetime" and "T" not in fields[k]["value"] and not tries.get(k):
@@ -971,11 +1005,15 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             done.add(k)
     if fields.get("scam_type", {}).get("value") not in FOLLOWUP and ("scam_type" in done or "scam_type" in fields):
         done.add("followup")  # no follow-up question for this kind (or "Other")
+    if ask_when:
+        done.discard("datetime")
     clash = next((k for k in CLARIFY if "conflict" in fields.get(k, {})), None)
     pending = f"clarify_{clash}" if clash else next((s for s in SLOTS if s not in done), None)
     if pending == "followup" and "scam_type" not in fields:
         pending = next((s for s in SLOTS if s not in done and s != "followup"), None)
 
+    if ask_when and not clash:
+        pending = "datetime"
     user_last = bool(messages) and messages[-1].get("role") == "user"
     last_raw = next((str(m.get("slot") or "") for m in reversed(messages) if m.get("role") == "agent"), None)
     parts: list[list] = []  # [shown, spoken, (joins the next part in one paragraph)]
@@ -1008,7 +1046,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         fix_ask = user_last and last.get("fix_ask")
         settled = user_last and (last.get("corrected") or last.get("confirmed"))
         retry = user_last and pending == _base(last_raw) and not faq and not small and not need and not fix_ask and not settled \
-            and not last.get("greet") and not last.get("hidden")
+            and not last.get("greet") and not last.get("hidden") and not ask_when
         if fix_ask:
             k = last["fix_ask"]
             q = FIX_ASK[hi].format(label=LABELS[k][hi] if hi or k == "utr" else LABELS[k][hi].lower())
@@ -1023,6 +1061,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             q = ASK_VALUE[pending][hi]
         elif pending == "followup":
             q = FOLLOWUP[fields["scam_type"]["value"]][hi]
+        elif ask_when and pending == "datetime":
+            q = FUTURE[hi]
         elif faq == "SIMPLER" or (retry and pending in Q2):
             q = Q2[pending][hi]
         else:

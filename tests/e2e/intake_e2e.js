@@ -1,6 +1,6 @@
 /* Step 1: the conversation (typed and spoken), the review screen, editing, confirming, and the details
  * arriving in steps 2 and 4 without being asked again.
- *   python3 server.py   then   node tests/e2e/intake_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/intake_e2e.js
  * Voice is tested with a stand-in for the browser's speech recognition (headless browsers have no microphone).
  */
 const { chromium } = require("playwright");

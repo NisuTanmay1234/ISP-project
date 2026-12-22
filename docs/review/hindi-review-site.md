@@ -406,7 +406,7 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | `^Read (\d) of 5 fields\. Scam sign flagged: (.+)\. Only read, never followed\.$` | 5 में से $1 जानकारियाँ पढ़ीं। स्कैम का संकेत: {2;}। सिर्फ़ पढ़ा, माना नहीं। | |
 | ☐ | `^Read (\d) of 5 fields\.$` | 5 में से $1 जानकारियाँ पढ़ीं। | |
 | ☐ | `^Read (\d) of 5 payment fields \(rule-based stand-in in this sandbox\)\.$` | 5 में से $1 पेमेंट जानकारियाँ पढ़ीं (इस सैंडबॉक्स में नियमों वाला विकल्प)। | |
-| ☐ | `^(.+) · ([\d.]+) h since (?:loss\|the payment \(demo clock\)) · urgency (\w+) · rules (from 1 Jan 2027\|before 2027)\.$` | {1} · पेमेंट को $2 घंटे · ज़रूरत: {3} · नियम: {4}। | |
+| ☐ | `^(.+) · ([\d.]+) h since (?:loss\|the payment) · urgency (\w+) · rules (from 1 Jan 2027\|before 2027)\.$` | {1} · पेमेंट को $2 घंटे · ज़रूरत: {3} · नियम: {4}। | |
 | ☐ | `^(.+) · sandbox assumes you report 3 h after paying · urgency HIGH\.$` | {1} · सैंडबॉक्स मानता है कि आप पेमेंट के 3 घंटे बाद बताते हैं · ज़रूरत: ज़्यादा। | |
 | ☐ | `^high$` | ज़्यादा | |
 | ☐ | `^medium$` | मध्यम | |

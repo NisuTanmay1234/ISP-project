@@ -5,8 +5,8 @@ Run:  python3 server.py            -> http://localhost:8000
 
 Serves the web app in web/ and a small JSON API around the agents. Needs only Python 3.11+
 and pydantic. Every step's rules are checked again here (agents/shared/validation.py), so a step
-cannot be skipped by calling the API directly. Demo mode: synthetic cases, no API key,
-and "today" is the demo date 6 Jan 2027 (set GHA_REAL_CLOCK=1 to use the real time in India).
+cannot be skipped by calling the API directly. Demo mode: synthetic cases, no API key.
+"Today" is always the real date and time in India.
 """
 
 from __future__ import annotations
@@ -45,16 +45,17 @@ ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 SITE = ROOT / "site"
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
-DEMO_NOW = datetime(2027, 1, 6, 10, 30)
 MAX_BODY = 8 * 1024 * 1024  # screenshots are read in the browser; we only get a flag
 STEP_NAMES = ["Your story", "What happened", "Add proof", "Check details", "Report it", "Documents",
               "Your case"]
 
 
 def now() -> datetime:
-    if os.environ.get("GHA_REAL_CLOCK") == "1":
-        return datetime.now(IST).replace(tzinfo=None, second=0, microsecond=0)
-    return DEMO_NOW
+    """The real date and time in India. GHA_TEST_NOW fixes it for the tests; the hosted site ignores it."""
+    fixed = os.environ.get("GHA_TEST_NOW")
+    if fixed and not os.environ.get("VERCEL"):
+        return datetime.fromisoformat(fixed)
+    return datetime.now(IST).replace(tzinfo=None, second=0, microsecond=0)
 
 
 class ApiError(Exception):
@@ -99,7 +100,7 @@ def record_view(rec: ExtractedRecord) -> dict:
 def api_read(body: dict) -> dict:
     kind = body.get("kind")
     if kind == "sample":
-        sample = demo.all_samples().get(body.get("sample_id"))
+        sample = demo.all_samples(now().date()).get(body.get("sample_id"))
         if not sample:
             raise ApiError(404, "No sample with that name.")
         text, bank_hint = sample["sms"], sample["bank"]
@@ -473,7 +474,7 @@ def api_create_case(body: dict, user: dict | None = None, token: str | None = No
         raise ApiError(422, "The documents did not pass the final check.", {"drafts": "; ".join(built["problems"])})
     stamp = f"{now():%d %b %Y %H:%M}"
     case = CaseFile(
-        case_id=tracker.new_case_id(datetime.now()),
+        case_id=tracker.new_case_id(now()),
         record=built["record"],
         triage=demo.triage(about["scam_type"], about.get("coerced") == "yes", dt, now()),
         drafts=built["pack"],
@@ -569,15 +570,14 @@ def api_update_case(case_id: str, body: dict, user: dict | None = None, token: s
 
 def api_config() -> dict:
     samples = []
-    for i, (name, s) in enumerate(demo.all_samples().items()):
+    n = now()
+    for name, s in demo.all_samples(n.date()).items():
         rec = demo.read_sms(s["sms"], s["bank"])
         amt = int(rec.amount_inr.value) if rec.amount_inr else 0
         samples.append({"id": name, "label": name, "hard": name in demo.HARD_CASES,
                         "meta": f"₹{prechecks.fmt_inr(amt)} · {demo.BANK_SHORT.get(s['bank'], s['bank'])}",
                         "sms": s["sms"]})
-    n = now()
     return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
-            "demo_clock": os.environ.get("GHA_REAL_CLOCK") != "1",
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
 
@@ -823,7 +823,7 @@ def main() -> None:
     print(f"\n  Golden Hour Assistant is running.\n  App          http://localhost:{args.port}\n"
           f"  Booth site   http://localhost:{args.port}/booth/\n"
           f"  Voice        {voice.provider_summary()}\n"
-          f"  Demo date: {now():%d %b %Y, %H:%M} · press Ctrl+C to stop.\n")
+          f"  Date in India: {now():%d %b %Y, %H:%M} · press Ctrl+C to stop.\n")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

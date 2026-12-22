@@ -73,7 +73,7 @@ ev += events(cues["streamlit"], DA, DB, 850)
 T = DA + DB + DC
 ev.append(f"Dialogue: 0,{ts(0)},{ts(DA)},Top,,600,40,40,,GOLDEN HOUR ASSISTANT · WEB APP (python3 server.py)")
 ev.append(f"Dialogue: 0,{ts(DA)},{ts(DA + DB)},Top,,850,40,40,,STREAMLIT APP (streamlit run app.py)")
-ev.append(f"Dialogue: 0,{ts(0)},{ts(DA)},Foot,,600,40,36,,Synthetic demo data only · Demo clock: 6 Jan 2027 · In an emergency call 1930")
+ev.append(f"Dialogue: 0,{ts(0)},{ts(DA)},Foot,,600,40,36,,Synthetic demo data only · In an emergency call 1930")
 ev.append(f"Dialogue: 0,{ts(DA)},{ts(DA + DB)},Foot,,850,40,36,,Synthetic demo data only · no API key needed")
 ev.append(f"Dialogue: 0,{ts(DA + DB)},{ts(T)},End,,120,120,0,,{{\\fs56\\b1}}Golden Hour Assistant\\N{{\\fs14}} \\N{{\\fs30\\b0\\c&HF5E6DD&}}Web app: python3 server.py → localhost:8000    ·    Streamlit: streamlit run app.py\\N{{\\fs14}} \\N{{\\fs26\\c&HDCCB7F&}}It prepares; you report. In an emergency call 1930 or go to cybercrime.gov.in.\\N{{\\fs12}} \\N{{\\fs22\\c&HC8B4A0&}}github.com/NisuTanmay1234/ISP-project · synthetic cases only")
 (D / "captions.ass").write_text(head + "\n".join(ev) + "\n", encoding="utf-8")
