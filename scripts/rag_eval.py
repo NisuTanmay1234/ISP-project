@@ -60,14 +60,26 @@ def offline_answers(qs: list[dict]) -> dict:
         llm.available, llm.gemini_key = saved
 
 
-def live_answers(qs: list[dict], base: str) -> dict:
+def live_answers(qs: list[dict], base: str, gap: float = 3.5) -> dict:
+    """One question every 3.5 s: the site allows 20 a minute per client. A 429 waits a minute and tries again."""
+    import time
+    import urllib.error
     out = {}
-    for q in qs:
+    for n, q in enumerate(qs):
         body = json.dumps({"question": q["q"], "lang": lang_of(q), "case": q.get("case")}).encode("utf-8")
-        req = urllib.request.Request(base.rstrip("/") + "/api/ask", data=body, method="POST",
-                                     headers={"Content-Type": "application/json", "User-Agent": "rag-eval"})
-        with urllib.request.urlopen(req, timeout=40) as r:
-            out[q["id"]] = json.loads(r.read().decode("utf-8"))
+        for attempt in range(3):
+            req = urllib.request.Request(base.rstrip("/") + "/api/ask", data=body, method="POST",
+                                         headers={"Content-Type": "application/json", "User-Agent": "rag-eval"})
+            try:
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    out[q["id"]] = json.loads(r.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or attempt == 2:
+                    raise
+                time.sleep(61)
+        print(f"{n + 1}/{len(qs)} {q['id']}: {out[q['id']].get('mode')} {out[q['id']].get('type')}", flush=True)
+        time.sleep(gap)
     return out
 
 
@@ -168,7 +180,10 @@ def report(qs: list[dict]) -> str:
     parts += lines("Without AI (search and fallback answers; what the site gives with no key)", score(qs, offline_answers(qs)))
     if LIVE.exists():
         saved = json.loads(LIVE.read_text(encoding="utf-8"))
-        parts += lines(f"Live site with Gemini ({saved['base']}, {saved['date']})", score(qs, saved["answers"]))
+        model = f", {saved['model']}" if saved.get("model") else ""
+        parts += lines(f"Live site with Gemini ({saved['base']}, {saved['date']}{model})", score(qs, saved["answers"]))
+        parts += ["\"ai error\" is Google not answering (HTTP 503 overloaded, or a timeout); \"check: unsafe text\" is an AI",
+                  "answer the safety patterns stopped. Either way the person got the reviewed passage word for word.", ""]
     else:
         parts += ["### Live site with Gemini", "", "Not run yet: `python3 scripts/rag_eval.py --live <site> --write`.", ""]
     return "\n".join(parts)
@@ -179,7 +194,12 @@ if __name__ == "__main__":
     if "--live" in sys.argv:
         base = sys.argv[sys.argv.index("--live") + 1]
         answers = live_answers(qs, base)
-        LIVE.write_text(json.dumps({"base": base, "date": date.today().isoformat(), "answers": answers},
+        try:
+            with urllib.request.urlopen(base.rstrip("/") + "/api/config", timeout=20) as r:
+                model = json.loads(r.read().decode("utf-8")).get("ai_model")
+        except Exception:  # noqa: BLE001 - only for the report's heading
+            model = None
+        LIVE.write_text(json.dumps({"base": base, "date": date.today().isoformat(), "model": model, "answers": answers},
                                    ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         r = score(qs, answers)
         print("\n".join(lines("Live", r) if "-v" in sys.argv else lines("Live", {**r, "misses": []})))
