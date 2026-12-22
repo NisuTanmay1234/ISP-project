@@ -1501,6 +1501,41 @@ function view7() {
     <div class="row"><button class="btn secondary" data-act="start-over">Start over</button><button class="btn" data-act="update">Update case</button></div>`;
 }
 
+/* ---------------- ask a question (#109) ---------------- */
+
+/** The person's own values the server may fill into an answer (it works out the deadline; the AI never sees them). */
+function askCase() {
+  const amount = Number(String(S.details.amount || iv("amount")).replace(/[^\d]/g, "")) || null;
+  const when = String(S.details.datetime || iv("datetime") || "").slice(0, 10);
+  return { amount, bank: S.details.bank || iv("bank") || null, txn_date: /^\d{4}-\d{2}-\d{2}$/.test(when) ? when : null };
+}
+/** One question to /api/ask: secrets hidden and account numbers masked before it leaves the page. */
+async function askQuestion(question) {
+  const q = scrub(String(question || "").trim()).slice(0, 500);
+  if (!q) throw new Error("Type a question first.");
+  return api("POST", "/api/ask", { question: q, lang: S.lang, case: askCase() });
+}
+function answerHtml(a) {
+  if (!a) return "";
+  const src = (a.sources || []).map((s) => s.url
+    ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.document)}</a>` : esc(s.document)).join(" · ");
+  return `<div class="box answer" data-no-tr>
+    ${a.label ? `<p class="answer-label">${esc(a.label)}</p>` : ""}
+    <p>${esc(a.answer)}</p>${a.follow_up ? `<p>${esc(a.follow_up)}</p>` : ""}
+    ${src ? `<small class="answer-src">${esc(S.lang === "hi" ? "स्रोत" : "Source")}: ${src}</small>` : ""}</div>`;
+}
+function askBox() {
+  const A = ui.ask || {};
+  const ai = Boolean(CFG && CFG.ai_agents && CFG.ai_agents.rag && CFG.ai_agents.rag.on);
+  return `<section class="ask" aria-labelledby="ask-h"><h3 id="ask-h">Ask a question</h3>
+    <p class="sub">${ai ? "Answers come from the official rules and this app's reviewed advice, worded by Google's AI. Any OTP or account number is hidden before your question is sent."
+      : "Answers come from the official rules and this app's reviewed advice."}</p>
+    <div class="ask-row"><input id="ask-q" maxlength="500" autocomplete="off" aria-labelledby="ask-h" value="${esc(A.q || "")}"
+      placeholder="For example: how many days do I have to tell my bank?">
+    <button class="btn small" data-act="ask" ${A.busy ? "disabled" : ""}>${A.busy ? "…" : "Ask"}</button></div>
+    <div id="ask-out" aria-live="polite">${A.error ? `<p class="gate-msg">${esc(A.error)}</p>` : answerHtml(A.answer)}</div></section>`;
+}
+
 /* ---------------- overlays ---------------- */
 
 function sheet(html, label) {
@@ -1512,6 +1547,7 @@ function overlayHtml() {
   if (o.kind === "help") {
     const bs = S.details.bank ? bankShort(S.details.bank) : "Your bank";
     return sheet(`<h2>Talk to a person</h2><p class="sub">If PaiseBodyguard can't solve your problem, these people can help.</p>
+      ${askBox()}
       <div class="helpline"><span><b>Cyber crime helpline</b><small>1930 · free · 24 hours</small></span><a class="btn small" href="tel:1930">Call 1930</a></div>
       <div class="helpline"><span><b>Report online</b><small>National Cyber Crime Reporting Portal</small></span><a class="btn small secondary" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
       <div class="helpline"><span><b>${esc(bs)} fraud line</b><small>The number is on the back of your card and in your bank's app. Ask them to block your account or card.</small></span></div>
@@ -2184,6 +2220,19 @@ const ACTIONS = {
     w.document.close(); w.focus(); w.print();
   },
   recheck() { S.checkedKey = ""; fetchDrafts(true).then(() => goStep(6)).catch((e) => toast(e.message)); },
+  async ask() {
+    const input = $("#ask-q");
+    ui.ask = { q: input ? input.value : "", busy: true };
+    const paint = () => { const out = $("#ask-out"), btn = $("#layer [data-act=ask]"); if (!out) return;
+      out.innerHTML = ui.ask.error ? `<p class="gate-msg">${esc(ui.ask.error)}</p>` : answerHtml(ui.ask.answer);
+      if (S.lang === "hi") hiTree(out);
+      if (btn) { btn.disabled = ui.ask.busy; btn.textContent = ui.ask.busy ? "…" : (S.lang === "hi" ? hiLine("Ask") : "Ask"); } };
+    paint();
+    try { ui.ask.answer = await askQuestion(ui.ask.q); }
+    catch (e) { ui.ask.error = e.message || "Couldn't get an answer. Call 1930 or your bank."; }
+    ui.ask.busy = false;
+    paint();
+  },
 };
 
 /* Only a real person can move the case forward.
@@ -2220,6 +2269,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape" && ui.overlay) closeOverlay();
   if (ev.key === "Enter" && ev.target.id === "open-id") ACTIONS["open-case"]({ dataset: {} });
+  if (ev.key === "Enter" && ev.target.id === "ask-q") { ev.preventDefault(); if (!(ui.ask && ui.ask.busy)) ACTIONS.ask(); }
   if (ev.key === "Enter" && !ev.shiftKey && ev.target.id === "chat-input") { ev.preventDefault(); ACTIONS["chat-send"](); }
 });
 
@@ -2391,6 +2441,12 @@ window.GHA = {
     return { ok: true, now_on: n, step_name: STEP_NAMES[n - 1] };
   },
   openHelp() { openOverlay({ kind: "help" }); return { ok: true }; },
+  /** For the voice assistant: an answer from the reviewed knowledge base. Only reads; changes nothing. */
+  async ask(question) {
+    const a = await askQuestion(question);
+    return { ok: true, type: a.type, answer: a.answer, label: a.label, follow_up: a.follow_up,
+             sources: (a.sources || []).map((s) => s.document) };
+  },
   lang() { return S ? S.lang : "en"; },
   onChange(cb) { bridgeListeners.push(cb); },
 };

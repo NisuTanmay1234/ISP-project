@@ -205,6 +205,16 @@ TOOLS = [
                        "complaint portal. Use when they want a person or are in danger.",
         "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
     },
+    {
+        "type": "function",
+        "name": "ask_knowledge_base",
+        "description": "Look up the answer to the person's question in the app's reviewed knowledge base (official "
+                       "rules and the app's guidance), with their own deadline filled in by the app. Use it before "
+                       "answering any question about rules, deadlines, compensation, documents or what to do. Read "
+                       "the answer as it comes; if its label says general advice, say so. Only reads; changes nothing.",
+        "parameters": {"type": "object", "properties": {"question": {"type": "string", "maxLength": 500}},
+                       "required": ["question"], "additionalProperties": False},
+    },
 ]
 
 
@@ -375,7 +385,8 @@ LOCAL_CONTEXT = {
             "4 check the payment details, 5 call script and the 14-digit acknowledgement number, 6 read both documents, "
             "7 your case. Guide, never act: the person must tick, type, confirm and press Continue themselves. "
             "Never suggest skipping a step or leaving a required field empty. Use get_progress to see their step, "
-            "point_to to highlight a control, go_to_step only to go back, open_help_contacts for a person or danger."),
+            "point_to to highlight a control, go_to_step only to go back, open_help_contacts for a person or danger, "
+            "ask_knowledge_base to answer a question about rules, deadlines or what to do."),
     "website": ("You are on the project's booth website. Explain what Golden Hour Assistant does, how it works, "
                 "how it was tested and its limits. Before stating any number, result or name, call read_section for "
                 "the tab that has it and use only what it says. Use open_section and point_to to show things. "

@@ -194,3 +194,38 @@ def test_a_rejected_answer_says_which_check(ai):
     assert assistant.ask(q, case=CASE_2027).note == "check: a number not from a cited passage"
     ai.reply = llm.LLMUnavailable("Gemini didn't answer: HTTPError 429")
     assert assistant.ask(q, case=CASE_2027).note == "ai error: Gemini didn't answer: HTTPError 429"
+
+
+# ---------- Step 1 conversation ----------
+
+def test_step1_answers_a_question_the_fixed_answers_dont_cover_from_the_knowledge_base(no_ai):
+    from tests.test_intake import talk
+    r = talk(["I lost 25000 to a fake KYC call yesterday at 2pm from SBI", "how do I complain to the ombudsman?"])
+    rule = next(p for p in retrieve.load() if p["id"] == "rule.ombudsman_wait.en")
+    assert rule["text"] in r["reply"]
+
+
+def test_step1_asks_the_assistant_once_per_turn_with_the_conversations_values(monkeypatch):
+    from tests.test_intake import talk
+    seen = []
+
+    def fake_ask(question, lang="en", case=None, timeout=12):
+        seen.append((question, case, timeout))
+        return assistant._reply("in_scope", "From the knowledge base.", lang=lang)
+
+    monkeypatch.setattr(assistant, "ask", fake_ask)
+    r = talk(["I lost 25000 to a fake KYC call yesterday at 2pm from SBI", "how do I complain to the ombudsman?",
+              "and what is the ombudsman website?"])
+    assert "From the knowledge base." in r["reply"]
+    # one call for each new question, never again for earlier ones; short timeout for a conversation
+    assert [q for q, _, _ in seen] == ["how do I complain to the ombudsman?", "and what is the ombudsman website?"]
+    case, timeout = seen[-1][1], seen[-1][2]
+    assert case["amount"] == 25000 and case["bank"] == "State Bank of India" and timeout <= 6
+
+
+def test_step1_labels_general_help(monkeypatch):
+    from tests.test_intake import talk
+    monkeypatch.setattr(assistant, "ask", lambda q, lang="en", case=None, timeout=12: assistant._reply(
+        "general", "Keep her phone locked and sit with her.", lang=lang, mode="ai"))
+    r = talk(["I lost 25000 to a fake KYC call yesterday at 2pm from SBI", "how do I calm down my mother?"])
+    assert assistant.GENERAL_LABEL[0] + " Keep her phone locked" in r["reply"]
