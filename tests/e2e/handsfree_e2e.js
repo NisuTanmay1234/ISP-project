@@ -39,7 +39,7 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
     { say: "I got a fake KYC call and paid 48,500 rupees from my HDFC account by Google Pay" },
     { say: "OTP 482913" },
     { silence: true },
-    { say: "yesterday at 11:05 am", end: true },
+    { say: "yesterday at 11:05 am", end: true }, { silence: true }, // the browser ends by itself; nothing more is said
     { say: "633820147755" },
     { say: "no" }, { say: "no" }, { say: "no" },
     { say: "My name is Asha Verma" }));
@@ -84,6 +84,23 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
   await p.waitForSelector("#q-scam");
   ok(await p.getAttribute('.chip[data-value="Fake KYC call"]', "aria-checked") === "true", "a real Confirm click moves on with the details");
   ok(p.errors.length === 0, `no page errors ${p.errors.join("; ")}`);
+
+  /* ---------- it waits for the person, and can be interrupted (issue #76) ---------- */
+  const w = await open(b, { charMs: 15 });
+  await w.evaluate(() => {
+    window.__plan.push({ say: "I paid 25000 rupees", end: true }, { say: "by UPI from SBI to a fake refund link" }); // the browser ends at the pause
+    window.__bargePlan.push({ say: "no it was 30000 rupees" }, null, { say: "yesterday" }, null, { hold: true });
+  });
+  await w.click('[data-act="set-mode"][data-v="voice"]');
+  const sent = (n) => w.waitForFunction((k) => document.querySelectorAll(".msg.user:not(.live)").length >= k && !document.querySelector(".typing"), n, { timeout: 15000 }).then(() => true, () => false);
+  await sent(1);
+  ok((await userMsgs(w))[0] === "I paid 25000 rupees by UPI from SBI to a fake refund link", `a pause in the middle doesn't cut the answer: ${(await userMsgs(w))[0]}`);
+  await sent(2);
+  ok((await userMsgs(w))[1] === "no it was 30000 rupees" && await w.evaluate(() => window.__utter.some((u) => u.__cancelled)), "speaking up during the read-back stops it");
+  await w.waitForFunction(() => /₹30,000/.test(document.querySelector(".noted").textContent)).then(() => ok(true, "and the correction is applied"), () => ok(false, "and the correction is applied"));
+  await sent(3);
+  ok((await userMsgs(w))[2] === "yesterday" && /5 Jan 2027/.test(await w.textContent(".noted")), "one word is enough to interrupt a question, and it is kept as the answer");
+  ok(w.errors.length === 0, `no page errors ${w.errors.join("; ")}`);
 
   /* ---------- two silences: it pauses and offers typing ---------- */
   const a = await open(b);
