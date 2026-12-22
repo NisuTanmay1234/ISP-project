@@ -150,9 +150,9 @@ def test_hindi():
 
 
 def test_no_utr_then_payee():
-    r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "no I don't have it"])
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "no I don't have it"])
     assert r["fields"]["utr"]["none"] and "Where did the money go" in r["reply"]
-    r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "T2501061030123456789"])
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "T2501061030123456789"])
     assert r["fields"]["utr"]["none"] and "T2501061030123456789" in val(r, "story")  # another kind of reference, kept
 
 
@@ -347,3 +347,25 @@ def test_the_scammers_number_is_not_saved_as_the_persons(said):
 def test_the_persons_own_number_is_kept(said):
     r = intake.turn([{"role": "agent", "slot": "story", "text": ""}, {"role": "user", "text": said}], "en", NOW)
     assert r["fields"]["phone"]["value"] == "9876543210"
+
+
+def converse(*said, lang="en"):
+    """The whole conversation, one answer after another; returns the last reply."""
+    msgs, r = [], intake.turn([], lang, NOW)
+    for text in said:
+        msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": text}]
+        r = intake.turn(msgs, lang, NOW)
+    return r
+
+
+def test_a_useful_answer_to_another_question_is_not_a_miss():
+    """Issue #82: "Okay, ₹25,000 and State Bank of India. Sorry, I didn't catch that…"."""
+    start = "I clicked a fake link and lost money"
+    r = converse(start, "25000 rupees from SBI")
+    assert val(r, "amount") == 25000 and val(r, "bank") == "State Bank of India"
+    assert not any(s[0] in r["reply"] for s in intake.RETRIES) and "When did the money leave" in r["reply"].replace("when", "When")
+    assert r["slot"] == "re:datetime"  # not counted as a try
+    r = converse(start, "hmm blue", "25000 rupees from SBI")  # the second unclear answer used to drop the question
+    assert r["slot"] == "re:datetime" and intake.SKIPPED[0] not in r["reply"]
+    assert val(converse(start, "25000 rupees from SBI", "yesterday at 3 pm"), "datetime") == "2027-01-05T15:00"
+    assert "didn't catch" in converse(start, "blue sky")["reply"]  # a real miss still says so
