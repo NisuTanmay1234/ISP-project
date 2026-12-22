@@ -2,7 +2,7 @@
 
 Two providers, one interface (ADR 023):
 - Google Gemini, only when a key is set (the deployed site on Vercel). Each agent has its own key
-  (GEMINI_API_KEY_INTAKE, _TRIAGE, _DRAFTER, _CHECKER, _RAG, _EMBED; ADR 024), falling back to the shared
+  (GEMINI_API_KEY_INTAKE, _TRIAGE, _DRAFTER, _CHECKER, _RAG, _EMBED; ADR 025), falling back to the shared
   GEMINI_API_KEY. Keys live in the host's environment settings, never in code, and are never logged or sent to
   the browser. Case text sent to Gemini has OTPs/PINs hidden first (intake.redact).
 - Otherwise the free local model below.
@@ -44,7 +44,7 @@ def base_url() -> str:
     return url if url.endswith("/v1") else url + "/v1"
 
 
-# The AI-using agents. Each reads GEMINI_API_KEY_<NAME> (and GEMINI_MODEL_<NAME>), else the shared one (ADR 024).
+# The AI-using agents. Each reads GEMINI_API_KEY_<NAME> (and GEMINI_MODEL_<NAME>), else the shared one (ADR 025).
 AGENTS = ("intake", "triage", "drafter", "checker", "rag", "embed")
 
 
@@ -83,7 +83,7 @@ def provider(agent: str | None = None) -> str | None:
 
 
 def checker_shares_drafter_key() -> bool:
-    """True when the Checker and the Drafter would use the same Gemini key (ADR 024 asks for separate ones)."""
+    """True when the Checker and the Drafter would use the same Gemini key (ADR 025 asks for separate ones)."""
     d, c = gemini_key("drafter"), gemini_key("checker")
     return bool(d) and d == c
 

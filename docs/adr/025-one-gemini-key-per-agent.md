@@ -1,4 +1,4 @@
-# ADR 024: One Gemini key per agent
+# ADR 025: One Gemini key per agent
 
 Date: 22 Dec 2026 · Status: accepted · Issue #109
 
