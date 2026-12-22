@@ -2,7 +2,8 @@
 (GEMINI_API_KEY_EMBED, else the shared GEMINI_API_KEY; ADR 025). No key: returns None and search uses keywords only.
 
 Passage vectors are made once, at build time (python3 scripts/build_knowledge.py --embed), and saved in
-rules/knowledge/embeddings.json with the model name and a hash of each passage's text, so a changed passage
+rules/knowledge/embeddings.json (or, if that file isn't there, made by the server on the first question and kept
+in memory: retrieve._runtime_vectors) with the model name and a hash of each passage's text, so a changed passage
 is never matched with an old vector. A question's vector is made when it is asked (one call, 5 s at most).
 """
 from __future__ import annotations
@@ -50,12 +51,12 @@ def embed_question(text: str, *, opener=None) -> list[float] | None:
     return v[0] if v else None
 
 
-def build_vectors(passages: list[dict], *, opener=None, batch: int = 50) -> dict | None:
+def build_vectors(passages: list[dict], *, opener=None, batch: int = 50, timeout: float = 30) -> dict | None:
     """{"model", "vectors": {id: [...]}, "hashes": {id: hash}} for every passage, or None without a key."""
     vectors, hashes = {}, {}
     for i in range(0, len(passages), batch):
         part = passages[i:i + batch]
-        got = embed_many([p["text"] for p in part], opener=opener, timeout=30)
+        got = embed_many([p["text"] for p in part], opener=opener, timeout=timeout)
         if got is None:
             return None
         for p, v in zip(part, got):

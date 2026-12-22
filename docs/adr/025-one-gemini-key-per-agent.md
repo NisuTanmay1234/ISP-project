@@ -11,6 +11,7 @@ the Checker that checks it would run under the same key, quota and logs.
 - The AI-using agents are `intake`, `triage`, `drafter`, `checker`, `rag` and `embed` (`llm.AGENTS`).
 - Each reads its own key, `GEMINI_API_KEY_<AGENT>` (e.g. `GEMINI_API_KEY_CHECKER`), and falls back to the
   shared `GEMINI_API_KEY` when its own isn't set. It never borrows another agent's key.
+- The embed agent also reads `GEMINI_API_KEY_EMBEB`, the name the key was saved under on Vercel (`llm.ALIASES`).
 - The model can be changed per agent with `GEMINI_MODEL_<AGENT>`, else `GEMINI_MODEL`, else the default.
 - Every call names its agent: `llm.chat(..., agent="checker")`, `llm.available("drafter")`.
 - AI drafts are made only when both the Drafter and the Checker have a model; otherwise the tested templates

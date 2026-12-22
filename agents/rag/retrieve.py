@@ -130,13 +130,32 @@ def _cosine(a: list[float], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b)) / (na * nb) if na and nb else 0.0
 
 
+_RUNTIME: dict = {"data": None, "failed_at": 0.0}
+
+
+def _runtime_vectors() -> dict | None:
+    """No saved vectors but the embed agent has a key (the live site): make them once and keep them in memory.
+    One failure (quota, slow) waits 10 minutes before trying again, so questions stay fast."""
+    import time
+    from agents.rag import embed
+    if _RUNTIME["data"] is None and time.time() - _RUNTIME["failed_at"] > 600:
+        _RUNTIME["data"] = embed.build_vectors(list(load()), batch=100, timeout=8)  # one call: fits the 30 s function
+        if _RUNTIME["data"] is None:
+            _RUNTIME["failed_at"] = time.time()
+    return _RUNTIME["data"]
+
+
 @lru_cache(maxsize=1)
+def _saved() -> dict | None:
+    return json.loads(EMBEDDINGS.read_text(encoding="utf-8")) if EMBEDDINGS.exists() else None
+
+
 def _embeddings() -> dict:
-    """Saved passage vectors whose text hasn't changed since they were made (others are left out)."""
-    if not EMBEDDINGS.exists():
-        return {}
+    """Passage vectors whose text hasn't changed since they were made (others are left out)."""
     from agents.rag.embed import text_hash
-    data = json.loads(EMBEDDINGS.read_text(encoding="utf-8"))
+    data = _saved() or _runtime_vectors()
+    if not data:
+        return {}
     hashes, texts = data.get("hashes", {}), {p["id"]: p["text"] for p in load()}
     return {pid: v for pid, v in data.get("vectors", {}).items()
             if pid in texts and hashes.get(pid) == text_hash(texts[pid])}
@@ -163,7 +182,7 @@ def search(question: str, *, lang: str = "en", txn_date: date | None = None, k: 
     if not q:
         return [], regime
     kw = bm25(q)
-    vectors, qv = _embeddings(), None
+    vectors, qv = (_embeddings() if embed else {}), None
     if embed and vectors:
         try:
             qv = embed(question)
