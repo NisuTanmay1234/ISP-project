@@ -67,6 +67,7 @@ const fake = http.createServer((q, r) => {
     ok(rows.cases.length === 0, "not signed in: nothing is saved, sign-in opens");
     await p.fill("#email", USER.email); await p.fill("#password", "secret123"); await p.click("#submit");
     await p.waitForURL(BASE + "/index.html#help", { timeout: 15000 }).catch(() => {});
+    await p.waitForFunction(() => document.body.classList.contains("app-max"), null, { timeout: 5000 }).catch(() => {});
     ok(/#help$/.test(p.url()) && await p.evaluate(() => document.body.classList.contains("app-max")), `after signing in, the assistant opens again: ${p.url()}`);
     await f.locator('[data-act="view-letter"]').waitFor({ timeout: 15000 });
     ok(true, "at the same step, with the same case");
