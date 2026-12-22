@@ -82,7 +82,7 @@ def step4(details: dict, now: datetime) -> dict[str, str]:
     else:
         err = prechecks.check_datetime(dt, now)
         if err:
-            errors["datetime"] = f"The date can't be after today ({now:%d %b %Y, %H:%M})."
+            errors["datetime"] = f"The date can't be after today ({now:%d %b %Y}, {demo.clock(now)})."
         elif dt.year < 2020:
             errors["datetime"] = "Check the year."
     if not (details.get("bank") or "").strip():

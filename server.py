@@ -415,7 +415,7 @@ def case_view(case: CaseFile) -> dict:
         "ack_kind": tracker.check_ack_number(case.ack_number or "")[1],
         "summary": {
             "Amount": f"₹{prechecks.fmt_inr(amount)}",
-            "Date & time": f"{txn_dt.day} {txn_dt:%b %Y, %H:%M}",
+            "Date & time": f"{txn_dt.day} {txn_dt:%b %Y}, {demo.clock(txn_dt)}",
             "Bank": bank,
             "UTR": utr or "Not yet known",
             "Paid to": case.record.payee_handle.value if case.record.payee_handle else "Not known",

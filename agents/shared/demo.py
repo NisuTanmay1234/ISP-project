@@ -484,6 +484,15 @@ def spaced_utr(utr: str) -> str:
     return " ".join(utr[i:i + 4] for i in range(0, len(utr), 4))
 
 
+def clock(t: datetime, hi: int = 0) -> str:
+    """The time as every screen shows it: "2:05 PM", "दोपहर 2:05 बजे" (fmtDt in web/app.js does the same)."""
+    h12 = f"{t.hour % 12 or 12}:{t.minute:02d}"
+    if not hi:
+        return f"{h12} {'AM' if t.hour < 12 else 'PM'}"
+    part = "सुबह" if 4 <= t.hour < 12 else "दोपहर" if 12 <= t.hour < 16 else "शाम" if 16 <= t.hour < 20 else "रात"
+    return f"{part} {h12} बजे"
+
+
 HI_MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर",
              "नवंबर", "दिसंबर"]
 

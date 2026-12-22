@@ -177,9 +177,15 @@ function fmtInr(n) {
   return `${head},${s.slice(-3)}`;
 }
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function fmtDt(v) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || "");
-  return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}:${m[5]}` : "";
+const HI_MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
+/** "5 Jan 2027, 2:05 PM" or "5 जनवरी 2027, दोपहर 2:05 बजे", as clock() in agents/shared/demo.py; a date alone has no time. */
+function fmtDt(v, lang = S.lang) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(v || "");
+  if (!m) return "";
+  const hi = lang === "hi", day = `${+m[3]} ${(hi ? HI_MONTHS : MONTHS)[+m[2] - 1]} ${m[1]}`;
+  if (!m[4]) return day;
+  const h = +m[4], t = `${h % 12 || 12}:${m[5]}`;
+  return `${day}, ${hi ? `${h >= 4 && h < 12 ? "सुबह" : h >= 12 && h < 16 ? "दोपहर" : h >= 16 && h < 20 ? "शाम" : "रात"} ${t} बजे` : `${t} ${h < 12 ? "AM" : "PM"}`}`;
 }
 const amountNum = (v) => Math.round(parseFloat(String(v).replace(/[₹,\s]|Rs\.?|INR/gi, "")) || 0);
 /* Account numbers keep only their last 4 digits (XXXX6789), by the same rules as mask() in agents/shared/demo.py:
@@ -603,7 +609,7 @@ function setV(st) {
 const NOTED_KEYS = ["amount", "datetime", "scam_type", "payment", "bank", "app", "utr", "payee"];
 function notedChips() {
   const F = S.intake.fields || {};
-  const show = (k, v) => k === "amount" ? `₹${fmtInr(+v)}` : k === "datetime" ? fmtDt(String(v).includes("T") ? v : v + "T00:00").replace(/, 12:00 AM$|, 00:00$/, "") : k === "utr" ? `UTR ${String(v).slice(-4).padStart(8, "•")}` : String(v);
+  const show = (k, v) => k === "amount" ? `₹${fmtInr(+v)}` : k === "datetime" ? fmtDt(String(v)) : k === "utr" ? `UTR ${String(v).slice(-4).padStart(8, "•")}` : String(v);
   const chips = NOTED_KEYS.filter((k) => F[k] && String(F[k].value ?? "")).map((k) => `<span class="nchip ${F[k].status === "ok" ? "ok" : ""}">${ICON.check || "✓"}<span>${esc(show(k, F[k].value))}</span></span>`);
   return chips.length ? `<div class="noted" aria-label="What I've noted so far">${chips.join("")}</div>` : "";
 }
@@ -1772,7 +1778,7 @@ function summaryText() {
   const v = S.caseView;
   if (v) return [`Golden Hour case ${v.case_id}`, `1930 acknowledgement: ${v.ack}`, ...Object.entries(v.summary).map(([k, x]) => `${k}: ${x}`)].join("\n");
   const d = S.details;
-  return [`Fraud report summary`, `Amount: ${d.amount ? "₹" + fmtInr(amountNum(d.amount)) : "?"}`, `Date & time: ${fmtDt(d.datetime) || "?"}`,
+  return [`Fraud report summary`, `Amount: ${d.amount ? "₹" + fmtInr(amountNum(d.amount)) : "?"}`, `Date & time: ${fmtDt(d.datetime, "en") || "?"}`,
     `Bank: ${d.bank || "?"}`, `UTR: ${d.utr_missing ? "not yet known" : d.utr || "?"}`, `Paid to: ${d.payee_unknown ? "not known" : mask(d.payee, [], true) || "?"}`,
     `Scam type: ${S.about.scam_type || "?"}`, S.ack ? `1930 acknowledgement: ${S.ack}` : ""].filter(Boolean).join("\n");
 }

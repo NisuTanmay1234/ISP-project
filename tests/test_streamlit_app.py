@@ -205,7 +205,7 @@ def test_call_companion_and_officer_notes_masked(at, tmp_path):
 
 def test_card_payment_letter_date_format_and_summary(at):
     """The confirmed payment method reaches the letter (no "through UPI" for a card, #14), the call companion
-    shows the date as the web app does (6 Jan 2027, 10:15), and the story's follow-up line stays indented."""
+    shows the date as the web app does (6 Jan 2027, 10:15 AM), and the story's follow-up line stays indented."""
     click(at, "start")
     at.selectbox(key="scam_type").select("Other")
     at.radio(key="when").set_value("today")
@@ -248,4 +248,4 @@ def test_summary_indents_the_follow_up_line():
     lines = ns["summary_text"](view).split("\n")
     i = lines.index("WHAT HAPPENED")
     assert lines[i + 1] == "  A caller said my KYC would expire." and lines[i + 2] == "  They called from a private number."
-    assert ns["human_dt"]("2027-01-06T10:15") == "6 Jan 2027, 10:15"
+    assert ns["human_dt"]("2027-01-06T10:15") == "6 Jan 2027, 10:15 AM"
