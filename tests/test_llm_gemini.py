@@ -165,3 +165,85 @@ def test_the_embed_key_is_also_read_under_the_live_sites_spelling(no_keys):
     assert llm.gemini_key("rag") is None  # no other agent picks it up
     no_keys.setenv("GEMINI_API_KEY_EMBED", "embed-fake")
     assert llm.gemini_key("embed") == "embed-fake"  # the right spelling wins when both are set
+
+
+# ---------- A retired model name (HTTP 404) ----------
+
+IDS = ["models/gemini-2.0-flash", "models/gemini-3.1-flash-lite", "models/gemini-3.1-flash-lite-001",
+       "models/gemini-3.5-flash-lite-preview-11-2026", "models/gemini-3.1-flash", "models/gemini-3.1-pro",
+       "models/gemini-3.1-flash-image", "models/gemini-embedding-001", "models/gemma-3-27b-it"]
+
+
+def test_the_newest_stable_flash_lite_is_picked():
+    assert llm.pick_model(IDS) == "gemini-3.1-flash-lite"
+    assert llm.pick_model([i for i in IDS if "lite" not in i]) == "gemini-3.1-flash"
+    assert llm.pick_model(["models/gemini-4-flash-lite-preview"]) == "gemini-4-flash-lite-preview"
+    assert llm.pick_model(IDS, "embedding") == "gemini-embedding-001"
+    assert llm.pick_model([]) is None
+
+
+@pytest.fixture
+def fresh_pick(no_keys, monkeypatch):
+    monkeypatch.setattr(llm, "_picked", {})
+    no_keys.setenv("GEMINI_API_KEY_RAG", "rag-fake")
+    return no_keys
+
+
+def test_a_404_finds_the_current_model_once_and_retries(fresh_pick):
+    seen = []
+
+    def opener(req, timeout):
+        if req.full_url.endswith("/models"):
+            seen.append("list")
+            return FakeResponse(json.dumps({"data": [{"id": i} for i in IDS]}).encode())
+        model = json.loads(req.data)["model"]
+        seen.append(model)
+        assert req.headers.get("Authorization") == "Bearer rag-fake"
+        if model == llm.GEMINI_DEFAULT_MODEL:
+            raise urllib.error.HTTPError(req.full_url, 404, "model not found", {}, None)
+        return FakeResponse(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+
+    assert llm.chat("s", "u", opener=opener, agent="rag") == "ok"
+    assert seen == [llm.GEMINI_DEFAULT_MODEL, "list", "gemini-3.1-flash-lite"]
+    assert llm.model_name(agent="rag") == "gemini-3.1-flash-lite"
+    seen.clear()
+    assert llm.chat("s", "u", opener=opener, agent="rag") == "ok"
+    assert seen == ["gemini-3.1-flash-lite"]  # remembered: no second list
+
+
+def test_a_model_the_owner_chose_is_never_replaced(fresh_pick):
+    fresh_pick.setenv("GEMINI_MODEL_RAG", "gemini-chosen")
+
+    def opener(req, timeout):
+        assert not req.full_url.endswith("/models")
+        raise urllib.error.HTTPError(req.full_url, 404, "model not found", {}, None)
+
+    with pytest.raises(llm.LLMUnavailable, match="404"):
+        llm.chat("s", "u", opener=opener, agent="rag")
+
+
+def test_a_404_with_no_usable_model_falls_back(fresh_pick):
+    def opener(req, timeout):
+        if req.full_url.endswith("/models"):
+            return FakeResponse(json.dumps({"data": []}).encode())
+        raise urllib.error.HTTPError(req.full_url, 404, "model not found", {}, None)
+
+    with pytest.raises(llm.LLMUnavailable, match="404"):
+        llm.chat("s", "u", opener=opener, agent="rag")
+    assert "chat" not in llm._picked
+
+
+def test_the_embedding_model_is_found_the_same_way(fresh_pick):
+    from agents.rag import embed
+    fresh_pick.setenv("GEMINI_API_KEY_EMBED", "embed-fake")
+    fresh_pick.delenv("GEMINI_MODEL_EMBED", raising=False)
+    ids = ["models/gemini-embedding-002", "models/gemini-3.1-flash-lite"]
+
+    def opener(req, timeout):
+        if req.full_url.endswith("/models"):
+            return FakeResponse(json.dumps({"data": [{"id": i} for i in ids]}).encode())
+        if json.loads(req.data)["model"] == embed.DEFAULT_MODEL:
+            raise urllib.error.HTTPError(req.full_url, 404, "model not found", {}, None)
+        return FakeResponse(json.dumps({"data": [{"index": 0, "embedding": [0.5]}]}).encode())
+
+    assert embed.embed_many(["q"], opener=opener) == [[0.5]] and embed.model() == "gemini-embedding-002"

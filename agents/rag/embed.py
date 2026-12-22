@@ -21,7 +21,7 @@ DEFAULT_MODEL = "gemini-embedding-001"
 
 def model() -> str:
     llm.load_dotenv()
-    return os.environ.get("GEMINI_MODEL_EMBED", "").strip() or DEFAULT_MODEL
+    return os.environ.get("GEMINI_MODEL_EMBED", "").strip() or llm._picked.get("embed") or DEFAULT_MODEL
 
 
 def text_hash(text: str) -> str:
@@ -37,8 +37,19 @@ def embed_many(texts: list[str], *, opener=None, timeout: float = 5) -> list[lis
     req = urllib.request.Request(llm.GEMINI_URL + "/embeddings", data=json.dumps(body).encode("utf-8"), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
     try:
-        with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
-            data = json.loads(r.read().decode("utf-8"))
+        try:
+            with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:  # 404: the embedding model was retired; find the current one, once
+            new = llm.pick_model(llm.list_models(key, opener), "embedding") if e.code == 404 and \
+                "embed" not in llm._picked and not os.environ.get("GEMINI_MODEL_EMBED", "").strip() else None
+            if not new or new == body["model"]:
+                raise
+            llm._picked["embed"] = body["model"] = new
+            req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="POST",
+                                         headers=dict(req.header_items()))
+            with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
+                data = json.loads(r.read().decode("utf-8"))
         vectors = [d["embedding"] for d in sorted(data["data"], key=lambda d: d.get("index", 0))]
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
         return None  # includes the free tier's limit (HTTP 429): keyword search carries on
