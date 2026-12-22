@@ -46,6 +46,16 @@ def base_url() -> str:
 
 # The AI-using agents. Each reads GEMINI_API_KEY_<NAME> (and GEMINI_MODEL_<NAME>), else the shared one (ADR 025).
 AGENTS = ("intake", "triage", "drafter", "checker", "rag", "embed")
+# Other spellings an agent's own key is also read from (the live site has GEMINI_API_KEY_EMBEB; owner's choice).
+ALIASES = {"embed": ("EMBEB",)}
+
+
+def _own(base: str, agent: str) -> str:
+    for name in (agent.upper(),) + ALIASES.get(agent, ()):
+        value = os.environ.get(f"{base}_{name}", "").strip()
+        if value:
+            return value
+    return ""
 
 
 def _agent_env(base: str, agent: str | None) -> str:
@@ -54,7 +64,7 @@ def _agent_env(base: str, agent: str | None) -> str:
     if agent:
         if agent not in AGENTS:
             raise ValueError(f"Unknown agent: {agent}")
-        own = os.environ.get(f"{base}_{agent.upper()}", "").strip()
+        own = _own(base, agent)
         if own:
             return own
     return os.environ.get(base, "").strip()
@@ -68,7 +78,7 @@ def gemini_key(agent: str | None = None) -> str | None:
 def key_source(agent: str) -> str | None:
     """"own", "shared" or None: which key an agent uses, for /api/config (never the key itself)."""
     load_dotenv()
-    if os.environ.get(f"GEMINI_API_KEY_{agent.upper()}", "").strip():
+    if _own("GEMINI_API_KEY", agent):
         return "own"
     return "shared" if os.environ.get("GEMINI_API_KEY", "").strip() else None
 

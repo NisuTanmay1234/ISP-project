@@ -83,7 +83,7 @@ def test_the_key_is_not_in_the_reply_or_error(key):
 
 @pytest.fixture
 def no_keys(monkeypatch):
-    for name in ["GEMINI_API_KEY", "GEMINI_MODEL"] + [f"GEMINI_{k}_{a.upper()}" for k in ("API_KEY", "MODEL")
+    for name in ["GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_API_KEY_EMBEB"] + [f"GEMINI_{k}_{a.upper()}" for k in ("API_KEY", "MODEL")
                                                       for a in llm.AGENTS]:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(llm, "load_dotenv", lambda *a, **k: None)  # a laptop's .env never leaks into the tests
@@ -157,3 +157,11 @@ def test_drafts_use_templates_when_the_checker_has_no_model(no_keys):
                             datetime(2027, 1, 5, 14, 5), 25000)
     assert d["agents"]["drafter"] == "template" and not [k for k in called if k.get("agent") in ("drafter", "checker")]
     llm._cache.update(at=0.0, model=None)
+
+
+def test_the_embed_key_is_also_read_under_the_live_sites_spelling(no_keys):
+    no_keys.setenv("GEMINI_API_KEY_EMBEB", "embeb-fake")
+    assert llm.gemini_key("embed") == "embeb-fake" and llm.key_source("embed") == "own"
+    assert llm.gemini_key("rag") is None  # no other agent picks it up
+    no_keys.setenv("GEMINI_API_KEY_EMBED", "embed-fake")
+    assert llm.gemini_key("embed") == "embed-fake"  # the right spelling wins when both are set
