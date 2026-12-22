@@ -72,6 +72,12 @@ def advice(about: dict, lang: str, now: datetime) -> dict:
             "urgency": tri.urgency if tri else None}
 
 
+def ask(question: str, lang: str, case: dict | None) -> dict:
+    """The question assistant (#109): a cited answer from the knowledge base, or general help, or a refusal."""
+    from agents.rag import assistant
+    return assistant.ask(question, lang, case).model_dump()
+
+
 def review_summary(values: dict, lang: str, now: datetime) -> dict:
     issues = review.check(values, now, lang)
     return {"ok": not any(i.level == "error" for i in issues), "issues": [i.model_dump() for i in issues]}
