@@ -218,7 +218,7 @@ def test_card_payment_letter_date_format_and_summary(at):
     click(at, "confirm")
     labels = [str(c.label) for c in at.checkbox if str(c.key).startswith("said_")]
     when = next(x for x in labels if x.startswith("**Date & time**"))
-    assert re.search(r"· \d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$", when) and not re.search(r"\d{4}-\d{2}-\d{2}", when), when
+    assert re.search(r"· \d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2} [AP]M$", when) and not re.search(r"\d{4}-\d{2}-\d{2}", when), when
     body = " ".join(texts(at))
     assert "It was a card payment on" in body and "UPI transfer" not in body
     click(at, "next4")
@@ -240,9 +240,9 @@ def _app_functions(names, **env):
 def test_summary_indents_the_follow_up_line():
     import server
     from types import SimpleNamespace
-    from agents.shared import validation
+    from agents.shared import demo, validation
     ss = SimpleNamespace(about={"name": "", "phone": "", "story": "A caller said my KYC would expire.\nThey called from a private number."})
-    ns = _app_functions({"summary_text", "human_dt"}, ss=ss, server=server, validation=validation)
+    ns = _app_functions({"summary_text", "human_dt"}, ss=ss, server=server, validation=validation, demo=demo)
     view = {"case_id": "GH-TEST", "pill": {"text": "Reported"}, "ack": "", "summary": {}, "deadlines": [],
             "next_check_label": "Fri, 08 Jan"}
     lines = ns["summary_text"](view).split("\n")
