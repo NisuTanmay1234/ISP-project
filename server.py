@@ -588,6 +588,10 @@ def api_config() -> dict:
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
 
 
+# Questions to the assistant (#109): each can be one Gemini call, so a client gets 20 a minute, all 600 an hour.
+ASK_LIMITER = voice.RateLimiter(per_client=20, per_client_window=60, total=600, total_window=3600)
+
+
 # ---------- HTTP plumbing ----------
 
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -729,6 +733,15 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json(200, {"text": sarvam.hear(self.rfile.read(max(0, length)), self.headers.get("Content-Type") or "", lang)})
                     except voice.VoiceError as e:
                         raise ApiError(e.status, e.message)
+                if method == "POST" and path == "/api/ask":
+                    if not ASK_LIMITER.allow(self.client_address[0]):
+                        raise ApiError(429, "Too many questions. Please wait a minute.")
+                    body = self.body()
+                    question, case = body.get("question"), body.get("case")
+                    if not isinstance(question, str) or not question.strip() or len(question) > 500 or \
+                            (case is not None and not isinstance(case, dict)):
+                        raise ApiError(400, "Please type a question (up to 500 characters).")
+                    return self.send_json(200, coordinator.ask(question, body.get("lang") or "en", case))
                 if method == "POST" and path == "/api/intake/review":
                     body = self.body()
                     return self.send_json(200, coordinator.review_summary(body.get("values") or {}, body.get("lang") or "en", now()))

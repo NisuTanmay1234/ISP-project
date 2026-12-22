@@ -32,7 +32,7 @@ SYNONYMS = {
     "kab": "when within days", "deadline": "within days", "din": "days", "time": "within days",
     "tell": "report", "inform": "report", "batana": "report", "bataun": "report", "report": "report",
     "band": "block", "freeze": "hold block", "frozen": "hold", "rok": "hold",
-    "compensation": "compensation", "muavza": "compensation", "bharpai": "compensation",
+    "much": "amount", "kitna": "amount", "kitni": "amount", "compensation": "compensation", "muavza": "compensation", "bharpai": "compensation",
     "thana": "police", "fir": "fir police", "otp": "otp", "pin": "pin", "password": "password",
     "number": "number", "ack": "acknowledgement", "acknowledgment": "acknowledgement",
     "ombudsman": "ombudsman", "escalate": "ombudsman", "documents": "documents keep", "proof": "screenshot keep",
@@ -40,7 +40,7 @@ SYNONYMS = {
     # Hindi
     "पैसा": "money", "पैसे": "money", "शिकायत": "complaint report", "पुलिस": "police",
     "थाना": "police", "बताना": "report share", "बताऊँ": "report share", "बताएँ": "report share",
-    "दिन": "days within", "दिनों": "days within", "ओटीपी": "otp", "पिन": "pin", "वापस": "back recover", "मुआवज़ा": "compensation", "मुआवजा": "compensation", "बैंक": "bank",
+    "कितना": "amount", "कितनी": "amount", "दिन": "days within", "दिनों": "days within", "ओटीपी": "otp", "पिन": "pin", "वापस": "back recover", "मुआवज़ा": "compensation", "मुआवजा": "compensation", "बैंक": "bank",
 }
 STOP = set("a an the is are am was were be to of in on at for and or i my me you your it this that do does did can "
            "could would should will what how when why who which with from by as have has had get got not no yes "
