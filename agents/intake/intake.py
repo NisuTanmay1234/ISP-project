@@ -738,7 +738,7 @@ def _field(fields: dict, key: str, value, status: str) -> None:
     if value in (None, ""):
         return
     old = fields.get(key, {})
-    if status == "check" and old.get("status") == "ok":
+    if status == "check" and (old.get("status") == "ok" or (old.get("value") and key != "datetime")):
         if key in CLARIFY and str(value) != str(old.get("value")) and not old.get("settled"):
             old["conflict"] = value  # said in passing, clashes with a direct answer: ask which is right
         return
@@ -870,6 +870,86 @@ def _put(fields: dict, slot: str, value, status: str) -> None:
         _field(fields, slot, value, status)
 
 
+_B, _E = r"(?<![\w\u0900-\u097F])", r"(?![\w\u0900-\u097F])"  # whole words, in Latin and Hindi script
+FIX_KEYS = {  # what the person calls each detail when they correct it
+    "amount": r"amount|total|money|rakam|raqam|paisa|paise|राशि|रकम|रक़म|पैसा|पैसे",
+    "datetime": r"date|time|day|tarikh|tareekh|samay|तारीख़|तारीख|समय|दिन",
+    "bank": r"bank|बैंक", "app": r"app|ऐप|एप", "payment": r"payment method|payment|method|पेमेंट",
+    "utr": r"utr(?:\s+number)?|transaction id|reference(?:\s+number)?|यूटीआर", "payee": r"payee|upi id|account(?:\s+number)?|यूपीआई आईडी",
+    "name": r"name|naam|नाम",
+}
+_IS = r"(?:is|was|were|to|as|should be|should have been|hai|tha|thi|है|था|थी|:|=)"
+_CHANGE = r"(?:change|correct|fix|update|edit|badal\w*|बदल\S*)"
+_WRONG = r"(?:wrong|incorrect|not right|not correct|galat|गलत|ग़लत)"
+FIX_CUE = _B + r"(?:" + _CHANGE + "|" + _WRONG + r"|actually|wait|sorry|no|instead|meant|asal mein|असल में|नहीं|nahi|nahin)" + _E
+_SEP = r"[,;.]\s+|\s+(?:but|it was|it is|it's|tha|thi|hai|था|थी|है|balki|बल्कि)" + _E
+_HEARSAY = r"\b(?:said|says|told|asked|claimed|promised)\b"
+
+
+def _fix_value(key: str, text: str, now: datetime, fields: dict):
+    """The value a correction gives for one detail, or None. Only what is clearly said."""
+    if not text.strip():
+        return None
+    if key == "app":
+        return _app(text)
+    got = _answer(key, text, now, fields)
+    v = got[0] if got else None
+    if key == "bank" and v:
+        v = v[0]
+    return None if v in (None, "", "none", "not_sure") or isinstance(v, tuple) else v
+
+
+def _correction(text: str, slot: str | None, now: datetime, fields: dict) -> tuple[str, object] | None:
+    """(detail, new value) when the person corrects something noted earlier; the value is None if they only say what is wrong.
+    Read from "30000 not 25000" (the refused value must be the one noted) or from the detail's name ("the bank was HDFC")."""
+    known = {k: fields[k]["value"] for k in FIX_KEYS if fields.get(k, {}).get("value") and k != slot}
+    if not known:
+        return None
+    # 1. "30000 not 25000", "not SBI but HDFC", "SBI nahi, HDFC": what is refused, and the rest
+    for m in re.finditer(r"(?:" + _B + r"(?:not|instead of|rather than)|n['’]t)" + _E + "|" + _B + r"(?:nahi|nahin|नहीं)" + _E, text, re.I):
+        left, right = text[:m.start()], text[m.end():]
+        if re.search(r"[a-z]*(?:not|of|than|t)$", m[0], re.I):
+            cut = re.search(_SEP, right.lstrip())
+            refused, rest = (right.lstrip()[:cut.start()], left + " , " + right.lstrip()[cut.end():]) if cut else (right, left)
+        else:
+            cuts = list(re.finditer(_SEP, left.rstrip()))
+            at = cuts[-1].end() if cuts else 0
+            refused, rest = left[at:], left[:at] + " , " + right
+        for k, old in known.items():
+            if _fix_value(k, refused, now, fields) == old:
+                new = _fix_value(k, rest, now, fields)
+                if new and new != old:
+                    return k, new
+    # 2. the detail by name
+    question = _is_question(text)
+    for k, old in known.items():
+        for m in re.finditer(_B + "(?:" + FIX_KEYS[k] + ")" + _E, text, re.I):
+            before, after = text[:m.start()], text[m.end():]
+            asked = re.search(_CHANGE + r"\s+(?:the|my|this|that)?\s*$", before, re.I)
+            wrong = re.match(r"\s*" + _IS + "?\\s*" + _WRONG + _E, after, re.I) or re.search(_B + _WRONG + r"\s*$", before, re.I)
+            stated = re.match(r"\s*" + _IS + r"(?![\w\u0900-\u097F])", after, re.I) \
+                or re.match(r"(?:\s+\S+){1,5}\s+(?:tha|thi|hai|था|थी|है)\W*$", after, re.I)  # "बैंक HDFC था"
+            if re.search(_HEARSAY, before, re.I) or (question and not asked and not wrong):
+                continue
+            if not (asked or wrong or stated or re.search(FIX_CUE, before, re.I)):
+                continue
+            clause = re.split(r",\s|\s(?:and|aur|और|because|but)\s", after, maxsplit=1, flags=re.I)[0]
+            new = _fix_value(k, clause, now, fields) or (_fix_value(k, after, now, fields) if asked or wrong else None)
+            if not new and (asked or wrong) and k != "name":
+                new = _fix_value(k, before, now, fields)
+            if new and new != old:
+                return k, new
+            if not new and (asked or wrong):
+                return k, None
+    # 3. "actually it was 30,000 rupees", "wait, it was HDFC": not named, but only one detail can be meant
+    m = re.match(r"\W*(?:actually|sorry|wait|no|nahi|नहीं)[\s,.!-]+(?:it was|it's|it is|that was)\s+(.{1,40})$", text, re.I)
+    if m:
+        for k, new in (("amount", _amount(m[1], loose=False)), ("bank", demo._find_bank(m[1])[0]), ("app", _app(m[1]))):
+            if new and k in known and new != known[k]:
+                return k, new
+    return None
+
+
 def _said_at(m: dict, now: datetime) -> datetime:
     """When the person sent this message (the browser keeps it), so "yesterday" still means the same day when
     the conversation is read again later, for example after midnight. Never later than now."""
@@ -928,7 +1008,18 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         said = demo.drop_orders(text)  # what is read for facts; the story keeps every word as data
         before = {k: v.get("value") for k, v in fields.items()}
         fixed = False
-        if prev_noted and not hidden and (m.get("fix") or re.search(CORRECT_START, said, re.I)):
+        fix = None if hidden or (slot or "").startswith(("fix_", "clarify_")) else _correction(said, slot, now, fields)
+        if fix:  # "it was 30000 not 25000", "the bank was HDFC": any detail noted so far (issue #87)
+            key, new = fix
+            if new:
+                _put(fields, key, (new, None) if key == "bank" else new, "ok")
+                fields[key]["settled"] = True
+                fields[key].pop("conflict", None)
+                info["corrected"] = True
+            else:
+                info["fix_ask"] = key
+            fixed = True
+        if not fixed and prev_noted and not hidden and (m.get("fix") or re.search(CORRECT_START, said, re.I)):
             rest = re.sub(CORRECT_START, "", said, count=1, flags=re.I).strip()
             if m.get("fix") and re.search(CONFIRM, said, re.I):
                 info["confirmed"] = fixed = True
