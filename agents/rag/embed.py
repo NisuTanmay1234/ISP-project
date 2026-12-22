@@ -1,5 +1,5 @@
 """Gemini embeddings for the meaning half of the RAG search (#109). Uses the embed agent's own key
-(GEMINI_API_KEY_EMBED, else the shared GEMINI_API_KEY; ADR 024). No key: returns None and search uses keywords only.
+(GEMINI_API_KEY_EMBED, else the shared GEMINI_API_KEY; ADR 025). No key: returns None and search uses keywords only.
 
 Passage vectors are made once, at build time (python3 scripts/build_knowledge.py --embed), and saved in
 rules/knowledge/embeddings.json with the model name and a hash of each passage's text, so a changed passage
