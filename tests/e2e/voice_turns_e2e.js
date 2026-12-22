@@ -18,7 +18,9 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
       constructor() { window.__recs.push(this); }
       start() {
-        const plan = this.continuous ? { hold: true } : (window.__plan.shift() || { say: "" });
+        /* global vstate */
+        this.barge = typeof vstate !== "undefined" && vstate === "speaking"; // started to catch an interruption
+        const plan = this.barge ? { hold: true } : (window.__plan.shift() || { say: "" });
         this.plan = plan;
         setTimeout(() => {
           if (plan.silence) { this.onerror && this.onerror({ error: "no-speech" }); this.onend && this.onend(); return; }
@@ -28,7 +30,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
       }
       stop() { this.onend && this.onend(); }
       abort() { this.aborted = true; }
-      hear(t) { this.onresult && this.onresult({ results: [[{ transcript: t }]] }); }
+      hear(t) { (this.heard ||= []).push([{ transcript: t }]); this.onresult && this.onresult({ results: this.heard }); }
     };
     const voices = [{ name: "Rishi", lang: "en-IN" }, { name: "Google English (India)", lang: "en-IN" }, { name: "Lekha", lang: "hi-IN" }];
     Object.defineProperty(window, "speechSynthesis", { value: { cancel() { window.__cancelled = (window.__cancelled || 0) + 1; }, getVoices: () => voices,
@@ -72,16 +74,16 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   ok(await p.waitForFunction(() => document.querySelector(".assistant").dataset.st === "speaking", null, { timeout: 3000 }).then(() => true, () => false), "speaking is shown while it talks");
 
   // its own voice coming back through the speakers does not interrupt it
-  const barge = await p.evaluate(() => window.__recs.filter((r) => r.continuous).length);
-  ok(barge === 1, "while speaking, it listens for the person");
+  const barge = await p.evaluate(() => { const r = window.__recs.at(-1); return r.barge && !r.aborted; });
+  ok(barge, "while speaking, it listens for the person");
   const said = await p.evaluate((b) => window.__utter.slice(b).map((u) => u.text).join(" "), b1); // what it is saying now
-  await p.evaluate((t) => window.__recs.filter((r) => r.continuous).pop().hear(t.split(" ").slice(0, 6).join(" ")), said);
+  await p.evaluate((t) => window.__recs.filter((r) => r.barge).pop().hear(t.split(" ").slice(0, 6).join(" ")), said);
   await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelector(".assistant").dataset.st === "speaking"), "its own words echoing back don't stop it");
 
   // the person talking does
   await p.evaluate(() => window.__plan.push({ hold: true }));
-  await p.evaluate(() => window.__recs.filter((r) => r.continuous).pop().hear("wait it was yesterday evening"));
+  await p.evaluate(() => window.__recs.filter((r) => r.barge).pop().hear("wait it was yesterday evening"));
   await p.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening");
   ok(true, "the person speaking interrupts the assistant, and it listens");
   ok(/wait it was yesterday evening/.test(await p.textContent("#live-cap")), "live captions keep what they already said");

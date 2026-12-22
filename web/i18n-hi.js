@@ -17,6 +17,8 @@ window.GHA_HI = {
 "Quick answers": "तुरंत जवाब",
 "Voice": "आवाज़",
 "Choose the assistant's voice": "असिस्टेंट की आवाज़ चुनें",
+"Speak at any time to interrupt": "बीच में कभी भी बोल सकते हैं",
+"Tap to talk": "बोलने के लिए दबाएँ",
 "Tap the microphone to interrupt": "बीच में बोलने के लिए माइक्रोफ़ोन दबाएँ",
 "I'm listening. Tap again when you're done.": "मैं सुन रही हूँ। बोल लें, फिर दोबारा दबाएँ।",
 "One moment…": "एक पल…",
