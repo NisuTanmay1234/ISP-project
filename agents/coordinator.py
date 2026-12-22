@@ -30,6 +30,8 @@ def classify(scam_type: str, coerced: str, when: str, story: str, now: datetime,
     """Triage with what we know. Without a date there is no urgency to compute, so None.
     During the chat (use_ai=False) only the code rules run, so a turn never waits for the AI."""
     dt = _when(when)
+    if dt and "T" not in when and dt.date() == now.date():
+        dt = min(dt, now)  # "today" with no time, said before noon
     if dt is None or dt > now:
         return None
     if not use_ai:
@@ -44,9 +46,9 @@ def intake_turn(messages: list[dict], lang: str, now: datetime) -> dict:
     tri = classify(f.get("scam_type", ""), f.get("coerced", ""), f.get("datetime", ""), f.get("story", ""), now, use_ai=False)
     r["urgent"] = bool(tri and tri.urgency == "high")
     last_agent = intake._base(next((m.get("slot") for m in reversed(messages) if m.get("role") == "agent"), None))
-    said_urgent = any(u[:40] in str(m.get("text")) for m in messages if m.get("role") == "agent" for u in intake.URGENT_NOW)
+    said_urgent = any(u[:40] in str(m.get("text")) for m in messages if m.get("role") == "agent" for u in intake.URGENT_NOW + intake.URGENT_SOON)
     if r["urgent"] and not r["done"] and not said_urgent and messages:  # the 1930 advice as soon as we know it is urgent
-        r["parts"].insert(len(r["parts"]) - 1, [intake.URGENT_NOW[hi]] * 2)
+        r["parts"].insert(len(r["parts"]) - 1, [(intake.URGENT_NOW if "T" in f["datetime"] and tri.hours_since_loss <= 3 else intake.URGENT_SOON)[hi]] * 2)
     if r["done"] and last_agent not in (None, "more"):  # the conversation just finished: say what to do now
         g = guidance.advise(tri, lang, f.get("payment", ""))
         r["guidance"] = g.model_dump()

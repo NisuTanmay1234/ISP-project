@@ -1,5 +1,5 @@
 /* The booth timed test: consent first, the run is timed, only numbers are saved.
- *   python3 server.py   then   node tests/e2e/study_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/study_e2e.js
  */
 const { chromium } = require("playwright");
 const fs = require("fs");

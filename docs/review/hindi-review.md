@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-567 lines and 85 patterns.
+572 lines and 85 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -26,6 +26,10 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Quick answers | तुरंत जवाब | |
 | ☐ | Voice | आवाज़ | |
 | ☐ | Choose PaiseBodyguard's voice | PaiseBodyguard की आवाज़ चुनें | |
+| ☐ | Speak at any time to interrupt | बीच में कभी भी बोल सकते हैं | |
+| ☐ | Continue talking | बातचीत जारी रखें | |
+| ☐ | Tap “Continue talking” and I'll ask again. | “बातचीत जारी रखें” दबाएँ, मैं फिर से पूछूँगी। | |
+| ☐ | Tap to talk | बोलने के लिए दबाएँ | |
 | ☐ | Tap the microphone to interrupt | बीच में बोलने के लिए माइक्रोफ़ोन दबाएँ | |
 | ☐ | I'm listening. Tap again when you're done. | मैं सुन रही हूँ। बोल लें, फिर दोबारा दबाएँ। | |
 | ☐ | One moment… | एक पल… | |
@@ -41,6 +45,7 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Sorry, I didn't catch that. Please say it again, or type it. | माफ़ कीजिए, मैं सुन नहीं पाई। कृपया फिर से बोलिए, या लिख दीजिए। | |
 | ☐ | I couldn't hear you, so hands-free is paused. Type your answer, or tap Resume. | मैं आपको सुन नहीं पाई, इसलिए हैंड्स-फ़्री रुका है। अपना जवाब लिखें, या “फिर शुरू करें” दबाएँ। | |
 | ☐ | Send what you typed, and I'll listen again after my reply. | जो लिखा है उसे भेजें, मेरे जवाब के बाद मैं फिर से सुनूँगी। | |
+| ☐ | Your voice is sent to Sarvam AI, which turns it into text. Never say an OTP, PIN or password out loud. | आपकी आवाज़ Sarvam AI को भेजी जाती है, जो उसे लिखता है। OTP, PIN या पासवर्ड कभी ज़ोर से न बोलें। | |
 | ☐ | Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud. | आपके ब्राउज़र की स्पीच सेवा आपकी आवाज़ को टेक्स्ट में बदलती है। OTP, PIN या पासवर्ड कभी बोलकर न बताएँ। | |
 | ☐ | I'm done, review my details | हो गया, मेरी जानकारी देखें | |
 | ☐ | Play this again | इसे फिर से सुनें | |

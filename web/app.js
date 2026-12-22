@@ -11,6 +11,7 @@ const STORE = "gha-state-v1";
 const CASES = "gha-cases-v1";
 let CFG = null;
 const EMBED = new URLSearchParams(location.search).get("embed") === "1"; // shown inside the website's “Get help” tab
+const TOUCH = matchMedia("(pointer: coarse)").matches; // a phone or tablet: focusing a box opens its keyboard
 let IMG = null; // screenshot data URL, kept in memory only
 const ui = { overlay: null, open: null, phase: null, toastTimer: null };
 
@@ -177,9 +178,15 @@ function fmtInr(n) {
   return `${head},${s.slice(-3)}`;
 }
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function fmtDt(v) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || "");
-  return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}:${m[5]}` : "";
+const HI_MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
+/** "5 Jan 2027, 2:05 PM" or "5 जनवरी 2027, दोपहर 2:05 बजे", as clock() in agents/shared/demo.py; a date alone has no time. */
+function fmtDt(v, lang = S.lang) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(v || "");
+  if (!m) return "";
+  const hi = lang === "hi", day = `${+m[3]} ${(hi ? HI_MONTHS : MONTHS)[+m[2] - 1]} ${m[1]}`;
+  if (!m[4]) return day;
+  const h = +m[4], t = `${h % 12 || 12}:${m[5]}`;
+  return `${day}, ${hi ? `${h >= 4 && h < 12 ? "सुबह" : h >= 12 && h < 16 ? "दोपहर" : h >= 16 && h < 20 ? "शाम" : "रात"} ${t} बजे` : `${t} ${h < 12 ? "AM" : "PM"}`}`;
 }
 const amountNum = (v) => Math.round(parseFloat(String(v).replace(/[₹,\s]|Rs\.?|INR/gi, "")) || 0);
 /* Account numbers keep only their last 4 digits (XXXX6789), by the same rules as mask() in agents/shared/demo.py:
@@ -569,7 +576,7 @@ const INTAKE = [
 ];
 const INTAKE_OPTIONAL = ["name", "phone", "app", "payee"];
 const PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "Wallet", "Other"];
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let SR = window.SpeechRecognition || window.webkitSpeechRecognition; // Sarvam's stand-in when only that is available
 let rec = null;
 const IS_SAFARI = /^((?!chrome|chromium|android|crios|edg).)*safari/i.test(navigator.userAgent);
 const MIC_ERRORS = {
@@ -597,13 +604,13 @@ const VSTATE = { idle: "Ready", listening: "Listening…", thinking: "Thinking�
 let vstate = "idle", meter = null;
 function setV(st) {
   vstate = st;
-  const el = $("#vstate"); if (el) { el.textContent = VSTATE[st]; el.dataset.st = st; }
+  const el = $("#vstate"); if (el) { el.textContent = VSTATE[st]; el.dataset.st = st; dirty(el); }
   const panel = $(".assistant"); if (panel) panel.dataset.st = st;
 }
 const NOTED_KEYS = ["amount", "datetime", "scam_type", "payment", "bank", "app", "utr", "payee"];
 function notedChips() {
   const F = S.intake.fields || {};
-  const show = (k, v) => k === "amount" ? `₹${fmtInr(+v)}` : k === "datetime" ? fmtDt(String(v).includes("T") ? v : v + "T00:00").replace(/, 12:00 AM$|, 00:00$/, "") : k === "utr" ? `UTR ${String(v).slice(-4).padStart(8, "•")}` : String(v);
+  const show = (k, v) => k === "amount" ? `₹${fmtInr(+v)}` : k === "datetime" ? fmtDt(String(v)) : k === "utr" ? `UTR ${String(v).slice(-4).padStart(8, "•")}` : String(v);
   const chips = NOTED_KEYS.filter((k) => F[k] && String(F[k].value ?? "")).map((k) => `<span class="nchip ${F[k].status === "ok" ? "ok" : ""}">${ICON.check || "✓"}<span>${esc(show(k, F[k].value))}</span></span>`);
   return chips.length ? `<div class="noted" aria-label="What I've noted so far">${chips.join("")}</div>` : "";
 }
@@ -612,23 +619,23 @@ function view1() {
   if (I.view === "review") return viewReview();
   if (!I.msgs.length && !I.busy) setTimeout(() => intakeTurn(""), 0);
   const voice = I.mode === "voice";
-  const canSay = Boolean(window.speechSynthesis);
+  const canSay = Boolean(window.speechSynthesis) || sarvamOn();
   const msgs = I.msgs.map((m, i) => m.role === "agent"
     ? `<div class="msg agent" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}${canSay ? `<button class="replay" data-act="replay" data-i="${i}" aria-label="${S.lang === "hi" ? "इसे फिर से सुनें" : "Play this again"}">${ICON.speaker}</button>` : ""}</div>`
     : `<div class="msg user" data-no-tr>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("");
   const seg = (act, items, cur, keep) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${v === cur ? "on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}" ${keep ? "data-no-tr" : ""}>${l}</button>`).join("")}</div>`;
   const busy = I.busy ? "disabled" : "";
   // Hands-free (ADR 019): after the first tap on "Talk hands-free" the assistant speaks, listens, sends and speaks again by itself.
-  const hint = ui.fixWindow ? "Is that right? Say “no” to change it." : I.done ? "That's everything I need. Tap “Review my details” to check them."
-    : ui.hfPaused ? (ui.hfNote ? "" : "Hands-free is paused. Type your answer, or tap Resume.") : vstate === "speaking" ? "Tap the microphone to interrupt"
+  const hint = ui.fixWindow ? "Is that right? Say “no” to change it." : I.done && !ui.editing ? "That's everything I need. Tap “Review my details” to check them."
+    : ui.hfPaused ? (ui.hfNote ? "" : "Hands-free is paused. Type your answer, or tap Resume.") : vstate === "speaking" ? (IS_SAFARI ? "Tap the microphone to interrupt" : "Speak at any time to interrupt")
     : vstate === "listening" ? "I'm listening. Just speak, and I'll send it when you pause." : vstate === "thinking" ? "One moment…" : "Tap the microphone and speak";
-  const hfBtns = I.done ? "" : `<div class="hf-btns" role="group" aria-label="Hands-free">
-        ${ui.hfPaused ? `<button class="btn small" data-act="hf-resume">Resume</button>` : `<button class="btn small secondary" data-act="hf-pause">Pause</button>`}
+  const hfBtns = I.done && !ui.editing ? "" : `<div class="hf-btns" role="group" aria-label="Hands-free">
+        ${ui.hfPaused ? `<button class="btn small" data-act="hf-resume">${ui.hfReload ? "Continue talking" : "Resume"}</button>` : `<button class="btn small secondary" data-act="hf-pause">Pause</button>`}
         <button class="btn small secondary" data-act="hf-stop">Stop</button>
-        ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">Stop speaking</button>` : ""}
+        ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">${IS_SAFARI ? "Tap to talk" : "Stop speaking"}</button>` : ""}
       </div>`;
   const composer = (mic) => `<div class="composer">
-      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${busy}>${esc(I.draft || "")}</textarea>
+      <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${I.busy ? "readonly" : ""}>${esc(I.draft || "")}</textarea>
       ${mic && SR ? `<button class="circle mic ${rec ? "on" : ""}" id="mic" data-act="chat-mic" aria-label="${rec ? "Stop listening" : "Answer by voice"}" ${busy}>${ICON.mic}</button>` : ""}
       <button class="circle send" data-act="chat-send" aria-label="Send" ${busy}>${ICON.send}</button>
     </div>`;
@@ -649,12 +656,12 @@ function view1() {
     <section class="assistant" data-st="${vstate}" aria-label="PaiseBodyguard">
       <header class="as-head">
         <span class="as-mark" aria-hidden="true">${ICON.mark}</span>
-        <span class="as-name"><b>PaiseBodyguard</b><small id="vstate" data-st="${vstate}" aria-live="polite">${VSTATE[vstate]}</small></span>
+        <span class="as-name"><b>PaiseBodyguard</b><small id="vstate" data-st="${vstate}" ${voice ? "" : `aria-live="polite"`}>${VSTATE[vstate]}</small></span>
         ${I.progress && !I.done ? `<span class="as-count">Question ${I.progress.n} of ${I.progress.of}</span>` : ""}
         ${seg("set-lang", [["en", "English"], ["hi", "हिंदी"]], S.lang, true)}
       </header>
       ${notedChips()}
-      <div class="chat" id="chat" aria-live="polite">${msgs}${!I.busy && !I.done && (I.choices || []).length && !rec ? `<div class="quick" role="group" aria-label="Quick answers" data-no-tr>${I.choices.map((c) => `<button class="qchip" data-act="quick" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}${rec && ui.liveText ? `<div class="msg user live" id="live-cap" data-no-tr>${esc(ui.liveText)}</div>` : ""}${I.busy ? `<div class="msg agent typing" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
+      <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions">${msgs}${!I.busy && !I.done && (I.choices || []).length && !rec ? `<div class="quick" role="group" aria-live="off" aria-label="Quick answers" data-no-tr>${I.choices.map((c) => `<button class="qchip" data-act="quick" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}${rec && ui.liveText ? `<div class="msg user live" id="live-cap" aria-live="off" data-no-tr>${esc(ui.liveText)}</div>` : ""}${I.busy ? `<div class="msg agent typing" aria-live="off" aria-label="Thinking"><span></span><span></span><span></span></div>` : ""}</div>
       <div class="as-foot">
         ${offer}
         ${SR ? `<div class="mode">${seg("set-mode", [["text", "Type"], ["voice", "Talk hands-free"]], voice ? "voice" : "text")}</div>` : ""}
@@ -662,7 +669,7 @@ function view1() {
         ${voice && SR ? voiceCtl : textCtl}
       </div>
     </section>
-    ${SR ? (voice ? `<p class="hint">Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud.</p>` : "") : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
+    ${SR ? (voice ? `<p class="hint">${sarvamOn() ? "Your voice is sent to Sarvam AI, which turns it into text. Never say an OTP, PIN or password out loud." : "Your browser's speech service turns your voice into text. Never say an OTP, PIN or password out loud."}</p>` : "") : `<p class="hint">Voice isn't available in this browser. You can type, or use Chrome, Edge or Safari to talk.</p>`}
     <p class="fine-note">PaiseBodyguard helps you understand what happened and prepare your report. It never asks for an OTP, PIN or password, can't promise your money back, and doesn't report anything for you: you do that through 1930, cybercrime.gov.in and your bank.</p>
     <div class="spacer"></div>
     <button class="btn ${I.done ? "" : "secondary"}" data-act="intake-review" ${I.msgs.some((m) => m.role === "user") ? "" : "disabled"}>${I.done ? "Review my details" : "I'm done, review my details"}</button>`;
@@ -735,7 +742,7 @@ async function intakeTurn(text, viaVoice, alts, extra) {
   const I = S.intake;
   if (I.busy) return;
   if (text) {
-    I.msgs.push({ role: "user", text, ...(alts && alts.length ? { alts: alts.slice(0, 4) } : {}), ...(extra && extra.fix ? { fix: true } : {}) }); unconfirm();
+    I.msgs.push({ role: "user", text, at: CFG.today, ...(alts && alts.length ? { alts: alts.slice(0, 4) } : {}), ...(extra && extra.fix ? { fix: true } : {}) }); unconfirm();
     // Writing in the other language? Offer to switch, once.
     const dev = (text.match(/[\u0900-\u097F]/g) || []).length, lat = (text.match(/[A-Za-z]/g) || []).length;
     const want = S.lang === "en" && dev > lat ? "hi" : S.lang === "hi" && dev === 0 && lat > 12 ? "en" : "";
@@ -745,11 +752,12 @@ async function intakeTurn(text, viaVoice, alts, extra) {
   setV("thinking");
   render(); scrollChat();
   try {
-    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, ai, alts, fix }) => ({ role, slot, text, ...(ai !== undefined ? { ai } : {}), ...(alts ? { alts } : {}), ...(fix ? { fix } : {}) })) });
+    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, at, ai, alts, fix }) => ({ role, slot, text, ...(at ? { at } : {}), ...(ai !== undefined ? { ai } : {}), ...(alts ? { alts } : {}), ...(fix ? { fix } : {}) })) });
     if (text && "ai" in r) I.msgs[I.msgs.length - 1].ai = r.ai; // keep the local AI's reading so it isn't asked again
     if (text && r.redacted) { const m = I.msgs[I.msgs.length - 1]; m.text = r.redacted; delete m.alts; } // an OTP, PIN or password is never kept
     if (text && r.heard) { const m = I.msgs[I.msgs.length - 1]; m.text = r.heard; delete m.alts; } // what it understood (already scrubbed by the server)
     I.fields = r.fields;
+    if (r.say) I.say = { ...I.say, ...r.say }; // the lines Sarvam may say
     I.done = r.done;
     I.choices = r.choices || []; I.progress = r.progress || null;
     I.urgent = r.urgent;
@@ -759,12 +767,13 @@ async function intakeTurn(text, viaVoice, alts, extra) {
     setV("idle");
     if ((viaVoice || I.mode === "voice") && r.readback && r.speech_rest && handsFree()) {
       // say what was noted, pause so it can be corrected, then ask the next question
-      speak(r.readback, () => listenForFix((t, alts) => (SAYS_YES.test(t) ? speak(r.speech_rest) : intakeTurn(t, true, alts, { fix: true })),
-        () => speak(r.speech_rest)));
+      readBack(r);
     } else if ((viaVoice || I.mode === "voice") && !ui.hfPaused) speak(r.speech || r.reply); // paused: quiet until Resume
   } catch (e) { toast("Something went wrong. Please try again in a moment."); I.busy = false; setV("idle"); }
   render(); scrollChat();
-  const box = $("#chat-input"); if (box && (text || !EMBED) && !viaVoice && I.mode !== "voice") box.focus(); // inside the website, the greeting must not pull the page down
+  // Back to the typing box, but on a phone only after a typed answer: otherwise the keyboard would open by itself.
+  const box = $("#chat-input"), typed = Boolean(extra && extra.typed);
+  if (box && !viaVoice && I.mode !== "voice" && (typed || (!TOUCH && (text || !EMBED)))) box.focus(); // inside the website, the greeting must not pull the page down
 }
 function scrollChat() { const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight; }
 function unconfirm() { S.start.details_confirmed = false; touched(1); }
@@ -809,10 +818,104 @@ function voiceSelect() {
 function sentences(text) {
   return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
 }
-function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && !S.intake.done && S.step === 1 && S.intake.view === "chat"; }
+function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && (!S.intake.done || ui.editing) && S.step === 1 && S.intake.view === "chat"; }
+function speechStarted(text) { setV("speaking"); render(); startBargeIn(text); }
+function speechEnded(onDone) {
+  stopBargeIn(); setV("idle"); render();
+  if (onDone) onDone();
+  else if (handsFree()) listen(); // hands-free: listen again when the assistant has finished
+}
+/** Stop any speech, the browser's or Sarvam's. */
+function hush() { if (window.speechSynthesis) speechSynthesis.cancel(); if (player && player.src) player.pause(); }
+
+/* ---------- Sarvam, the optional better voice (issue #89, ADR 022): only when the server has a key ----------
+ * On any error it is switched off for this visit and the browser's own speech takes over. */
+let sarvamFailed = false, player = null;
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+function sarvamOn() { return Boolean(CFG && CFG.better_voice) && !sarvamFailed && Boolean(window.MediaRecorder && navigator.mediaDevices); }
+function sarvamOff() { sarvamFailed = true; if (SR === SarvamSR) SR = null; }
+/** One player for everything, first used inside a tap: iPhones then let it speak later without another tap. */
+function unlockPlayer() { if (sarvamOn() && !player) { player = new Audio(SILENT); player.play().catch(() => {}); } }
+async function sarvamSay(text, onDone) {
+  unlockPlayer();
+  const gen = ++sayGen;
+  try {
+    const { audio } = await api("POST", "/api/speech/say", { text, lang: S.lang, sig: (S.intake.say || {})[text] || "" });
+    if (gen !== sayGen) return;
+    player.onended = () => { if (gen === sayGen && vstate === "speaking") speechEnded(onDone); };
+    player.src = "data:audio/mpeg;base64," + audio;
+    await player.play();
+    if (gen === sayGen) speechStarted(text); else player.pause();
+  } catch (e) {
+    if (gen !== sayGen) return;
+    sarvamOff(); render(); speak(text, onDone);
+  }
+}
+/** Records one answer and has it written down by Sarvam. Used like the browser's SpeechRecognition; as it gives no words
+ * while the person talks, it finds the silence at the end by loudness. */
+class SarvamSR {
+  constructor() { this.silence = 1400; }
+  async start() {
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) { return this.finish("not-allowed"); }
+    if (this.dead) return this.close();
+    const chunks = [];
+    this.recorder = new MediaRecorder(this.stream);
+    this.recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    this.recorder.onstop = () => this.write(new Blob(chunks, { type: this.recorder.mimeType || "audio/webm" }));
+    this.recorder.start();
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = this.ctx.createAnalyser(); an.fftSize = 1024;
+    this.ctx.createMediaStreamSource(this.stream).connect(an);
+    const buf = new Uint8Array(an.fftSize), t0 = Date.now();
+    let floor = 0.01, loud = 0, last = 0;
+    this.timer = setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (const v of buf) sum += ((v - 128) / 128) ** 2;
+      const level = Math.sqrt(sum / buf.length), now = Date.now();
+      const el = $("#vmeter"); if (el) el.style.setProperty("--lvl", Math.min(1, level * 5).toFixed(2));
+      if (level > Math.max(0.02, floor * 3)) { last = now; if (++loud === 3) { this.spoke = true; if (this.onvoice) this.onvoice(); } } // ~150 ms of voice
+      else { if (!this.spoke) loud = 0; floor = floor * 0.95 + level * 0.05; }
+      if ((this.spoke && now - last > this.silence) || now - t0 > 28000) this.stop(); // Sarvam takes up to 30 seconds
+    }, 50);
+  }
+  stop() {
+    if (this.dead || this.stopping) return;
+    this.stopping = true; clearInterval(this.timer);
+    if (this.recorder && this.recorder.state !== "inactive") this.recorder.stop(); else this.finish();
+  }
+  abort() { this.dead = true; this.close(); }
+  close() {
+    clearInterval(this.timer);
+    if (this.recorder && this.recorder.state !== "inactive") { this.recorder.onstop = null; this.recorder.stop(); }
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    if (this.ctx && this.ctx.state !== "closed") this.ctx.close();
+  }
+  async write(blob) {
+    this.close();
+    if (this.dead || !this.spoke) return this.finish(); // nothing was said: nothing is sent
+    setV("thinking");
+    try {
+      const res = await fetch(`/api/speech/hear?lang=${S.lang}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+      if (!res.ok) throw new Error(String(res.status));
+      const { text } = await res.json();
+      if (!this.dead && text && this.onresult) this.onresult({ results: [[{ transcript: text }]] });
+      this.finish();
+    } catch (e) { sarvamOff(); this.finish(SR ? "" : "network"); } // asked again, with the browser's own recognition
+  }
+  finish(error) {
+    if (this.dead) return;
+    this.dead = this.over = true;
+    if (error && this.onerror) this.onerror({ error });
+    if (this.onend) this.onend();
+  }
+}
 function speak(text, onDone) {
-  if (!window.speechSynthesis || !text) { if (onDone) onDone(); return; }
-  speechSynthesis.cancel();
+  hush();
+  if (text && sarvamOn()) return sarvamSay(text, onDone);
+  if (!window.speechSynthesis || !text) { if (onDone) onDone(); else if (handsFree()) listen(); return; }
+  let started = false;
   const gen = ++sayGen, parts = sentences(text), v = pickVoice(S.lang);
   parts.forEach((part, i) => {
     const u = new SpeechSynthesisUtterance(part);
@@ -823,40 +926,54 @@ function speak(text, onDone) {
     const ask = /[?？]\s*$/.test(part);
     u.pitch = ask ? 1.1 : [1.02, 0.97, 1.04, 0.99][i % 4];
     if (ask) u.rate -= 0.04; // questions a touch slower, so they are easy to follow
-    if (i === 0) u.onstart = () => { if (gen !== sayGen) return; setV("speaking"); render(); if (!onDone) startBargeIn(text); };
+    if (i === 0) u.onstart = () => { if (gen !== sayGen) return; started = true; speechStarted(text); };
     if (i === parts.length - 1) u.onend = () => {
-      if (gen !== sayGen || vstate !== "speaking") return;
-      stopBargeIn(); setV("idle"); render();
-      if (onDone) onDone();
-      else if (handsFree()) listen(); // hands-free: listen again when the assistant has finished
+      if (gen === sayGen && vstate === "speaking") speechEnded(onDone);
     };
     speechSynthesis.speak(u); // one sentence each: starts sooner, and long speech isn't cut off
   });
+  // a device with no working voice must not leave the person waiting: carry on as if it had been said (it is on screen)
+  setTimeout(() => { if (started || gen !== sayGen) return; sayGen++; hush(); if (onDone) onDone(); else if (handsFree()) listen(); }, HF.noVoiceMs);
 }
-function stopSpeaking() { sayGen++; stopBargeIn(); if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); render(); }
+/** Say the current question, then listen for the answer. */
+function sayQuestion() {
+  const last = S.intake.msgs.filter((m) => m.role === "agent").pop();
+  if (last && (window.speechSynthesis || sarvamOn())) speak(last.speech || last.text); else if (SR && handsFree()) listen();
+}
+function stopSpeaking() { sayGen++; stopBargeIn(); hush(); setV("idle"); render(); }
 
 /* ---------- interrupting by voice (Chrome and Edge): stop talking when the person starts talking ---------- */
 let barge = null;
 function words(t) { return String(t).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []; }
+/** One word is enough to interrupt when it is an answer or a "stop"; other single words may be the speakers misheard. */
+const SHORT_ANSWER = new RegExp("^(?:\\d[\\d,.]*|yes|yeah|no|nope|skip|wait|stop|hello|sorry|wrong|today|yesterday|now|upi|card|wallet|cash|net|banking|link|call|job|police|qr"
+  + "|sbi|hdfc|icici|axis|kotak|pnb|gpay|phonepe|paytm|bhim|haan|han|nahi|nahin|ruko|rukiye|galat|aaj|kal|parso|lakh|crore|thousand|hundred|hazaar|hazar"
+  + "|हाँ|हां|नहीं|रुको|रुकिए|गलत|ग़लत|आज|कल|परसों|कार्ड|वॉलेट|यूपीआई|लाख|करोड़|हज़ार|हजार)$", "iu");
 function startBargeIn(saying) {
-  if (!SR || IS_SAFARI || barge || !handsFree()) return;
+  if (!SR || SR === SarvamSR || IS_SAFARI || barge || !handsFree()) return;
   const own = new Set(words(saying));
   try {
-    barge = new SR();
-    barge.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
-    barge.interimResults = true; barge.continuous = true;
-    barge.onresult = (e) => {
-      const text = Array.from(e.results, (r) => r[0].transcript).join(" ").trim();
-      const heard = words(text);
-      const fresh = heard.filter((w) => !own.has(w)); // the assistant's own voice coming back through the speakers is ignored
-      if (fresh.length >= 2 && fresh.length / heard.length > 0.5) {
-        stopBargeIn(); sayGen++; speechSynthesis.cancel(); setV("idle");
-        setTimeout(() => listen(text), 150); // keep everything they said, not only the new words
-      }
+    const b = barge = new SR();
+    b.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
+    b.interimResults = true; b.continuous = true; b.maxAlternatives = 4;
+    b.onresult = (e) => {
+      if (barge !== b) return;
+      const res = Array.from(e.results);
+      const isFresh = (w) => !own.has(w); // the assistant's own voice coming back through the speakers is ignored
+      const from = res.findIndex((r) => words(r[0].transcript).some(isFresh)); // before that, only its own words
+      if (from < 0) return;
+      const heard = words(res.slice(from).map((r) => r[0].transcript).join(" "));
+      const fresh = heard.filter(isFresh);
+      const short = fresh.length === 1 && heard.length <= 3 && SHORT_ANSWER.test(fresh[0]);
+      if (!short && !(fresh.length >= 2 && fresh.length / heard.length > 0.5)) return;
+      // Stop talking and go on listening with the same recogniser, so nothing they say is lost.
+      barge = null; b.onend = null;
+      sayGen++; hush();
+      listen("", { adopt: b, own, from, first: e });
     };
-    barge.onerror = () => {};
-    barge.onend = () => { if (barge && vstate === "speaking") { try { barge.start(); } catch (e) { barge = null; } } };
-    barge.start();
+    b.onerror = () => {};
+    b.onend = () => { if (barge === b && vstate === "speaking") { try { b.start(); } catch (e) { barge = null; } } };
+    b.start();
   } catch (e) { barge = null; }
 }
 function stopBargeIn() { if (!barge) return; const b = barge; barge = null; b.onend = null; try { b.abort(); } catch (e) { /* already stopped */ } }
@@ -887,43 +1004,37 @@ function live(text) {
   text = hideSecrets(text); // an OTP or PIN said out loud is never shown
   ui.liveText = text;
   let el = $("#live-cap");
-  if (!el && text && $("#chat")) { el = document.createElement("div"); el.className = "msg user live"; el.id = "live-cap"; el.setAttribute("data-no-tr", ""); $("#chat").appendChild(el); }
-  if (el) { if (text) el.textContent = text; else el.remove(); }
+  if (!el && text && $("#chat")) { el = document.createElement("div"); el.className = "msg user live"; el.id = "live-cap"; el.setAttribute("aria-live", "off"); el.setAttribute("data-no-tr", ""); $("#chat").appendChild(el); }
+  if (el) { dirty(el); if (text) el.textContent = text; else el.remove(); }
   scrollChat();
 }
-/** After the read-back ("Got it: ₹30,000."), listen for about 3 seconds for a correction (issue #60). */
-function listenForFix(onHeard, onSilence) {
-  if (!SR || !handsFree() || rec) { onSilence(); return; }
-  let said = "", alts = [], heard = false;
-  const r = new SR();
-  rec = r;
-  r.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
-  r.interimResults = true; r.maxAlternatives = 4;
-  ui.fixWindow = true; setV("listening"); render();
-  const quiet = setTimeout(() => { // nothing said: carry on with the next question
-    if (heard || rec !== r) return;
-    r.onend = null; try { r.abort(); } catch (e) { /* already stopped */ }
-    rec = null; ui.fixWindow = false; setV("idle"); render(); onSilence();
-  }, HF.fixMs);
-  r.onresult = (e) => {
-    heard = true;
-    const res = Array.from(e.results);
-    said = res.map((x) => x[0].transcript).join(" ");
-    alts = Array.from(res[res.length - 1]).slice(1).map((a) => a.transcript).filter(Boolean);
-    live(said);
-  };
-  r.onerror = () => {};
-  r.onend = () => {
-    clearTimeout(quiet); rec = null; ui.fixWindow = false; live(""); setV("idle"); render();
-    const t = said.trim();
-    if (t) onHeard(t, alts); else onSilence();
-  };
-  try { r.start(); } catch (e) { clearTimeout(quiet); rec = null; ui.fixWindow = false; onSilence(); }
+/** What was heard so far. Chrome on Android repeats the whole sentence in each result: then only the longest counts. */
+function heardText(res) {
+  const out = [];
+  for (const r of res) {
+    const t = r[0].transcript.trim(), last = out[out.length - 1];
+    if (/Android/i.test(navigator.userAgent) && last && t.toLowerCase().startsWith(last.toLowerCase())) out[out.length - 1] = t; else if (t) out.push(t);
+  }
+  return out.join(" ");
+}
+/** Say what was noted, leave a pause for a correction, then ask the next question. Speaking up at any moment stops it. */
+function readBack(r) {
+  ui.rest = r.speech_rest;
+  speak(r.readback, () => {
+    if (!SR || !handsFree() || rec) { ui.rest = null; speak(r.speech_rest); return; }
+    ui.fixWindow = true;
+    listen("", { waitMs: HF.fixMs });
+  });
+}
+/** After the read-back: "yes" carries on with the next question, anything else is a correction or an answer. */
+function answerTo(rest, text, alts) {
+  if (rest && SAYS_YES.test(text)) speak(rest);
+  else intakeTurn(text, true, alts, rest ? { fix: true } : undefined); // the same path as typing: the server hides any OTP or PIN
 }
 const SAYS_YES = /^\W*(yes|yeah|yep|right|correct|that'?s right|ok(ay)?|haan|ha|ji|sahi|हाँ|हां|जी|सही)\W*$/i;
 /* ---------- hands-free listening (ADR 019) ----------
  * Timings in milliseconds; a test can set window.GHA_HF before the page loads to make them short. */
-const HF = Object.assign({ silenceMs: 1300, patientMs: 2000, noSpeechMs: 8000, capMs: 25000, fixMs: 3000 }, window.GHA_HF || {});
+const HF = Object.assign({ silenceMs: 1400, patientMs: 2000, noSpeechMs: 8000, capMs: 60000, fixMs: 3000, noVoiceMs: 4000 }, window.GHA_HF || {});
 const MIC_FATAL = ["not-allowed", "service-not-allowed", "audio-capture", "network"]; // voice can't work here: go back to typing
 const SORRY = "Sorry, I didn't catch that. Please say it again, or type it.";
 let hfMisses = 0, recTimers = [];
@@ -934,44 +1045,63 @@ function cancelListen() {
   if (rec) { const r = rec; rec = null; r.onend = null; r.onerror = null; r.onresult = null; try { r.abort(); } catch (e) { /* already stopped */ } }
   stopMeter(); ui.fixWindow = false; live("");
 }
-function quiet() { cancelListen(); stopBargeIn(); sayGen++; if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); }
-function focusBox() { setTimeout(() => { const box = $("#chat-input"); if (box) box.focus(); }, 0); }
+function quiet() { cancelListen(); ui.rest = null; stopBargeIn(); sayGen++; hush(); setV("idle"); }
+/** The cursor goes to the typing box, except on a phone or tablet, where that would open the keyboard by itself. */
+function focusBox() { if (!TOUCH) setTimeout(() => { const box = $("#chat-input"); if (box) box.focus(); }, 0); }
 function pauseHandsFree(note) { quiet(); ui.hfPaused = true; ui.hfNote = note || ""; render(); focusBox(); }
 function stopHandsFree(note) { quiet(); S.intake.mode = "text"; ui.hfPaused = false; ui.hfNote = note || ""; hfMisses = 0; save(); render(); focusBox(); }
 /** Nothing was heard: say so once and listen again; the second time, pause and let the person type. */
 function heardNothing() {
+  if (ui.editing && S.intake.done) { ui.editing = false; render(); return; } // back from the review, and nothing more to change
   hfMisses++;
   if (hfMisses >= 2) return pauseHandsFree("I couldn't hear you, so hands-free is paused. Type your answer, or tap Resume.");
   ui.hfNote = SORRY; render();
   speak(S.lang === "hi" ? "माफ़ कीजिए, मैं सुन नहीं पाई। कृपया फिर से बोलिए, या लिख दीजिए।" : SORRY); // when it ends, hands-free listens again
 }
-function listen(heardSoFar = "") {
-  if (rec) { rec.stop(); return; }
+/** Listen for one answer. It is sent only after a silence of about 1.4 s (2 s where numbers are read out), whichever
+ * pauses the browser makes on its own: if the browser stops early, it listens again and adds to what was heard.
+ * opts: adopt/from/first = go on with the recogniser that heard the interruption; waitMs = give up after this silence. */
+function listen(heardSoFar = "", opts = {}) {
+  if (rec) { rec.over = true; rec.stop(); return; }
   stopBargeIn(); sayGen++;
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  hush();
   clearRecTimers();
-  let said = "", alts = [], missed = false, failed = "";
+  const rest = opts.rest !== undefined ? opts.rest : ui.rest; // set while a read-back is being said or checked
+  ui.rest = null;
+  const since = opts.since || Date.now();
+  let said = "", alts = opts.alts || [], missed = false, failed = "";
   const join = (t) => (heardSoFar ? heardSoFar + " " : "") + t;
-  const r = rec = new SR();
+  const r = rec = opts.adopt || (sarvamOn() ? new SarvamSR() : new SR());
   r.lang = S.lang === "hi" ? "hi-IN" : "en-IN";
   r.interimResults = true;
   r.maxAlternatives = 4; // other guesses at what was said; the assistant tries them if the first makes no sense
-  // Numbers are often read out slowly, with pauses: for these questions keep listening until ~2 s of silence.
+  r.continuous = true; // a short pause doesn't end the answer
   const asking = String((S.intake.msgs.filter((m) => m.role === "agent").pop() || {}).slot || "").replace(/^re:/, "");
-  const patient = ["utr", "payee", "amount"].includes(asking);
-  if (patient) r.continuous = true;
-  const done = () => { if (rec === r) { try { r.stop(); } catch (e) { /* already stopped */ } } };
+  const silence = ["utr", "payee", "amount"].includes(asking) ? HF.patientMs : HF.silenceMs;
+  const done = () => { if (rec === r) { r.over = true; try { r.stop(); } catch (e) { /* already stopped */ } } };
+  // An interruption can start with the assistant's own last words in it ("Got it 5,000 rupees no it's 6,000"): leave those out.
+  const theirs = (t) => {
+    if (!opts.own) return t;
+    const parts = t.split(/\s+/), i = parts.findIndex((w) => words(w).some((x) => !opts.own.has(x)));
+    return i >= 3 ? parts.slice(i).join(" ") : t;
+  };
   let pause = 0;
-  recTimers.push(setTimeout(done, HF.capMs)); // never listen for more than ~25 s
-  if (!heardSoFar) recTimers.push(setTimeout(() => { if (rec === r && !said.trim()) { missed = true; done(); } }, HF.noSpeechMs));
+  const waitForSilence = () => { clearTimeout(pause); pause = setTimeout(done, silence); recTimers.push(pause); };
+  recTimers.push(setTimeout(done, Math.max(0, HF.capMs - (Date.now() - since)))); // never listen for more than about a minute
+  if (heardSoFar) waitForSilence();
+  else {
+    const nothing = setTimeout(() => { if (rec === r && !said.trim()) { missed = true; done(); } }, opts.waitMs || HF.noSpeechMs);
+    recTimers.push(nothing);
+    r.onvoice = () => clearTimeout(nothing);
+  }
+  r.silence = silence;
   r.onresult = (e) => {
-    const res = Array.from(e.results);
-    said = res.map((x) => x[0].transcript).join(" ");
-    const last = res[res.length - 1], before = res.slice(0, -1).map((x) => x[0].transcript).join(" ");
-    alts = last ? Array.from(last).slice(1).map((a) => join((before ? before + " " : "") + a.transcript).trim()).filter(Boolean) : [];
+    const res = Array.from(e.results).slice(opts.from || 0);
+    said = theirs(heardText(res));
+    const last = res[res.length - 1], before = heardText(res.slice(0, -1));
+    alts = last ? Array.from(last).slice(1).map((a) => join(theirs((before ? before + " " : "") + a.transcript)).trim()).filter(Boolean) : [];
     live(join(said));
-    // the person stopped talking: send it after a short silence (the browser may also end on its own)
-    clearTimeout(pause); pause = setTimeout(done, patient ? HF.patientMs : HF.silenceMs); recTimers.push(pause);
+    waitForSilence();
   };
   r.onerror = (e) => {
     if (e.error === "aborted") return;
@@ -981,18 +1111,23 @@ function listen(heardSoFar = "") {
   };
   r.onend = () => {
     if (rec !== r) return;
-    clearRecTimers(); rec = null; stopMeter(); setV("idle"); live(""); render();
-    if (failed) return stopHandsFree(MIC_ERRORS[failed]);
     const all = join(said).trim();
-    if (all) { hfMisses = 0; ui.hfNote = ""; intakeTurn(all, true, alts); } // the same path as typing: the server hides any OTP or PIN
+    clearRecTimers(); rec = null; stopMeter();
+    // the browser stopped at a pause, but the person may not have finished: keep listening for the rest of the silence
+    if (said.trim() && !r.over && !failed && Date.now() - since < HF.capMs) return listen(all, { since, rest, alts });
+    ui.fixWindow = false; setV("idle"); live(""); render();
+    if (failed) return stopHandsFree(MIC_ERRORS[failed]);
+    if (all) { hfMisses = 0; ui.hfNote = ""; answerTo(rest, all, alts); }
+    else if (rest) speak(rest); // nothing to correct: the next question
     else if (handsFree()) heardNothing();
     else if (missed) toast(MIC_ERRORS["no-speech"]);
   };
-  try { r.start(); } catch (e) { rec = null; clearRecTimers(); if (handsFree()) stopHandsFree("I couldn't hear that. Try again, or type."); else toast("I couldn't hear that. Try again, or type."); return; }
+  if (opts.adopt) r.onresult(opts.first);
+  else try { r.start(); } catch (e) { rec = null; ui.fixWindow = false; clearRecTimers(); if (handsFree()) stopHandsFree("I couldn't hear that. Try again, or type."); else toast("I couldn't hear that. Try again, or type."); return; }
   setV("listening");
   render();
-  if (heardSoFar) live(heardSoFar);
-  if (!IS_SAFARI) startMeter(); // in Safari a second microphone user stops the speech recognition
+  if (join(said).trim()) live(join(said));
+  if (!IS_SAFARI && !TOUCH && !rest && !(r instanceof SarvamSR)) startMeter(); // a second microphone user stops recognition in Safari, and can move the sound to the earpiece on Android
 }
 /** The confirmed answers fill in steps 2 and 4, so nobody types them twice. */
 function applyIntake() {
@@ -1493,13 +1628,62 @@ function renderOverlay() {
 
 /* ---------------- render ---------------- */
 
+/* The chat is updated in place: only what changed is touched, so the scroll position, the typing box (its focus and
+ * the phone's keyboard) and the screen reader's place all stay. Each node remembers the source it was drawn from, so
+ * the Hindi put in afterwards doesn't look like a change. */
+function stamp(el) {
+  el.__src = el.outerHTML;
+  el.childNodes.forEach((n) => { if (n.nodeType === 1) stamp(n); else n.__src = n.nodeValue; });
+}
+/** A script changed this element itself: compare it afresh next time. */
+function dirty(el) { for (; el; el = el.parentElement) el.__src = null; }
+const sameNode = (a, b) => a.nodeName === b.nodeName && (a.nodeType !== 1 || (a.id === b.id && (a.classList.contains("msg") ? a.className === b.className : a.classList[0] === b.classList[0]) && a.dataset.act === b.dataset.act));
+function patch(el, next) {
+  const src = next.outerHTML;
+  if (el.__src === src) return;
+  for (const { name } of [...el.attributes]) if (!next.hasAttribute(name)) el.removeAttribute(name);
+  for (const { name, value } of next.attributes) if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  if (el.nodeName === "TEXTAREA") { if (el.value !== next.value) el.value = next.value; el.__src = src; return; }
+  const want = [...next.childNodes];
+  want.forEach((n, i) => {
+    let cur = el.childNodes[i];
+    if (cur && !sameNode(cur, n)) { // something was removed before it?
+      const later = [...el.childNodes].slice(i + 1).find((x) => x.nodeType === 1 && sameNode(x, n));
+      if (later && !want.slice(i + 1).some((x) => sameNode(cur, x))) { while (el.childNodes[i] !== later) el.childNodes[i].remove(); cur = later; }
+    }
+    if (cur && sameNode(cur, n)) {
+      if (n.nodeType === 1) patch(cur, n);
+      else if ((cur.__src ?? cur.nodeValue) !== n.nodeValue) { cur.nodeValue = n.nodeValue; cur.__src = n.nodeValue; }
+      return;
+    }
+    if (n.nodeType === 1) stamp(n); else n.__src = n.nodeValue;
+    if (cur && cur.nodeType === 1 && want.slice(i + 1).some((x) => sameNode(cur, x))) cur.before(n); // something new before it
+    else if (cur) cur.replaceWith(n); else el.append(n);
+  });
+  while (el.childNodes.length > want.length) el.lastChild.remove();
+  el.__src = src;
+}
+let chatShown = ""; // the language the chat is on screen in, or "" for any other screen
 function render(focusTitle = false) {
   const tag = STUDY && !STUDY.sent ? (S.lang === "hi" ? "समय वाला टेस्ट चल रहा है" : "Timed test in progress") : "";
   $("#banner").textContent = tag;
   $("#banner").hidden = !tag;
   document.documentElement.lang = S.lang;
   const app = $("#app");
-  app.innerHTML = S.screen === "welcome" ? viewWelcome() : S.screen === "home" ? viewHome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
+  const html = S.screen === "welcome" ? viewWelcome() : S.screen === "home" ? viewHome() : [null, view1, view2, view3, view4, view5, view6, view7][S.step]();
+  const chat = S.screen === "flow" && S.step === 1 && S.intake.view === "chat" ? S.lang : "";
+  if (chat && chat === chatShown && $("#chat")) {
+    const c = $("#chat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
+    const next = app.cloneNode(false);
+    next.innerHTML = html;
+    app.__src = null;
+    patch(app, next);
+    if (atEnd) scrollChat();
+  } else {
+    app.innerHTML = html;
+    if (chat) { stamp(app); scrollChat(); }
+  }
+  chatShown = chat;
   if (focusTitle) { const h = $("#title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   save();
   bridgeListeners.forEach((cb) => { try { cb(); } catch (e) { /* a listener must never break the app */ } });
@@ -1772,7 +1956,7 @@ function summaryText() {
   const v = S.caseView;
   if (v) return [`Golden Hour case ${v.case_id}`, `1930 acknowledgement: ${v.ack}`, ...Object.entries(v.summary).map(([k, x]) => `${k}: ${x}`)].join("\n");
   const d = S.details;
-  return [`Fraud report summary`, `Amount: ${d.amount ? "₹" + fmtInr(amountNum(d.amount)) : "?"}`, `Date & time: ${fmtDt(d.datetime) || "?"}`,
+  return [`Fraud report summary`, `Amount: ${d.amount ? "₹" + fmtInr(amountNum(d.amount)) : "?"}`, `Date & time: ${fmtDt(d.datetime, "en") || "?"}`,
     `Bank: ${d.bank || "?"}`, `UTR: ${d.utr_missing ? "not yet known" : d.utr || "?"}`, `Paid to: ${d.payee_unknown ? "not known" : mask(d.payee, [], true) || "?"}`,
     `Scam type: ${S.about.scam_type || "?"}`, S.ack ? `1930 acknowledgement: ${S.ack}` : ""].filter(Boolean).join("\n");
 }
@@ -1833,7 +2017,7 @@ const ACTIONS = {
   continue() { onContinue(); },
   welcome() { S.screen = "welcome"; render(true); },
   start() { S.screen = "flow"; goStep(1); },
-  home() { if (window.speechSynthesis) speechSynthesis.cancel(); if (EMBED) return goStep(1); S.screen = "home"; render(true); },
+  home() { hush(); if (EMBED) return goStep(1); S.screen = "home"; render(true); },
   "new-case"() {
     const lang = S.lang;
     sessionStorage.removeItem(STORE);
@@ -1850,16 +2034,12 @@ const ACTIONS = {
     const box = $("#chat-input"); const text = (box ? box.value : "").trim();
     if (!text || S.intake.busy) return;
     if (S.intake.mode === "voice") { quiet(); ui.hfNote = ""; hfMisses = 0; } // typing wins over listening; hands-free carries on after the reply
-    intakeTurn(text);
+    if (S.intake.mode === "voice") box.blur(); // back to talking: close the phone's keyboard
+    intakeTurn(text, false, null, { typed: true });
   },
   "chat-mic"() { hfMisses = 0; if (vstate === "speaking") stopSpeaking(); if (SR) listen(); },
   "hf-pause"() { pauseHandsFree(""); },
-  "hf-resume"() { // ask the last question again, then listen
-    ui.hfPaused = false; ui.hfNote = ""; hfMisses = 0;
-    const last = S.intake.msgs.filter((m) => m.role === "agent").pop();
-    render();
-    if (last && window.speechSynthesis) speak(last.speech || last.text); else if (SR) listen();
-  },
+  "hf-resume"() { ui.hfPaused = ui.hfReload = false; ui.hfNote = ""; hfMisses = 0; render(); sayQuestion(); },
   "hf-stop"() { stopHandsFree(""); },
   quick(el) {
     if (S.intake.busy) return;
@@ -1869,24 +2049,28 @@ const ACTIONS = {
   replay(el) { const m = S.intake.msgs[+el.dataset.i]; if (m) { sayGen++; speak(m.speech || m.text); } },
   "lang-offer-no"() { S.intake.langOffer = ""; render(); },
   "intake-review"() {
-    quiet(); ui.hfNote = "";
+    quiet(); ui.hfNote = ""; ui.editing = false;
     S.intake.view = "review"; S.intake.review = null; render(true);
   },
-  "stop-speaking"() { stopSpeaking(); if (S.intake.mode === "voice") listen(); },
+  "stop-speaking"() { stopSpeaking(); if (SR && S.intake.mode === "voice") listen(); },
   "set-mode"(el) {
     if (el.dataset.v === "text") return stopHandsFree("");
     // "Talk hands-free": this one real tap lets the browser use the microphone and speech; from here the
-    // assistant listens, sends and replies by itself until it has what it needs (ADR 019)
+    // assistant speaks, listens, sends and replies by itself until it has what it needs (ADR 019)
     S.intake.mode = "voice"; ui.hfPaused = false; ui.hfNote = ""; hfMisses = 0;
-    if (SR && !S.intake.busy && !rec) { save(); render(); listen(); return; }
+    ui.hfReload = false;
+    unlockPlayer();
     save(); render();
+    if (!S.intake.busy && !rec) sayQuestion(); // inside the tap, so iPhones allow it to speak
   },
   "set-lang"(el) { S.intake.langOffer = ""; if (S.lang !== el.dataset.v) ACTIONS.lang(); else render(); },
   "intake-back"() {
     const I = S.intake;
     I.view = "chat";
     I.msgs.push({ role: "agent", slot: "more", text: S.lang === "hi" ? "आप क्या जोड़ना या बदलना चाहते हैं? लिखें या बोलें, फिर “मेरी जानकारी देखें” दबाएँ।" : "What would you like to add or change? Type or say it, then tap “Review my details”." });
+    ui.editing = true; // hands-free listens for changes, although every question has been answered (issue #84)
     render(true); scrollChat();
+    if (I.mode === "voice" && !ui.hfPaused) sayQuestion();
   },
   dialled() { /* the link opens the phone dialler; the victim still ticks the box themselves */ },
   chip(el) {
@@ -2047,7 +2231,8 @@ function onInput(ev) {
   if (key === "chat") {
     S.intake.draft = el.value;
     if (S.intake.mode === "voice" && (rec || vstate === "speaking")) { // typing at any moment stops the listening (and speaking)
-      quiet(); const mic = $("#mic"); if (mic) mic.classList.remove("on");
+      quiet(); const mic = $("#mic"); if (mic) { mic.classList.remove("on"); dirty(mic); }
+      dirty($("#vhint"));
       const h = $("#vhint"); if (h) h.textContent = S.lang === "hi" ? "लिखकर भेजें, फिर मैं फिर से सुनूँगी।" : "Send what you typed, and I'll listen again after my reply.";
     }
     return;
@@ -2214,6 +2399,10 @@ window.GHA = {
 (async function init() {
   try {
     CFG = await api("GET", "/api/config");
+    // The server's time in India, kept moving while the page stays open (a payment "just now" is never "after today").
+    if (!SR && sarvamOn()) SR = SarvamSR;
+    const start = Date.parse(CFG.today + "Z"), loaded = Date.now();
+    Object.defineProperty(CFG, "today", { get: () => new Date(start + Math.max(0, Date.now() - loaded)).toISOString().slice(0, 16) });
   } catch (e) {
     $("#app").innerHTML = `<h1>We can't connect right now</h1><p>Please check your internet connection and try again in a moment.</p>
       <div class="box urgent"><b>Lost money right now? Call 1930</b> or report at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</div>`;
@@ -2228,6 +2417,12 @@ window.GHA = {
   if (S.step > S.max) S.step = S.max;
   const urlLang = new URLSearchParams(location.search).get("lang");
   if (urlLang === "hi" || urlLang === "en") S.lang = urlLang; // e.g. opened from the booth site in Hindi
+  const I = S.intake;
+  I.busy = false; // a reply that was on its way when the page was closed won't come
+  if (S.step === 1 && I.view === "chat" && I.mode === "voice" && !I.done) { // browsers need a tap before the page may speak
+    if (SR) { ui.hfPaused = ui.hfReload = true; ui.hfNote = "Tap “Continue talking” and I'll ask again."; } else I.mode = "text";
+  }
   render();
+  if (S.step === 1 && S.screen === "flow" && I.view === "chat" && I.msgs.length && I.msgs[I.msgs.length - 1].role === "user") intakeTurn(""); // answer it now
   if (new URLSearchParams(location.search).get("study") === "1" && !STUDY) openOverlay({ kind: "study-consent" });
 })();

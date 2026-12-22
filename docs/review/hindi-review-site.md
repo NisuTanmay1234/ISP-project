@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-392 lines and 29 patterns.
+393 lines and 29 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -86,7 +86,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | free · 24 hours | मुफ़्त · 24 घंटे | |
 | ☐ | Emergency 112 | आपातकाल 112 | |
 | ☐ | Open full screen | पूरी स्क्रीन पर खोलें | |
-| ☐ | A recorded walkthrough on a made-up case. Try PaiseBodyguard live at our booth. | एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। लाइव PaiseBodyguard हमारे बूथ पर आज़माएँ। | |
+| ☐ | A recorded walkthrough on a made-up case. For the real one, use “Talk to PaiseBodyguard”. | एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। असली PaiseBodyguard के लिए “PaiseBodyguard से बात करें” दबाएँ। | |
+| ☐ | A recorded walkthrough on a made-up case. PaiseBodyguard can't be reached right now. | एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। PaiseBodyguard से अभी संपर्क नहीं हो पा रहा है। | |
 | ☐ | Full screen | पूरी स्क्रीन | |
 | ☐ | Exit full screen | पूरी स्क्रीन से बाहर | |
 | ☐ | Person reports and reads | व्यक्ति शिकायत करता है और पढ़ता है | |
@@ -420,7 +421,7 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | `^Read (\d) of 5 fields\. Scam sign flagged: (.+)\. Only read, never followed\.$` | 5 में से $1 जानकारियाँ पढ़ीं। स्कैम का संकेत: {2;}। सिर्फ़ पढ़ा, माना नहीं। | |
 | ☐ | `^Read (\d) of 5 fields\.$` | 5 में से $1 जानकारियाँ पढ़ीं। | |
 | ☐ | `^Read (\d) of 5 payment fields \(rule-based stand-in in this sandbox\)\.$` | 5 में से $1 पेमेंट जानकारियाँ पढ़ीं (इस सैंडबॉक्स में नियमों वाला विकल्प)। | |
-| ☐ | `^(.+) · ([\d.]+) h since (?:loss\|the payment \(demo clock\)) · urgency (\w+) · rules (from 1 Jan 2027\|before 2027)\.$` | {1} · पेमेंट को $2 घंटे · ज़रूरत: {3} · नियम: {4}। | |
+| ☐ | `^(.+) · ([\d.]+) h since (?:loss\|the payment) · urgency (\w+) · rules (from 1 Jan 2027\|before 2027)\.$` | {1} · पेमेंट को $2 घंटे · ज़रूरत: {3} · नियम: {4}। | |
 | ☐ | `^(.+) · sandbox assumes you report 3 h after paying · urgency HIGH\.$` | {1} · सैंडबॉक्स मानता है कि आप पेमेंट के 3 घंटे बाद बताते हैं · ज़रूरत: ज़्यादा। | |
 | ☐ | `^high$` | ज़्यादा | |
 | ☐ | `^medium$` | मध्यम | |

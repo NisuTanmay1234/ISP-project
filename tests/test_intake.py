@@ -1,6 +1,8 @@
 """Step 1 intake: reads answers, never invents, never keeps an OTP, asks again when unclear, sounds like a person."""
 from datetime import datetime
 
+import pytest
+
 from agents.guidance import guidance
 from agents.intake import intake
 
@@ -148,9 +150,9 @@ def test_hindi():
 
 
 def test_no_utr_then_payee():
-    r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "no I don't have it"])
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "no I don't have it"])
     assert r["fields"]["utr"]["none"] and "Where did the money go" in r["reply"]
-    r = talk(["refund link", "today 2 pm", "500", "upi", "sbi", "T2501061030123456789"])
+    r = talk(["refund link", "today 9 am", "500", "upi", "sbi", "T2501061030123456789"])
     assert r["fields"]["utr"]["none"] and "T2501061030123456789" in val(r, "story")  # another kind of reference, kept
 
 
@@ -310,3 +312,179 @@ def test_lakh_plus_thousand_adds_up():
              "1 lakh 20 thousand rupees, utr 412345678901": 120000}
     for text, want in cases.items():
         assert it._amount(text, True) == want, text
+
+
+@pytest.mark.parametrize("said,rupees", [
+    ("Rs 1 crore", 10_000_000), ("₹1.5 crore", 15_000_000), ("1 crore 20 lakh", 12_000_000), ("1 crore rupees", 10_000_000),
+    ("1 करोड़", 10_000_000), ("2 करोड़ रुपये", 20_000_000), ("1 crore and 20 lakh 50 thousand", 12_050_000), ("3 crores", 30_000_000),
+    ("Rs.2cr", 20_000_000), ("1 karod 5 lakh", 10_500_000), ("ek crore 20 lakh", 12_000_000), ("ek crore bees lakh", 12_000_000),
+    ("1 crore twenty lakh", 12_000_000), ("1 crore 50 thousand", 10_050_000), ("एक करोड़ बीस लाख", 12_000_000),
+    ("one lakh 20 thousand", 120_000), ("1 crore nahi, 5 lakh", 500_000), ("I lost 1 crore on 5 jan, utr 412345678901", 10_000_000),
+    ("20 lakh", 2_000_000), ("dedh crore", 15_000_000), ("0.5 crore", 5_000_000), ("50 thousand", 50_000)])
+def test_crore_amounts(said, rupees):
+    """Issue #88: a digit before "crore" was read as rupees (Rs 1 crore became ₹1)."""
+    assert intake._amount(said, False) == intake._amount(said, True) == rupees
+
+
+def test_crore_needs_a_number():
+    assert intake._amount("crore of thanks", True) is None and intake._amount("he said I won a crore", False) in (None, 10_000_000)
+
+
+@pytest.mark.parametrize("said", [
+    "A caller from 9876543210 said my account would be blocked and I paid 10000", "he called from 9876543210", "scammer's number 9876543210",
+    "someone called my number from 9876543210", "the number was 9876543210", "I sent 5000 to 9876543210", "मुझे 9876543210 से कॉल आया",
+    "my husband got a call from 9876543210"])
+def test_the_scammers_number_is_not_saved_as_the_persons(said):
+    """Issue #81."""
+    r = intake.turn([{"role": "agent", "slot": "story", "text": ""}, {"role": "user", "text": said}], "en", NOW)
+    assert "phone" not in r["fields"] and "your number" not in r["reply"]
+
+
+@pytest.mark.parametrize("said", [
+    "I lost 5000, my number is 9876543210", "my mobile number: +91 9876543210", "call me on 9876543210", "9876543210 is my number",
+    "mera number 9876543210 hai", "मेरा नंबर 9876543210 है", "मेरा फ़ोन नंबर 9876543210", "मेरा मोबाइल 9876543210",
+    "he called from 9123456780 and my phone number is 9876543210"])
+def test_the_persons_own_number_is_kept(said):
+    r = intake.turn([{"role": "agent", "slot": "story", "text": ""}, {"role": "user", "text": said}], "en", NOW)
+    assert r["fields"]["phone"]["value"] == "9876543210"
+
+
+def converse(*said, lang="en"):
+    """The whole conversation, one answer after another; returns the last reply."""
+    msgs, r = [], intake.turn([], lang, NOW)
+    for text in said:
+        msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": text}]
+        r = intake.turn(msgs, lang, NOW)
+    return r
+
+
+def test_a_useful_answer_to_another_question_is_not_a_miss():
+    """Issue #82: "Okay, ₹25,000 and State Bank of India. Sorry, I didn't catch that…"."""
+    start = "I clicked a fake link and lost money"
+    r = converse(start, "25000 rupees from SBI")
+    assert val(r, "amount") == 25000 and val(r, "bank") == "State Bank of India"
+    assert not any(s[0] in r["reply"] for s in intake.RETRIES) and "When did the money leave" in r["reply"].replace("when", "When")
+    assert r["slot"] == "re:datetime"  # not counted as a try
+    r = converse(start, "hmm blue", "25000 rupees from SBI")  # the second unclear answer used to drop the question
+    assert r["slot"] == "re:datetime" and intake.SKIPPED[0] not in r["reply"]
+    assert val(converse(start, "25000 rupees from SBI", "yesterday at 3 pm"), "datetime") == "2027-01-05T15:00"
+    assert "didn't catch" in converse(start, "blue sky")["reply"]  # a real miss still says so
+
+
+def test_one_time_format_on_screen():
+    """Issue #86: the chips said 15:00 and the reply 3 PM. Checked in the browser too (tests/e2e/intake_e2e.js)."""
+    v = "2027-01-05T15:00"
+    assert intake.show("datetime", v) == "5 Jan 2027, 3:00 PM" and intake.show("datetime", v, 1) == "5 जनवरी 2027, दोपहर 3:00 बजे"
+    r = converse("I clicked a fake link and lost 5000 rupees", "yesterday at 3 pm")
+    assert "5 Jan at 3:00 PM" in r["reply"] and "at 3 PM" in r["readback"]  # said aloud, "3 PM" is easier to hear
+
+
+START = "I paid 25000 rupees by Google Pay from SBI yesterday at 2 pm to scam@ybl on a fake link"
+
+
+@pytest.mark.parametrize("said,key,value", [
+    ("It was 30000 not 25000", "amount", 30000), ("Wait, the amount was 30000", "amount", 30000), ("The bank was HDFC not SBI", "bank", "HDFC Bank"),
+    ("Can I change the amount to 30000", "amount", 30000), ("not 25000, it was 30000", "amount", 30000), ("actually the amount was 30000", "amount", 30000),
+    ("not SBI but HDFC", "bank", "HDFC Bank"), ("it wasn't SBI, it was HDFC", "bank", "HDFC Bank"), ("my bank is HDFC", "bank", "HDFC Bank"),
+    ("25000 nahi, 30000 tha", "amount", 30000), ("30000 tha 25000 nahi", "amount", 30000), ("25000 नहीं, 30000 था", "amount", 30000),
+    ("actually it was 30,000 rupees", "amount", 30000), ("wait, it was HDFC", "bank", "HDFC Bank"),
+    ("SBI nahi HDFC", "bank", "HDFC Bank"), ("बैंक HDFC था", "bank", "HDFC Bank"), ("राशि 30000 थी", "amount", 30000), ("amount galat hai, 30000 tha", "amount", 30000),
+    ("change the time to 5 pm", "datetime", "2027-01-05T17:00"), ("it was at 5 pm not 2 pm", "datetime", "2027-01-05T17:00"),
+    ("the date was 4 jan at 2 pm", "datetime", "2027-01-04T14:00"), ("it was PhonePe not Google Pay", "app", "PhonePe"),
+    ("I sent it to other@okaxis not scam@ybl", "payee", "other@okaxis")])
+def test_corrections_to_any_detail(said, key, value):
+    """Issue #87: only replies starting with "no/actually/sorry", about the last answer, were understood."""
+    before = converse(START)
+    r = converse(START, said)
+    assert val(r, key) == value and r["fields"][key]["status"] == "ok", r["reply"]
+    assert "Thanks for correcting me" in r["reply"] and not any(s[0] in r["reply"] for s in intake.RETRIES)
+    assert r["slot"] == "re:" + before["slot"]  # and the same question again
+    others = [k for k in ("amount", "bank", "datetime", "app", "payee") if k != key]
+    assert all(val(r, k) == val(before, k) for k in others)
+    late = converse(START, "no", "skip", said)  # two questions later
+    assert val(late, key) == value
+
+
+@pytest.mark.parametrize("said", [
+    "It was 25000 not 30000", "is the amount 30000?", "he said the amount was 90000", "the bank was closed", "I did not pay by card",
+    "the bank is not helping me", "HDFC bank called me", "I don't have it", "no", "the money is gone", "why was the amount 30000?",
+    "the amount was 25000 and I also paid a 5000 fee"])
+def test_things_that_are_not_corrections(said):
+    a, b = converse(START), converse(START, said)
+    for k in ("amount", "bank", "datetime", "app", "payment", "payee"):
+        assert val(a, k) == val(b, k), k
+
+
+def test_a_detail_said_to_be_wrong_is_asked_for():
+    r = converse(START, "the amount is wrong")
+    assert r["slot"] == "fix_amount" and "right amount" in r["reply"]
+    assert val(converse(START, "the amount is wrong", "30000"), "amount") == 30000
+    assert converse(START, "can I change the bank")["slot"] == "fix_bank"
+
+
+def story(text, now=NOW):
+    return intake.turn([{"role": "agent", "slot": "story", "text": ""}, {"role": "user", "text": text}], "en", now)
+
+
+@pytest.mark.parametrize("said,bank,app", [
+    ("मैंने एसबीआई से गूगल पे पर 5000 भेजे", "State Bank of India", "Google Pay"), ("मेरे एचडीएफसी खाते से पेटीएम से पैसे गए", "HDFC Bank", "Paytm"),
+    ("आईसीआईसीआई बैंक से फोनपे से पैसे गए", "ICICI Bank", "PhonePe"), ("मेरे पीएनबी खाते से फ़ोन पे से 500 गए", "Punjab National Bank", "PhonePe"),
+    ("मेरा खाता एसबीआई में है", "State Bank of India", None), ("25000 went from my State Bank account", "State Bank of India", None),
+    ("उसने फोन पे बात की", None, None), ("मैंने एसबीआई के खाते में पैसे भेजे", None, None), ("I went to the bank", None, None),
+    ("पुलिस स्टेट से हूँ बोला", None, None)])
+def test_bank_and_app_names_in_hindi_script(said, bank, app):
+    """Issue #78: details already given in the story were asked for again."""
+    assert (val(story(said), "bank"), val(story(said), "app")) == (bank, app)
+
+
+def test_one_sentence_with_everything_is_not_asked_again():
+    r = story("I'm Ravi. I paid 5000 to ramesh.kumar on Google Pay, I don't have the UTR, nobody threatened me")
+    assert (val(r, "name"), val(r, "payee"), val(r, "coerced"), val(r, "amount"), val(r, "app")) == ("Ravi", "ramesh.kumar", "no", 5000, "Google Pay")
+    assert r["fields"]["utr"]["none"] and r["fields"]["name"]["status"] == "check"  # still confirmed on the review screen
+
+
+@pytest.mark.parametrize("said,name", [
+    ("My name is Ravi Kumar and I lost 5000", "Ravi Kumar"), ("mera naam Asha hai, paise gaye", "Asha"), ("मेरा नाम रवि कुमार है", "रवि कुमार"),
+    ("I'm Asha, I lost money", "Asha"), ("I'm scared", None), ("I am Indian. I lost money", None), ("He said my name is Rakesh", None),
+    ("my name is on the account", None), ("his name is Rakesh", None), ("I'm so worried", None), ("I am from Delhi", None)])
+def test_a_name_is_only_the_persons_own(said, name):
+    assert val(story(said), "name") == name
+
+
+@pytest.mark.parametrize("said,payee", [
+    ("I sent 5000 to Ramesh Kumar", "Ramesh Kumar"), ("I transferred money to 9876543210", "9876543210"), ("Ramesh ko 5000 bheje", "Ramesh"),
+    ("paid 500 to a man named Suresh", "Suresh"), ("I paid to account number 50100123456789", "XXXX6789"), ("sent it to abc@ybl", "abc@ybl"),
+    ("I went to the bank", None), ("I sent money to him", None), ("I paid 5000 to HDFC", None), ("I paid to Google Pay", None), ("I sent 500 to the scammer", None),
+    ("I talked to Ramesh", None), ("He asked me to pay 5000 to get a refund", None), ("I paid 5000 to Police", None)])
+def test_payee_is_only_taken_when_clearly_said(said, payee):
+    assert val(story(said), "payee") == payee
+
+
+@pytest.mark.parametrize("said,answer", [
+    ("nobody threatened me", "no"), ("I was not threatened", "no"), ("किसी ने धमकाया नहीं", "no"), ("he threatened me", "yes"), ("उसने धमकी दी", "yes"),
+    ("he did not threaten me at first, then he forced me", "yes"), ("I lost money", None)])
+def test_not_threatened_is_a_no(said, answer):
+    assert val(story(said), "coerced") == answer
+    if answer:
+        assert intake._coerced(said) == answer
+
+
+@pytest.mark.parametrize("said,none", [
+    ("I don't have the UTR", True), ("no UTR", True), ("UTR nahi hai", True), ("मेरे पास यूटीआर नहीं है", True), ("I have the UTR", False), ("I don't have the money", False)])
+def test_no_utr_said_in_the_story(said, none):
+    assert bool(story(said)["fields"].get("utr", {}).get("none")) == none
+
+
+@pytest.mark.parametrize("said,day", [  # Wednesday, 6 January 2027
+    ("last Monday", "2027-01-04"), ("on Tuesday", "2027-01-05"), ("last Wednesday", "2026-12-30"), ("pichle somvar", "2027-01-04"), ("सोमवार को", "2027-01-04"),
+    ("on the 20th", "2026-12-20"), ("on the 5th", "2027-01-05"), ("20 tareekh", "2026-12-20"), ("5 तारीख को", "2027-01-05"), ("on the 31st", "2026-12-31"),
+    ("3 days ago", "2027-01-03"), ("do din pehle", "2027-01-04"), ("a week ago", "2026-12-30"), ("last night", "2027-01-05"),
+    ("my account will be blocked by Monday", None), ("next Monday", None), ("he called 20 times", None), ("somvar tak", None)])
+def test_weekdays_and_day_numbers(said, day):
+    value = intake._when(said, NOW)[0]
+    assert value == day
+    assert value is None or datetime.fromisoformat(value) <= NOW
+
+
+def test_day_numbers_in_short_months():
+    assert intake._when("on the 31st", datetime(2027, 3, 5, 10, 0))[0] == "2027-01-31"  # February has no 31st

@@ -14,7 +14,7 @@ agents/shared/models.py.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from agents.shared.models import DraftPack, ExtractedField, ExtractedRecord, TriageResult
 from agents.drafting.prechecks import SAFETY_REMINDERS, fmt_inr
@@ -126,8 +126,22 @@ HARD_CASES = {
 FIELDS = ("amount_inr", "txn_datetime", "bank", "utr", "payee_handle")
 
 
-def all_samples() -> dict[str, dict]:
-    return {**SAMPLE_CASES, **HARD_CASES}
+SAMPLE_DAY = date(2027, 1, 6)  # the samples above are written as if today were this day
+
+
+def all_samples(today: date | None = None) -> dict[str, dict]:
+    """The samples; with today, their dates move so they always happened a day or two ago (never in the future)."""
+    samples = {**SAMPLE_CASES, **HARD_CASES}
+    if today is None:
+        return samples
+    out = {}
+    for name, s in samples.items():
+        shift = today - SAMPLE_DAY
+        if name == "Before 2027":
+            shift = min(shift, timedelta(0))  # this one must stay a 2026 payment
+        moved = lambda m: f"{datetime.strptime(m[0], '%d-%m-%y') + shift:%d-%m-%y}"  # noqa: E731
+        out[name] = {**s, "sms": re.sub(r"\b\d\d-\d\d-\d\d\b", moved, s["sms"])}
+    return out
 
 
 def _field(value: str | None, conf: float, source: str = "sms") -> ExtractedField | None:
@@ -137,31 +151,31 @@ def _field(value: str | None, conf: float, source: str = "sms") -> ExtractedFiel
 # Banks the reader recognises: (name used in the app, patterns). More specific names come first, so
 # "Bank of India" is only tried after "State/Union/Central Bank of India".
 BANK_PATTERNS = [
-    ("State Bank of India", [r"\bSBI\b", r"state bank of india", r"भारतीय स्टेट बैंक", r"स्टेट बैंक"]),
+    ("State Bank of India", [r"\bSBI\b", r"state bank of india", r"भारतीय स्टेट बैंक", r"स्टेट बैंक", r"एस\s?बी\s?आई", r"\bstate bank\b(?! of)"]),
     ("Union Bank of India", [r"union bank", r"यूनियन बैंक"]),
     ("Central Bank of India", [r"central bank of india"]),
-    ("Punjab National Bank", [r"\bPNB\b", r"punjab national bank", r"पंजाब नेशनल बैंक"]),
-    ("Bank of Baroda", [r"\bBoB\b", r"bank of baroda", r"बैंक ऑफ़? बड़ौदा"]),
+    ("Punjab National Bank", [r"\bPNB\b", r"punjab national bank", r"पंजाब नेशनल बैंक", r"पी\s?एन\s?बी"]),
+    ("Bank of Baroda", [r"\bBoB\b", r"bank of baroda", r"बैंक ऑफ़? (?:बड़|बड़|बड)ौदा"]),
     ("Bank of Maharashtra", [r"bank of maharashtra"]),
     ("Indian Overseas Bank", [r"indian overseas bank", r"\bIOB\b"]),
-    ("HDFC Bank", [r"\bHDFC\b"]),
-    ("ICICI Bank", [r"\bICICI\b"]),
-    ("Axis Bank", [r"\bAxis\b"]),
-    ("Kotak Mahindra Bank", [r"\bKotak\b"]),
+    ("HDFC Bank", [r"\bHDFC\b", r"एच\s?डी\s?एफ\s?सी"]),
+    ("ICICI Bank", [r"\bICICI\b", r"आई\s?सी\s?आई\s?सी\s?आई"]),
+    ("Axis Bank", [r"\bAxis\b", r"(?:एक्सिस|ऐक्सिस)"]),
+    ("Kotak Mahindra Bank", [r"\bKotak\b", r"कोटक"]),
     ("Canara Bank", [r"\bCanara\b", r"केनरा"]),
-    ("IDFC FIRST Bank", [r"\bIDFC\b"]),
-    ("IDBI Bank", [r"\bIDBI\b"]),
-    ("Yes Bank", [r"\byes bank\b"]),
-    ("IndusInd Bank", [r"\bindusind\b"]),
-    ("Federal Bank", [r"\bfederal bank\b"]),
+    ("IDFC FIRST Bank", [r"\bIDFC\b", r"आई\s?डी\s?एफ\s?सी"]),
+    ("IDBI Bank", [r"\bIDBI\b", r"आई\s?डी\s?बी\s?आई"]),
+    ("Yes Bank", [r"\byes bank\b", r"(?:यस|येस) बैंक"]),
+    ("IndusInd Bank", [r"\bindusind\b", r"इंडसइंड"]),
+    ("Federal Bank", [r"\bfederal bank\b", r"फ़?ेडरल बैंक"]),
     ("RBL Bank", [r"\bRBL\b"]),
-    ("UCO Bank", [r"\bUCO bank\b"]),
+    ("UCO Bank", [r"\bUCO bank\b", r"यूको बैंक"]),
     ("AU Small Finance Bank", [r"\bAU small finance\b", r"\bAU bank\b"]),
     ("Paytm Payments Bank", [r"paytm payments bank"]),
     ("Airtel Payments Bank", [r"airtel payments bank"]),
     ("India Post Payments Bank", [r"india post payments bank", r"\bIPPB\b"]),
-    ("Indian Bank", [r"\bindian bank\b"]),
-    ("Bank of India", [r"\bbank of india\b", r"\bBOI\b"]),
+    ("Indian Bank", [r"\bindian bank\b", r"इंडियन बैंक"]),
+    ("Bank of India", [r"\bbank of india\b", r"\bBOI\b", r"बैंक ऑफ़? इंडिया"]),
 ]
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 _AMOUNT = r"([\d,]+(?:\.\d{1,2})?)"
@@ -181,6 +195,8 @@ def _find_bank(t: str) -> tuple[str | None, bool]:
                     continue
                 if re.search(r"\bto\s+(the\s+)?$", before):
                     continue  # destination bank, not the person's
+                if re.match(r"\s*(?:बैंक\s*)?(?:के\s+)?(?:खाते\s+|अकाउंट\s+)?(?:में|को)(?!\s+(?:है|था|मेरा))", t[m.end():]):
+                    continue  # "एसबीआई के खाते में भेजे": also a destination ("मेरा खाता एसबीआई में है" is the person's)
                 hits.append((m.start(), name))
     if not hits:
         return None, False
@@ -468,6 +484,15 @@ def mask(text: str, keep: tuple = (), account: bool = False) -> str:
 
 def spaced_utr(utr: str) -> str:
     return " ".join(utr[i:i + 4] for i in range(0, len(utr), 4))
+
+
+def clock(t: datetime, hi: int = 0) -> str:
+    """The time as every screen shows it: "2:05 PM", "दोपहर 2:05 बजे" (fmtDt in web/app.js does the same)."""
+    h12 = f"{t.hour % 12 or 12}:{t.minute:02d}"
+    if not hi:
+        return f"{h12} {'AM' if t.hour < 12 else 'PM'}"
+    part = "सुबह" if 4 <= t.hour < 12 else "दोपहर" if 12 <= t.hour < 16 else "शाम" if 16 <= t.hour < 20 else "रात"
+    return f"{part} {h12} बजे"
 
 
 HI_MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर",

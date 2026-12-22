@@ -17,7 +17,9 @@ window.SITE_CONFIG = {
 
   repoUrl: "https://github.com/NisuTanmay1234/ISP-project",
   wireframesUrl: "https://github.com/NisuTanmay1234/ISP-project/blob/main/docs/wireframes/Golden_Hour_Assistant_wireframes_v2.pdf",
-  publicUrl: "https://isp-project-sable.vercel.app/",
+  publicUrl: "https://nisutanmay1234.github.io/ISP-project/",
+  // Where the live app runs. A copy of this site with no app server (GitHub Pages) sends people there to talk to the assistant.
+  liveAppUrl: "https://isp-project-sable.vercel.app",
   slidesUrl: "",
   posterUrl: "",
   demoVideoUrl: "",

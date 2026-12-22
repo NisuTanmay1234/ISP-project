@@ -4,7 +4,7 @@
  * the story and payee boxes show what is typed, turn an account number into XXXX + last 4 on leaving the box,
  * and only the masked form is stored, shown on review screens and put in the downloaded case summary. An OTP typed
  * into the story box is hidden the same way, and a pasted SMS shows masked; the raw SMS goes only to the reader.
- *   python3 server.py   then   node tests/e2e/mask_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/mask_e2e.js
  * All numbers are made up.
  */
 const { chromium } = require("playwright");

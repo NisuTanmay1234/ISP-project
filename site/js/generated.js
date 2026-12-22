@@ -2,7 +2,7 @@
 window.EXAMPLE_RUN = {
   "scenario": "Fake KYC call · synthetic sample",
   "isRecorded": true,
-  "recordedOn": "21 Dec 2026, demo clock 06 Jan 2027 10:30",
+  "recordedOn": "22 Dec 2026, on an example dated 06 Jan 2027",
   "input": {
     "kind": "Bank SMS (pasted)",
     "text": "Dear Customer, INR 48,500.00 debited from a/c **7730 on 05-01-27 at 11:05. UPI:633820147755 to kyc.update.help@okaxis. -HDFC Bank",
@@ -16,8 +16,8 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Intake agent (code rules)",
-      "ms": 31.1,
-      "note": "Asked 6 questions, one at a time, and noted: ₹48,500; 5 Jan 2027, 11:05; Fake KYC call; HDFC Bank; 633820147755; kyc.update.help@okaxis. Nothing it wasn't told."
+      "ms": 28.5,
+      "note": "Asked 6 questions, one at a time, and noted: ₹48,500; 5 Jan 2027, 11:05 AM; Fake KYC call; HDFC Bank; 633820147755; kyc.update.help@okaxis. Nothing it wasn't told."
     },
     {
       "agent": "Step 1 · Person confirms the summary",
@@ -26,7 +26,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Extractor (code stand-in)",
-      "ms": 0.6,
+      "ms": 0.5,
       "note": "Read 5 of 5 fields. None marked “please check”.",
       "out": [
         [
@@ -68,7 +68,7 @@ window.EXAMPLE_RUN = {
     },
     {
       "agent": "Drafter (templates) + check",
-      "ms": 1.7,
+      "ms": 1.8,
       "note": "Wrote the call script (English and Hindi), 9 NCRP fields and a bank letter, then checked them: passed."
     },
     {
@@ -253,14 +253,14 @@ window.SAMPLE_CASES = [
   }
 ];
 window.RESULTS = {
-  "measuredOn": "21 Dec 2026",
+  "measuredOn": "22 Dec 2026",
   "tested": "25 synthetic bank SMS from 15+ banks the reader was never tuned on, plus the 9 demo samples; measured with scripts/booth_data.py",
   "metrics": [
     {
       "label": "Fields read: unseen message styles",
-      "measured": "47 / 50",
+      "measured": "48 / 50",
       "target": "≥ 90% of fields",
-      "note": "Styles in no tuning set (written for issue #12; one wrong UTR it exposed was then fixed). All 3 misses are blanks the person fills in, never wrong values. Payee names are the weak spot."
+      "note": "Styles in no tuning set (written for issue #12; one wrong UTR it exposed was then fixed). All 2 misses are blanks the person fills in, never wrong values. Payee names are the weak spot."
     },
     {
       "label": "Fields read: held-out messages",
@@ -282,7 +282,7 @@ window.RESULTS = {
     },
     {
       "label": "Server time per case",
-      "measured": "2.7 ms",
+      "measured": "2.1 ms",
       "target": "< 2 s",
       "note": "Median, read + draft + check, on a laptop, code path. The local AI adds a few seconds when on"
     },

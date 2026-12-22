@@ -25,8 +25,12 @@ ROOT = Path(__file__).resolve().parents[2]
 SLOTS = ["story", "datetime", "amount", "scam_type", "payment", "bank", "utr", "payee", "coerced", "followup", "name"]
 FACTS = ("datetime", "amount", "scam_type", "payment", "bank", "utr", "payee", "coerced", "name")
 PAYMENT_METHODS = ["UPI", "Net banking / IMPS / NEFT", "Debit or credit card", "Wallet", "Other"]
-APPS = [("Google Pay", r"\bg\s?pay\b|google\s?pay"), ("PhonePe", r"phone\s?pe|फ़?फोन\s?पे"), ("Paytm", r"\bpaytm\b(?!\s+payments)"),
-        ("BHIM", r"\bbhim\b"), ("Amazon Pay", r"amazon\s?pay"), ("WhatsApp Pay", r"whats\s?app\s?pay"), ("CRED", r"\bcred\b")]
+APPS = [("Google Pay", r"\bg\s?pay\b|google\s?pay|(?:गूगल|जी)\s?पे(?![\u0900-\u097F])"),
+        ("PhonePe", r"phonepe|phone pe\b(?!\s+(?:baat|bola|boli|kaha|bataya|dhamk|call))|फ़?ोनपे"
+                    r"|फ़?ोन पे(?=\s+(?:से|ऐप|एप|के ज़?रिए|द्वारा|पर|यूपीआई|UPI))"),  # "फ़ोन पे बात" is "on the phone"
+        ("Paytm", r"\bpaytm\b(?!\s+payments)|पेटीएम(?!\s+पेमेंट)"),
+        ("BHIM", r"\bbhim\b|भीम\s?(?:ऐप|एप|यूपीआई)"), ("Amazon Pay", r"amazon\s?pay|(?:अमेज़न|अमेज़न|अमेजन)\s?पे(?![\u0900-\u097F])"),
+        ("WhatsApp Pay", r"whats\s?app\s?pay|व्हाट्सएप\s?पे(?![\u0900-\u097F])"), ("CRED", r"\bcred\b")]
 SCAM_WORDS = [  # first match wins, so the more specific kinds come first
     ("Fake customer care", r"customer\s?(care|service|support)|helpline|toll[-\s]?free|कस्टमर\s?केयर|हेल्पलाइन"),
     ("Unauthorised debit (I didn't make it)", r"unauthori[sz]ed|didn'?t (make|do|authori[sz]e)|without my (permission|knowledge)|i never (made|paid|sent)|hack|मैंने नहीं (किया|भेजा)|बिना (बताए|पूछे)|मेरी जानकारी के बिना"),
@@ -124,6 +128,8 @@ FOLLOWUP = {  # one question for the kind of scam; the answer is added to the pe
     "Unauthorised debit (I didn't make it)": ("When did you last use your card or UPI yourself? Did you get any message or call you didn't expect?",
                                               "आपने आख़िरी बार ख़ुद कार्ड या UPI कब इस्तेमाल किया? क्या कोई अनचाहा मैसेज या कॉल आया था?"),
 }
+FUTURE = ("That time hasn't come yet. When did the money leave? For example: today, 9 am, or yesterday, 2 pm.",
+          "वह समय अभी आया नहीं है। पैसा कब गया? जैसे: आज, सुबह 9 बजे, या कल, दोपहर 2 बजे।")
 RETRY = ("Sorry, I didn't catch that.", "माफ़ कीजिए, मैं समझ नहीं पाई।")
 RETRIES = [RETRY, ("Sorry, I missed that.", "माफ़ कीजिए, यह मुझसे छूट गया।"),
            ("Hmm, I didn't quite get that.", "माफ़ कीजिए, मैं ठीक से समझ नहीं पाई।")]
@@ -169,6 +175,10 @@ URGENT_NOW = ("Because this just happened, calling 1930 now gives the best chanc
               "You can call and come back; everything here stays saved.",
               "क्योंकि यह अभी-अभी हुआ है, अभी 1930 पर कॉल करने से पैसे पर रोक लगने की सबसे अच्छी संभावना है। "
               "आप कॉल करके वापस आ सकते हैं; यहाँ सब कुछ सहेजा रहेगा।")
+URGENT_SOON = ("Calling 1930 as soon as you can still helps: money that is still in an account can be put on hold. "
+               "You can call and come back; everything here stays saved.",
+               "जितनी जल्दी हो सके 1930 पर कॉल करना अब भी मदद करता है: जो पैसा अभी किसी खाते में है, उस पर रोक लग सकती है। "
+               "आप कॉल करके वापस आ सकते हैं; यहाँ सब कुछ सहेजा रहेगा।")
 FAQ = [  # (what the person asks about, answer). Fixed text only; rules come from rules/rulebook.json.
     (r"\b(otp|pin|password|cvv)\b|ओटीपी|पासवर्ड",
      ("No. Never share an OTP, PIN, password or CVV with anyone. Banks, 1930 and the police never ask for them.",
@@ -324,7 +334,8 @@ HI_NUM = {w: i + 1 for i, w in enumerate(HI_DEV)}
 ROM_NUM = {_nz(w): i + 1 for i, w in enumerate(HI_ROM)}
 MULT = {"hundred": 100, "sau": 100, "सौ": 100, "thousand": 1000, "hazar": 1000, "hazaar": 1000, "hajar": 1000, "hazzar": 1000,
         "हज़ार": 1000, "हजार": 1000, "lakh": 100000, "lakhs": 100000, "lac": 100000, "lacs": 100000, "laakh": 100000,
-        "लाख": 100000, "crore": 10_000_000, "crores": 10_000_000, "karod": 10_000_000, "करोड़": 10_000_000}
+        "लाख": 100000, "crore": 10_000_000, "crores": 10_000_000, "karod": 10_000_000, "karor": 10_000_000, "करोड़": 10_000_000,
+        "करोड़": 10_000_000, "करोड": 10_000_000}
 HALVES = {"dedh": 1.5, "डेढ़": 1.5, "dhai": 2.5, "ढाई": 2.5}
 RUPEE_WORDS = {"rupees", "rupee", "rs", "rs.", "inr", "rupaye", "rupaiye", "rupiya", "rupay", "रुपये", "रुपए", "रुपया", "₹"}
 NEGATION = {"not", "nahi", "nahin", "no", "नहीं", "ना"}
@@ -417,8 +428,38 @@ def _amount(text: str, loose: bool) -> int | None:
     return v if v and v >= 1 else None
 
 
+UNIT = {"crore": (10_000_000, r"(?:crores?|cr|karod|karor|करोड़|करोड़|करोड)(?![a-z\u0900-\u097F])"),
+        "lakh": (100_000, r"(?:lakhs?|lacs?|laakh|लाख)(?![a-z\u0900-\u097F])")}
+
+
+def _big_amount(t: str, unit: str) -> int | None:
+    """"1.5 crore", "1 crore 20 lakh", "one lakh 20 thousand": digits or words before the unit, plus what follows it."""
+    size, pat = UNIT[unit]
+    for m in re.finditer(pat, t):
+        after = t[m.end():]
+        if re.match(r"\s*(?:" + "|".join(NEGATION) + r")(?![a-z\u0900-\u097F])", after):
+            continue  # "1 crore nahi, 5 lakh"
+        d = re.search(r"(\d+(?:\.\d+)?)\s*$", t[:m.start()])
+        if d and unit == "lakh":
+            continue  # digits before a lakh are read below
+        head = round(float(d[1]) * size) if d else _words_amount(t[:m.end()], False)
+        if not head or (not d and head < size):  # words: an amount said earlier isn't this one
+            continue
+        rest = re.sub(r"^\s*(?:and|aur|और)?\s*", "", after)
+        k = re.match(r"((?:[a-z\u0900-\u097F]+|\d{1,2}(?:\.\d+)?)(?:\s+[a-z\u0900-\u097F]+)?)\s*(?:" + UNIT["lakh"][1]
+                     + r"|(?:k|thousand|hazar|hazaar|हज़?ार)(?![a-z\u0900-\u097F]))", rest)
+        if k and all(_num_word(w) is not None or w in ("sadhe", "saadhe", "साढ़े") for w in k[1].split()):
+            more = _amount_raw(rest, False)
+            head += more if more and more < size else 0
+        return head
+    return None
+
+
 def _amount_raw(text: str, loose: bool) -> int | None:
     t = text.lower().replace(",", "")
+    big = _big_amount(t, "crore") or _big_amount(t, "lakh")
+    if big:
+        return big
     m = re.search(r"(\d+(?:\.\d+)?)\s*(lakh|lac|लाख)", t)
     if m:
         # "1 lakh 20 thousand (and) 500" adds up: don't stop at the lakh part.
@@ -455,9 +496,18 @@ def _utr(text: str) -> str | None:
     return "".join(m.groups()) if m else None
 
 
-def _phone(text: str) -> str | None:
-    m = re.search(r"(?<![\d+])(?:\+91[\s-]?)?([6-9]\d{9})(?!\d)", text)
-    return m[1] if m else None
+_MINE = (r"(?:\bmy\s+(?:own\s+)?(?:phone|mobile|contact|cell|whats\s?app)?\s*(?:number|no\.?|phone|mobile)|\bmer[ae]\s+(?:phone|mobile)?\s*(?:number|no\.?|phone|mobile)"
+         r"|मेरा\s+(?:फ़?ोन|मोबाइल)?\s*(?:नंबर|नम्बर|फ़?ोन|मोबाइल))")
+_NUM10 = r"(?:\+?91[\s-]?)?([6-9]\d{9})(?!\d)"
+OWN_PHONE = re.compile(_MINE + r"\s*(?:is|was|:|-|hai|है)?\s*" + _NUM10
+                       + r"|\b(?:call|reach|contact|text)\s+me\s+(?:back\s+)?(?:on|at)\s+" + _NUM10
+                       + r"|(?<![\d+])" + _NUM10 + r"\s*(?:is|ye|yeh|यह|,)?\s*" + _MINE, re.I)
+
+
+def _own_phone(text: str) -> str | None:
+    """The person's own number, only when they say it is theirs. Any other number may be the scammer's."""
+    m = OWN_PHONE.search(text)
+    return next(g for g in m.groups() if g) if m else None
 
 
 def _payee(text: str) -> str | None:
@@ -506,7 +556,7 @@ def _coerced(text: str) -> str | None:
     t = text.lower()
     if re.search(r"not sure|pata nahi|पता नहीं|maybe|शायद", t):
         return "not_sure"
-    if re.search(r"^\s*(no|nope|nahi|nahin)\b|^\s*(नहीं|ना)|not (threatened|forced)", t):
+    if re.search(r"^\s*(no|nope|nahi|nahin)\b|^\s*(नहीं|ना)|not (threatened|forced)", t) or (re.search(NOT_FORCED, t, re.I) and not re.search(_FORCE, re.sub(NOT_FORCED, " ", t, flags=re.I), re.I)):
         return "no"
     if re.search(r"^\s*(yes|yeah|yep|haan?)\b|^\s*(हाँ|हां|जी)|threat|forced|scared|धमकी|डरा|मजबूर", t):
         return "yes"
@@ -543,6 +593,36 @@ def _time(t: str) -> tuple[int, int, bool] | None:
     return hour, minute, bool(suffix in ("am", "pm") or m[2] or part)
 
 
+WEEKDAYS = ("monday|somv[aā]+r|सोमवार", "tuesday|mangalv[aā]+r|मंगलवार", "wednesday|budhv[aā]+r|बुधवार", "thursday|guruv[aā]+r|गुरुवार|बृहस्पतिवार|वीरवार",
+            "friday|shukrav[aā]+r|शुक्रवार", "saturday|shaniv[aā]+r|शनिवार", "sunday|raviv[aā]+r|itv[aā]+r|रविवार|इतवार")
+
+
+def _relative_day(t: str, today: date) -> date | None:
+    """"last Monday", "on the 20th", "20 tareekh", "3 days ago": always the latest such day before today or today itself."""
+    n = r"(\d{1,2}|[a-z]+|[\u0900-\u097F]+)"
+    m = re.search(n + r"\s+(days?|weeks?|din|hafte|hafta|दिन|हफ़?्ते|हफ़?्ता)\s+(?:ago|before|back|pehle|पहले)", t)
+    if m:
+        count = 1 if m[1] in ("a", "one", "ek", "एक") else _num_word(m[1])
+        if count and count <= 60:
+            return today - timedelta(days=int(count) * (7 if re.match(r"week|haft|हफ", m[2]) else 1))
+    for i, names in enumerate(WEEKDAYS):
+        m = re.search(r"(?<![\w\u0900-\u097F])(?:" + names + r")(?![\w\u0900-\u097F])", t)
+        if m and not re.search(r"\b(?:next|by|till|until|before|coming|agle|will|would)\b[^.,;]{0,25}$|(?:अगले|तक)\s*$", t[:m.start()]) \
+                and not re.match(r"\s*(?:tak\b|तक)", t[m.end():]):
+            return today - timedelta(days=(today.weekday() - i) % 7 or 7)
+    m = re.search(r"\bon (?:the )?(\d{1,2})(?:st|nd|rd|th)\b|(?<!\d)(\d{1,2})\s*(?:tare+kh|tarikh|तारीख़|तारीख|तारीख़)", t)
+    if m:
+        d = int(m[1] or m[2])
+        first = today.replace(day=1)
+        for start in (first, (first - timedelta(days=1)).replace(day=1), (first - timedelta(days=32)).replace(day=1)):
+            try:
+                if start.replace(day=d) <= today:
+                    return start.replace(day=d)
+            except ValueError:
+                continue
+    return None
+
+
 def _when(text: str, now: datetime, known_day: date | None = None) -> tuple[str | None, str]:
     """(ISO 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', status). Rough or partial answers come back as 'check'."""
     t = text.lower()
@@ -564,9 +644,11 @@ def _when(text: str, now: datetime, known_day: date | None = None) -> tuple[str 
             except ValueError:
                 day = None
     if day is None:
+        day = _relative_day(t, now.date())
+    if day is None:
         if re.search(r"day before yesterday|\bparso|" + HW + "परसों", t):
             day = now.date() - timedelta(days=2)
-        elif re.search(r"yesterday|\bkal\b|" + HW + "कल(?![\u0900-\u097F])", t):
+        elif re.search(r"yesterday|last night|\bkal\b|" + HW + "कल(?![\u0900-\u097F])", t):
             day = now.date() - timedelta(days=1)
         elif re.search(r"today|this morning|this afternoon|this evening|tonight|\baaj\b|" + HW + "आज", t):
             day = now.date()
@@ -692,32 +774,80 @@ def _field(fields: dict, key: str, value, status: str) -> None:
     if value in (None, ""):
         return
     old = fields.get(key, {})
-    if status == "check" and old.get("status") == "ok":
+    if status == "check" and (old.get("status") == "ok" or (old.get("value") and key != "datetime")):
         if key in CLARIFY and str(value) != str(old.get("value")) and not old.get("settled"):
             old["conflict"] = value  # said in passing, clashes with a direct answer: ask which is right
         return
     fields[key] = {"value": value, "status": status}
 
 
-def _skim(fields: dict, text: str, now: datetime, status: str = "check", phone: bool = True) -> None:
+NAME_STOP = ("the my his her their him them me our your a an this that it someone somebody person man woman guy account number upi qr otp kyc bank police officer "
+             "customer care support agent company google paytm phonepe amazon flipkart whatsapp facebook instagram telegram india indian rbi cbi "
+             "on in not at of and i we was is so very from by for used being blocked hindu muslim sikh christian sorry scammer fraud fake link").split()
+_CAPS = r"[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}"
+
+
+def _clean_said(name: str | None) -> str | None:
+    """A name taken from the middle of a sentence, or None if any word is an ordinary word, a bank or an app."""
+    name = (name or "").strip(" .,")
+    if not name or any(w.lower() in NAME_STOP for w in re.split(r"[ .]", name)) or demo._find_bank(name)[0] or _app(name) or _scam(name):
+        return None
+    return name
+
+
+def _told_name(text: str) -> str | None:
+    """"my name is Ravi Kumar", "I'm Ravi.", "मेरा नाम रवि है"; never the name a caller gave."""
+    for pat in (r"\b(?:[Mm]y name(?:'s| is)|[Mm]era na+m)\s+([A-Za-z]+(?:\s+[A-Z][a-z]+){0,2})", r"मेरा नाम\s+([\u0900-\u097F]+(?:\s+[\u0900-\u097F]+)?)\s+है",
+                r"^\W*(?:(?:[Hh]i|[Hh]ello|[Nn]amaste)\W+)?(?:[Ii]'m|[Ii] am|[Tt]his is)\s+(" + _CAPS + r")(?=\s*[.,]|\s+(?:and|from|here)\b)"):
+        m = re.search(pat, text)
+        if m and not re.search(r"\b(?:said|says|saying|told|bola|kaha|introduced)\b|कहा|बोला", text[max(0, m.start() - 25):m.start()]):
+            return _clean_said(m[1])
+    return None
+
+
+def _told_payee(text: str) -> str | None:
+    """Who the money went to, when it is clearly said: a UPI ID, or a name, handle or number right after "sent/paid … to"."""
+    if "@" in text:
+        return demo._find_payee(text)[0]
+    m = re.search(r"\b(?:paid|pay|sent|send|transferred|transfer|gave)\b[^.;?]{0,40}?\bto\s+(?:(?:an?|the|this|his|her)\s+)?(?:(?:phone|mobile|account|a/c)\s+)?(?:(?:number|no\.?)\s+)?"
+                  r"(?:(?:person|man|woman|someone)\s+(?:named|called)\s+)?"
+                  r"(\d{9,18}(?!\d)|[a-z]+\d*(?:[._][a-z0-9]+)+|" + _CAPS + r")", text)
+    m = m or re.search(r"\b(" + _CAPS + r")\s+ko\s+(?:\S+\s+){0,3}(?:bhej|diy|diye|transfer)", text)
+    if not m:
+        return None
+    return _payee(m[1]) if m[1].isdigit() else _clean_said(m[1])
+
+
+NO_UTR = (r"\b(?:don'?t|do not|didn'?t|did not)\s+(?:have|get|know|remember|find)\b[^.,;]{0,20}\b(?:utr|transaction id|reference number)\b|\b(?:no|without(?: a| the)?|lost (?:the|my))\s+utr\b"
+          r"|\butr\b[^.,;]{0,15}\b(?:nahi|nahin|not (?:available|there|with me))\b|(?:यूटीआर|UTR)[^,।]{0,15}नहीं")
+_FORCE = r"threat\w*|forced?\b|dhamk\w*|धमक\S*|धमकी|डरा\S*|मजबूर"
+NOT_FORCED = (r"\b(?:nobody|no one|noone|none|never|not|wasn'?t|weren'?t|didn'?t|did not|without)\b[^.,;]{0,20}?(?:threat\w*|forced?\b)"
+              r"|\bno threats?\b|\bdhamk\w*\s+(?:nahi|nahin)|\b(?:nahi|nahin)\s+dhamk\w*|(?:धमक\S*|मजबूर)\s+(?:\S+\s+)?नहीं|नहीं\s+(?:धमक\S*|मजबूर|डरा\S*)")
+
+
+def _skim(fields: dict, text: str, now: datetime, status: str = "check") -> None:
     """Pick up details mentioned in passing; they still need the person's check on the review screen."""
     amt = _amount(text, loose=False)
     _field(fields, "amount", amt, status)
     utr = _utr(text)
     _field(fields, "utr", utr, status)
-    no_utr = re.sub(r"(?<!\d)\d{4}\s?\d{4}\s?\d{4}(?!\d)", "", text)
-    if phone:  # a number said while describing the scammer is theirs, not the person's
-        _field(fields, "phone", _phone(no_utr), status)
+    _field(fields, "phone", _own_phone(text), status)
     bank, _ = demo._find_bank(text)
     _field(fields, "bank", bank, status)
     _field(fields, "app", _app(text), status)
     _field(fields, "payment", _payment(text), status)
-    payee, _ = demo._find_payee(text) if "@" in text else (None, 0)
-    _field(fields, "payee", payee, status)
+    if not utr and not fields.get("utr") and re.search(NO_UTR, text, re.I):
+        _put(fields, "utr", "none", "missing")
+    _field(fields, "payee", _told_payee(text), status)
+    _field(fields, "name", _told_name(text), status)
     if "scam_type" not in fields:
         _field(fields, "scam_type", _scam(text), "check")
-    if "coerced" not in fields and re.search(r"threat|forced|धमकी|डरा|मजबूर", text, re.I):
-        _field(fields, "coerced", "yes", "check")
+    if "coerced" not in fields:
+        calm = re.sub(NOT_FORCED, " ", text, flags=re.I)  # "nobody threatened me" is a no, not a threat
+        if re.search(_FORCE, calm, re.I):
+            _field(fields, "coerced", "yes", "check")
+        elif calm != text:
+            _field(fields, "coerced", "no", "check")
     if "datetime" not in fields or "T" not in fields["datetime"]["value"]:
         known = fields.get("datetime", {}).get("value")
         when, st = _when(text, now, date.fromisoformat(known) if known else None)
@@ -826,6 +956,113 @@ def _put(fields: dict, slot: str, value, status: str) -> None:
         _field(fields, slot, value, status)
 
 
+_B, _E = r"(?<![\w\u0900-\u097F])", r"(?![\w\u0900-\u097F])"  # whole words, in Latin and Hindi script
+FIX_KEYS = {  # what the person calls each detail when they correct it
+    "amount": r"amount|total|money|rakam|raqam|paisa|paise|राशि|रकम|रक़म|पैसा|पैसे",
+    "datetime": r"date|time|day|tarikh|tareekh|samay|तारीख़|तारीख|समय|दिन",
+    "bank": r"bank|बैंक", "app": r"app|ऐप|एप", "payment": r"payment method|payment|method|पेमेंट",
+    "utr": r"utr(?:\s+number)?|transaction id|reference(?:\s+number)?|यूटीआर", "payee": r"payee|upi id|account(?:\s+number)?|यूपीआई आईडी",
+    "name": r"name|naam|नाम",
+}
+_IS = r"(?:is|was|were|to|as|should be|should have been|hai|tha|thi|है|था|थी|:|=)"
+_CHANGE = r"(?:change|correct|fix|update|edit|badal\w*|बदल\S*)"
+_WRONG = r"(?:wrong|incorrect|not right|not correct|galat|गलत|ग़लत)"
+FIX_CUE = _B + r"(?:" + _CHANGE + "|" + _WRONG + r"|actually|wait|sorry|no|instead|meant|asal mein|असल में|नहीं|nahi|nahin)" + _E
+_SEP = r"[,;.]\s+|\s+(?:but|it was|it is|it's|tha|thi|hai|था|थी|है|balki|बल्कि)" + _E
+_HEARSAY = r"\b(?:said|says|told|asked|claimed|promised)\b"
+
+
+def _fix_value(key: str, text: str, now: datetime, fields: dict):
+    """The value a correction gives for one detail, or None. Only what is clearly said."""
+    if not text.strip():
+        return None
+    if key == "app":
+        return _app(text)
+    got = _answer(key, text, now, fields)
+    v = got[0] if got else None
+    if key == "bank" and v:
+        v = v[0]
+    return None if v in (None, "", "none", "not_sure") or isinstance(v, tuple) else v
+
+
+def _correction(text: str, slot: str | None, now: datetime, fields: dict) -> tuple[str, object] | None:
+    """(detail, new value) when the person corrects something noted earlier; the value is None if they only say what is wrong.
+    Read from "30000 not 25000" (the refused value must be the one noted) or from the detail's name ("the bank was HDFC")."""
+    known = {k: fields[k]["value"] for k in FIX_KEYS if fields.get(k, {}).get("value") and k != slot}
+    if not known:
+        return None
+    # 1. "30000 not 25000", "not SBI but HDFC", "SBI nahi, HDFC": what is refused, and the rest
+    for m in re.finditer(r"(?:" + _B + r"(?:not|instead of|rather than)|n['’]t)" + _E + "|" + _B + r"(?:nahi|nahin|नहीं)" + _E, text, re.I):
+        left, right = text[:m.start()], text[m.end():]
+        if re.search(r"[a-z]*(?:not|of|than|t)$", m[0], re.I):
+            cut = re.search(_SEP, right.lstrip())
+            refused, rest = (right.lstrip()[:cut.start()], left + " , " + right.lstrip()[cut.end():]) if cut else (right, left)
+        else:
+            cuts = list(re.finditer(_SEP, left.rstrip()))
+            at = cuts[-1].end() if cuts else 0
+            refused, rest = left[at:], left[:at] + " , " + right
+        for k, old in known.items():
+            if _fix_value(k, refused, now, fields) == old:
+                new = _fix_value(k, rest, now, fields)
+                if new and new != old:
+                    return k, new
+    # 2. the detail by name
+    question = _is_question(text)
+    for k, old in known.items():
+        for m in re.finditer(_B + "(?:" + FIX_KEYS[k] + ")" + _E, text, re.I):
+            before, after = text[:m.start()], text[m.end():]
+            asked = re.search(_CHANGE + r"\s+(?:the|my|this|that)?\s*$", before, re.I)
+            wrong = re.match(r"\s*" + _IS + "?\\s*" + _WRONG + _E, after, re.I) or re.search(_B + _WRONG + r"\s*$", before, re.I)
+            stated = re.match(r"\s*" + _IS + r"(?![\w\u0900-\u097F])", after, re.I) \
+                or re.match(r"(?:\s+\S+){1,5}\s+(?:tha|thi|hai|था|थी|है)\W*$", after, re.I)  # "बैंक HDFC था"
+            if re.search(_HEARSAY, before, re.I) or (question and not asked and not wrong):
+                continue
+            if not (asked or wrong or stated or re.search(FIX_CUE, before, re.I)):
+                continue
+            clause = re.split(r",\s|\s(?:and|aur|और|because|but)\s", after, maxsplit=1, flags=re.I)[0]
+            new = _fix_value(k, clause, now, fields) or (_fix_value(k, after, now, fields) if asked or wrong else None)
+            if not new and (asked or wrong) and k != "name":
+                new = _fix_value(k, before, now, fields)
+            if new and new != old:
+                return k, new
+            if not new and (asked or wrong):
+                return k, None
+    # 3. "actually it was 30,000 rupees", "wait, it was HDFC": not named, but only one detail can be meant
+    m = re.match(r"\W*(?:actually|sorry|wait|no|nahi|नहीं)[\s,.!-]+(?:it was|it's|it is|that was)\s+(.{1,40})$", text, re.I)
+    if m:
+        for k, new in (("amount", _amount(m[1], loose=False)), ("bank", demo._find_bank(m[1])[0]), ("app", _app(m[1]))):
+            if new and k in known and new != known[k]:
+                return k, new
+    return None
+
+
+def _said_at(m: dict, now: datetime) -> datetime:
+    """When the person sent this message (the browser keeps it), so "yesterday" still means the same day when
+    the conversation is read again later, for example after midnight. Never later than now."""
+    try:
+        at = datetime.fromisoformat(str(m.get("at") or ""))
+        return at if at <= now else now
+    except (ValueError, TypeError):
+        return now
+
+
+def _drop_future(fields: dict, now: datetime) -> bool:
+    """A payment can't be later than now: keep the day if it is today, never the time. True if something was dropped."""
+    later = lambda v: datetime.fromisoformat(v) > now  # noqa: E731 - a date alone counts from 00:00
+    f = fields.get("datetime") or {}
+    dropped = False
+    if f.get("conflict") and later(f["conflict"]):
+        del f["conflict"]
+        dropped = True
+    if f.get("value") and later(f["value"]):
+        dropped = True
+        if f["value"][:10] == now.date().isoformat():
+            f.update(value=f["value"][:10], status="check")
+        else:
+            del fields["datetime"]
+    return dropped
+
+
 def _base(slot: str | None) -> str | None:
     return slot[3:] if slot and slot.startswith("re:") else slot
 
@@ -840,6 +1077,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
     slot = None
     last: dict = {}  # what happened with the person's latest message
     ai_new = ()  # () = the AI wasn't asked this turn
+    real_now = now
     prev_noted: list[str] = []  # what the previous answer added: a correction can only change these
     for m in messages[-80:]:
         if m.get("role") == "agent":
@@ -849,13 +1087,25 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 tries[slot] = tries.get(slot, 0) + 1
             continue
         is_last = m is messages[-1]
+        now = _said_at(m, real_now)
         text, hidden = redact(hear(str(m.get("text") or "")[:1000]))
         alts = [demo.drop_orders(redact(hear(str(a)[:300]))[0]) for a in (m.get("alts") or [])[:4] if isinstance(a, str) and a.strip()]
         info: dict = {"hidden": hidden, "slot": slot}
         said = demo.drop_orders(text)  # what is read for facts; the story keeps every word as data
         before = {k: v.get("value") for k, v in fields.items()}
         fixed = False
-        if prev_noted and not hidden and (m.get("fix") or re.search(CORRECT_START, said, re.I)):
+        fix = None if hidden or (slot or "").startswith(("fix_", "clarify_")) else _correction(said, slot, now, fields)
+        if fix:  # "it was 30000 not 25000", "the bank was HDFC": any detail noted so far (issue #87)
+            key, new = fix
+            if new:
+                _put(fields, key, (new, None) if key == "bank" else new, "ok")
+                fields[key]["settled"] = True
+                fields[key].pop("conflict", None)
+                info["corrected"] = True
+            else:
+                info["fix_ask"] = key
+            fixed = True
+        if not fixed and prev_noted and not hidden and (m.get("fix") or re.search(CORRECT_START, said, re.I)):
             rest = re.sub(CORRECT_START, "", said, count=1, flags=re.I).strip()
             if m.get("fix") and re.search(CONFIRM, said, re.I):
                 info["confirmed"] = fixed = True
@@ -922,7 +1172,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 info["faq"] = _faq(text, fields, now, hi)
             else:
                 _add_to_story(fields, text)
-                _skim(fields, said, now, "check", phone=False)
+                _skim(fields, said, now, "check")
             if "faq" not in info:
                 done.add("followup")
         elif slot in SLOTS:
@@ -952,9 +1202,10 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 elif slot != "story" and tries.get(slot, 0) >= 2:
                     done.add(slot)  # asked twice: leave it for the review screen
                     info["dropped"] = True
-            _skim(fields, said, now, "check", phone=slot not in ("payee", "followup"))
+            _skim(fields, said, now, "check")
         else:  # "more": changes after the review screen
             _skim(fields, said, now, "ok")
+        info["future"] = _drop_future(fields, now)
         if re.search(DISTRESS, text, re.I):
             info["distress"] = True
         info["noted"] = [k for k, v in fields.items() if k != "story" and v.get("value") != before.get(k) and v.get("value")]
@@ -962,8 +1213,13 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             prev_noted = info["noted"]
         elif not (fixed and (info.get("fix_ask") or info.get("confirmed"))):
             prev_noted = []
+        if info["noted"] and info.get("dropped"):  # not an answer to this question, but a useful one: that is no failed try
+            done.discard(slot)
+            del info["dropped"]
         if is_last:
             last = info
+    now = real_now
+    ask_when = bool(last.get("future")) and tries.get("datetime", 0) < 3  # then it is left for the review screen
     for k in FACTS:
         if k in fields or (k == "bank" and "app" in fields):
             if k == "datetime" and "T" not in fields[k]["value"] and not tries.get(k):
@@ -971,11 +1227,15 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             done.add(k)
     if fields.get("scam_type", {}).get("value") not in FOLLOWUP and ("scam_type" in done or "scam_type" in fields):
         done.add("followup")  # no follow-up question for this kind (or "Other")
+    if ask_when:
+        done.discard("datetime")
     clash = next((k for k in CLARIFY if "conflict" in fields.get(k, {})), None)
     pending = f"clarify_{clash}" if clash else next((s for s in SLOTS if s not in done), None)
     if pending == "followup" and "scam_type" not in fields:
         pending = next((s for s in SLOTS if s not in done and s != "followup"), None)
 
+    if ask_when and not clash:
+        pending = "datetime"
     user_last = bool(messages) and messages[-1].get("role") == "user"
     last_raw = next((str(m.get("slot") or "") for m in reversed(messages) if m.get("role") == "agent"), None)
     parts: list[list] = []  # [shown, spoken, (joins the next part in one paragraph)]
@@ -1008,7 +1268,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
         fix_ask = user_last and last.get("fix_ask")
         settled = user_last and (last.get("corrected") or last.get("confirmed"))
         retry = user_last and pending == _base(last_raw) and not faq and not small and not need and not fix_ask and not settled \
-            and not last.get("greet") and not last.get("hidden")
+            and not last.get("greet") and not last.get("hidden") and not ask_when and not last.get("noted")
         if fix_ask:
             k = last["fix_ask"]
             q = FIX_ASK[hi].format(label=LABELS[k][hi] if hi or k == "utr" else LABELS[k][hi].lower())
@@ -1023,6 +1283,8 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
             q = ASK_VALUE[pending][hi]
         elif pending == "followup":
             q = FOLLOWUP[fields["scam_type"]["value"]][hi]
+        elif ask_when and pending == "datetime":
+            q = FUTURE[hi]
         elif faq == "SIMPLER" or (retry and pending in Q2):
             q = Q2[pending][hi]
         else:
@@ -1031,7 +1293,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 q = q.split("\n\n")[-1]
         if small and set(small) & {"wait", "bye"} and not clash and pending != "story":
             q = WHEN_READY[hi] + q[0].lower() + q[1:] if not hi else WHEN_READY[hi] + q
-        if ((faq or small or need or settled or last.get("hidden")) and pending == _base(last_raw)) or (messages and not user_last and not clash):
+        if ((faq or small or need or settled or last.get("hidden") or (last.get("noted") and not ask_when)) and pending == _base(last_raw)) or (messages and not user_last and not clash):
             slot_out = "re:" + pending  # asked again (after their question, or in the other language): not a retry
         plain = not (clash or retry or faq or small or pending in ("story", "name", "followup") or q != Q[pending][hi])
         if plain and parts and len(parts[-1]) > 2:  # after "Got it: …", vary how the question starts
@@ -1089,7 +1351,7 @@ def show(key: str, value, hi: int = 0) -> str:
         return f"₹{prechecks.fmt_inr(int(value))}"
     if key == "datetime":
         d = datetime.fromisoformat(value) if "T" in value else datetime.fromisoformat(value + "T00:00")
-        return f"{d.day} {d:%b %Y}" + (f", {d:%H:%M}" if "T" in value else "")
+        return f"{d.day} {HI_MONTHS[d.month - 1] if hi else d.strftime('%b')} {d.year}" + (f", {demo.clock(d, hi)}" if "T" in value else "")
     if key == "coerced":
         return {"yes": ("yes", "हाँ"), "no": ("no", "नहीं"), "not_sure": ("not sure", "पता नहीं")}[value][hi]
     if key in ("scam_type", "payment") and hi:
@@ -1115,7 +1377,7 @@ SAY_TYPE = {"UPI / payment link": "a payment link", "Fake KYC call": "a fake KYC
 
 
 def say_noted(keys: list[str], fields: dict, hi: int, ack: str = "", shown: bool = False) -> str:
-    """What was understood, as a sentence: "Got it: ₹25,000, 5 Jan at 3 PM, a payment link." (spoken: "25,000 rupees")."""
+    """What was understood, as a sentence: "Got it: ₹25,000, 5 Jan at 3:00 PM, a payment link." (spoken: "25,000 rupees", "3 PM")."""
     ack = ack or ACKS[0][hi]  # a template with {x}
     bits, lead = [], ""
     for k in keys:
@@ -1127,7 +1389,7 @@ def say_noted(keys: list[str], fields: dict, hi: int, ack: str = "", shown: bool
         elif k == "datetime":
             d = datetime.fromisoformat(v) if "T" in v else datetime.fromisoformat(v + "T00:00")
             day = f"{d.day} {HI_MONTHS[d.month - 1] if hi else d.strftime('%b' if shown else '%B')}"
-            bits.append(day + ((", " if hi else " at ") + _say_time(d.hour, d.minute, hi) if "T" in v else ""))
+            bits.append(day + ((", " if hi else " at ") + (demo.clock(d, hi) if shown else _say_time(d.hour, d.minute, hi)) if "T" in v else ""))
         elif k == "scam_type":
             bits.append(_hindi(str(v)) if hi else SAY_TYPE.get(str(v), str(v)))
         elif k in ("payment", "bank", "app"):

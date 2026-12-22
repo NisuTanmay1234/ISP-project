@@ -1,6 +1,6 @@
 /* Step 1: the conversation (typed and spoken), the review screen, editing, confirming, and the details
  * arriving in steps 2 and 4 without being asked again.
- *   python3 server.py   then   node tests/e2e/intake_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/intake_e2e.js
  * Voice is tested with a stand-in for the browser's speech recognition (headless browsers have no microphone).
  */
 const { chromium } = require("playwright");
@@ -52,6 +52,9 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   await p.click("#mic");
   await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n);
   ok(/5 Jan at 11:05 AM/.test(await last()), "a spoken answer is understood");
+  ok(/5 Jan 2027, 11:05 AM/.test(await p.textContent(".noted")), "the chip shows the time the same way as the reply");
+  ok((await p.evaluate(() => ["2027-01-05T15:00", "2027-01-05T00:30", "2027-01-05"].map((v) => fmtDt(v, "en")).concat(fmtDt("2027-01-05T15:00", "hi")).join("|")))
+    === "5 Jan 2027, 3:00 PM|5 Jan 2027, 12:30 AM|5 Jan 2027|5 जनवरी 2027, दोपहर 3:00 बजे", "times on screen in English and Hindi");
   ok((await p.evaluate(() => window.__spoken.length)) > 0, "the reply to a spoken answer is read aloud");
   await say("633820147755");
   await say("no"); // where the money went: not known

@@ -3,7 +3,7 @@
  *  3 no transaction ID   4 incomplete answers   5 correcting the summary   6 Hindi
  *  7 switching between voice and text   8 going back to edit an earlier step
  * Also checks that no internal wording reaches the customer and that nothing is written to the console.
- *   python3 server.py   then   node tests/e2e/journeys_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/journeys_e2e.js
  */
 const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://localhost:8000";

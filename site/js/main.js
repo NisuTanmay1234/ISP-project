@@ -24,8 +24,14 @@
     if (name === "overview") loadApp();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
     if (toApp) setTimeout(() => {
-      if (engine) setMax(true); // open the assistant over the whole screen, on the same page
-      else $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
+      liveSite.then((live) => {
+        if (currentView !== "overview" || location.hash !== "#help") return; // they have moved on
+        if (engine) setMax(true); // open the assistant over the whole screen, on the same page
+        else if (live) { // go to the site that runs the app: signing in and saving need everything in one place
+          history.replaceState(null, "", location.pathname); // so Back comes here, and doesn't send them there again
+          location.assign(live + "/" + (window.SiteLang && window.SiteLang.lang === "hi" ? "?lang=hi" : "") + "#help");
+        } else $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
       try { const box = $("#app-frame").contentDocument.querySelector("#chat-input"); if (box) box.focus({ preventScroll: true }); } catch (e) { /* not loaded yet */ }
     }, 50);
     else window.scrollTo({ top: 0 });
@@ -39,8 +45,10 @@
   function loadApp() {
     const f = $("#app-frame");
     if (!f || f.src) return;
-    appReady.then(() => {
-      if (!engine) { // no server here (e.g. the public website): show the recorded walkthrough instead
+    liveSite.then((live) => {
+      if (f.src) return;
+      if (!engine) { // no app on this host: show the recorded walkthrough
+        if (live) $("#app-offline-note").textContent = "A recorded walkthrough on a made-up case. For the real one, use “Talk to PaiseBodyguard”.";
         f.hidden = true; $("#app-offline").hidden = false; $("#app-offline-note").hidden = false; if (maxBtn) maxBtn.hidden = true;
         const v = $("#app-offline video"); if (v && !v.src) v.src = v.dataset.src;
         return;
@@ -73,8 +81,15 @@
   let engine = null; // "app" when /api is reachable on this origin
   const appReady = fetch("/api/config", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
-    .then((c) => { if (c && c.scam_types) { engine = c; $$(".app-link").forEach((a) => (a.hidden = false)); } })
+    .then((c) => { if (c && c.scam_types) { engine = c; freshSamples(c.samples); $$(".app-link").forEach((a) => (a.hidden = false)); } })
     .catch(() => {});
+
+  // On a host with no app server (GitHub Pages): the address of the site that runs the app, or null if it can't be reached.
+  const liveSite = appReady.then(() => {
+    if (engine || !cfg.liveAppUrl || location.origin === cfg.liveAppUrl) return null;
+    return fetch(cfg.liveAppUrl + "/api/config", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(8000) })
+      .then(() => cfg.liveAppUrl, () => null);
+  });
 
   // ── 3D tilt that follows the pointer (devices, screenshots, QR card) ──
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && matchMedia("(pointer: fine)").matches) {
@@ -159,6 +174,15 @@
   $("#samples").innerHTML = samples
     .map((s) => `<button class="sample" data-id="${esc(s.id)}"><span class="mono muted">${s.hard ? "harder case" : "sample"} · synthetic</span><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></button>`)
     .join("");
+  // The app moves the sample dates to a day or two ago; use those, or the server refuses them as "after today".
+  function freshSamples(list) {
+    (list || []).forEach((n) => {
+      const s = samples.find((x) => x.id === n.id);
+      if (!s) return;
+      if (ta.value === s.text) ta.value = n.sms;
+      s.text = n.sms;
+    });
+  }
   function pick(id) {
     current = samples.find((s) => s.id === id);
     ta.value = current.text;
@@ -275,7 +299,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     const label = { amount: "Amount", datetime: "Date and time", bank: "Bank", utr: "UTR", payee: "Paid to (UPI)" };
     const show = (k, v) => {
       if (k === "amount") return "₹" + Number(v).toLocaleString("en-IN");
-      if (k === "datetime") { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(v); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}` : v; }
+      if (k === "datetime") { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4] % 12 || 12}:${m[5]} ${m[4] < 12 ? "AM" : "PM"}` : v; }
       return v;
     };
     const out = Object.keys(label).map((k) => [label[k], f[k] && f[k].value ? show(k, f[k].value) : "— not found", f[k] ? f[k].confidence : 0]);
@@ -298,7 +322,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     if (!res.ok) return { steps: steps.concat([{ agent: "Server gate", fail: true, note: d.error + " " + Object.values(d.errors || {}).join(" ") }]), blocked: "The server refused the case, so nothing was drafted." };
     const tri = d.triage;
     steps.push(
-      { agent: "Triage (rules)", ms: 0, note: `${tri.scam_type} · ${tri.hours_since_loss} h since the payment (demo clock) · urgency ${tri.urgency} · rules ${tri.regime === "from_2027" ? "from 1 Jan 2027" : "before 2027"}.` },
+      { agent: "Triage (rules)", ms: 0, note: `${tri.scam_type} · ${tri.hours_since_loss} h since the payment · urgency ${tri.urgency} · rules ${tri.regime === "from_2027" ? "from 1 Jan 2027" : "before 2027"}.` },
       { agent: "Drafter + check", ms: tDraft, fail: !d.passed, note: d.passed ? "Wrote the script (English and Hindi), complaint fields and bank letter. All checks passed." : "Blocked: " + d.problems.join("; ") },
     );
     return {

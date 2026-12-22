@@ -97,7 +97,7 @@ def load_case(case_id: str) -> CaseFile | None:
 
 
 def new_case_id(now: datetime) -> str:
-    """Short, hard-to-guess ID the victim notes down. The random part keeps demo-clock cases apart."""
+    """Short, hard-to-guess ID the victim notes down. The random part keeps cases from the same day apart."""
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     return "GH-" + now.strftime("%m%d") + "-" + "".join(secrets.choice(alphabet) for _ in range(4))
 

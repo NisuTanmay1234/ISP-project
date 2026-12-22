@@ -5,12 +5,12 @@
  * listening and Resume asks again; typing while it listens sends the typed answer; a blocked microphone or a
  * browser without speech recognition falls back to typing; at the end it stops by itself and the review screen
  * still needs a real "Confirm details" click; Hindi listens in Hindi.
- *   python3 server.py   then   node tests/e2e/handsfree_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/handsfree_e2e.js
  */
 const { chromium } = require("playwright");
 const { speechStub } = require("./speech_stub");
 const BASE = process.env.BASE || "http://localhost:8000";
-const HF = { silenceMs: 250, patientMs: 300, noSpeechMs: 1500, capMs: 8000, fixMs: 300 };
+const HF = { noVoiceMs: 600, silenceMs: 250, patientMs: 300, noSpeechMs: 1500, capMs: 8000, fixMs: 300 };
 let failures = 0;
 const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) failures++; };
 
@@ -39,7 +39,7 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
     { say: "I got a fake KYC call and paid 48,500 rupees from my HDFC account by Google Pay" },
     { say: "OTP 482913" },
     { silence: true },
-    { say: "yesterday at 11:05 am", end: true },
+    { say: "yesterday at 11:05 am", end: true }, { silence: true }, // the browser ends by itself; nothing more is said
     { say: "633820147755" },
     { say: "no" }, { say: "no" }, { say: "no" },
     { say: "My name is Asha Verma" }));
@@ -74,6 +74,18 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
   ok(await listens(p) === n && await st(p) === "idle", "when it has everything, hands-free stops by itself");
   ok(/That's everything I need/.test(await p.textContent(".vhint")) && !(await p.$('[data-act="hf-pause"]')), "it says to check the details");
 
+  // "Go back and edit" from the review goes on hands-free: it asks what to change, listens, and stops when nothing more is said
+  await p.click('[data-act="intake-review"]');
+  await p.waitForSelector("#primary:not([disabled])");
+  const e0 = await p.evaluate(() => { window.__plan = [{ say: "the bank was SBI not HDFC" }, { silence: true }]; return window.__utter.length; });
+  await p.click('[data-act="intake-back"]');
+  await p.waitForFunction(() => /SBI|State Bank/.test(document.querySelector(".noted").textContent), null, { timeout: 10000 })
+    .then(() => ok(true, "after “Go back and edit” a spoken change is heard and applied"), () => ok(false, "after “Go back and edit” a spoken change is heard and applied"));
+  ok(/What would you like to add or change/.test(await spokenText(p, e0)), "it asks what to change");
+  await p.waitForFunction(() => /That's everything I need/.test((document.querySelector(".vhint") || {}).textContent || ""), null, { timeout: 15000 })
+    .then(() => ok(true, "nothing more to change: it stops by itself"), () => ok(false, "nothing more to change: it stops by itself"));
+  ok(!/didn't catch that\. Please say/.test(await spokenText(p, e0)), "without an error message");
+
   // the review screen still needs a real "Confirm details" click
   await p.click('[data-act="intake-review"]');
   await p.waitForSelector("#primary:not([disabled])");
@@ -84,6 +96,48 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
   await p.waitForSelector("#q-scam");
   ok(await p.getAttribute('.chip[data-value="Fake KYC call"]', "aria-checked") === "true", "a real Confirm click moves on with the details");
   ok(p.errors.length === 0, `no page errors ${p.errors.join("; ")}`);
+
+  /* ---------- it waits for the person, and can be interrupted (issue #76) ---------- */
+  const w = await open(b, { charMs: 15 });
+  await w.evaluate(() => {
+    window.__plan.push({ say: "I paid 25000 rupees", end: true }, { say: "by UPI from SBI to a fake refund link" }); // the browser ends at the pause
+    window.__bargePlan.push(null, { say: "no it was 30000 rupees" }, null, { say: "yesterday" }, null, { hold: true });
+  });
+  await w.click('[data-act="set-mode"][data-v="voice"]');
+  const sent = (n) => w.waitForFunction((k) => document.querySelectorAll(".msg.user:not(.live)").length >= k && !document.querySelector(".typing"), n, { timeout: 15000 }).then(() => true, () => false);
+  await sent(1);
+  ok((await userMsgs(w))[0] === "I paid 25000 rupees by UPI from SBI to a fake refund link", `a pause in the middle doesn't cut the answer: ${(await userMsgs(w))[0]}`);
+  await sent(2);
+  ok((await userMsgs(w))[1] === "no it was 30000 rupees" && await w.evaluate(() => window.__utter.some((u) => u.__cancelled)), "speaking up during the read-back stops it");
+  await w.waitForFunction(() => /₹30,000/.test(document.querySelector(".noted").textContent)).then(() => ok(true, "and the correction is applied"), () => ok(false, "and the correction is applied"));
+  await sent(3);
+  ok((await userMsgs(w))[2] === "yesterday" && /5 Jan 2027/.test(await w.textContent(".noted")), "one word is enough to interrupt a question, and it is kept as the answer");
+  ok(w.errors.length === 0, `no page errors ${w.errors.join("; ")}`);
+
+  /* ---------- the first tap speaks; after a refresh one button goes on (issue #80) ---------- */
+  const g = await open(b);
+  ok(await g.evaluate(() => window.__utter.length) === 0, "Type mode is silent");
+  await g.evaluate(() => window.__plan.push({ hold: true }));
+  await g.click('[data-act="set-mode"][data-v="voice"]');
+  ok(await g.evaluate(() => window.__utter.length) > 0, "the tap on “Talk hands-free” itself starts the speech (iPhones need that)");
+  await g.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening");
+  ok(/What happened/.test(await spokenText(g)) && await g.evaluate(() => window.__starts.filter((s) => !s.barge)[0].afterSpeech), "it says the question, then listens");
+  await g.evaluate(() => window.__plan.push({ hold: true }));
+  await g.type("#chat-input", "I paid 5000 rupees to a fake refund link"); await g.keyboard.press("Enter");
+  await g.waitForFunction(() => document.querySelectorAll(".msg.user").length === 1 && document.querySelector(".assistant").dataset.st === "listening", null, { timeout: 10000 });
+  await g.reload();
+  await g.waitForSelector('[data-act="hf-resume"]');
+  await g.waitForTimeout(300);
+  ok(/Continue talking/.test(await g.textContent('[data-act="hf-resume"]')) && await listens(g) === 0 && await g.evaluate(() => window.__utter.length) === 0, "after a refresh: one “Continue talking” button, and silence until it is tapped");
+  await g.evaluate(() => window.__plan.push({ hold: true }));
+  await g.click('[data-act="hf-resume"]');
+  await g.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening");
+  ok(/when did the money leave/i.test(await spokenText(g)), "it asks the same question again and listens");
+  ok(g.errors.length === 0, `no page errors ${g.errors.join("; ")}`);
+  const nv = await open(b, { noVoice: true });
+  await nv.evaluate(() => window.__plan.push({ hold: true }));
+  await nv.click('[data-act="set-mode"][data-v="voice"]');
+  await nv.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening", null, { timeout: 5000 }).then(() => ok(true, "a device with no working voice still listens"), () => ok(false, "a device with no working voice still listens"));
 
   /* ---------- two silences: it pauses and offers typing ---------- */
   const a = await open(b);

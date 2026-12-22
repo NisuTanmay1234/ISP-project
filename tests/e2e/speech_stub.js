@@ -8,13 +8,14 @@
  *   { silence: true }      nothing is heard (the default when the plan is empty)
  *   { hold: true }         stays open, hears nothing (the test does something meanwhile)
  *   { error: "no-speech" | "not-allowed" | … }
- * A recogniser started while the assistant is speaking is its "interrupt by voice" listener: it hears nothing here.
+ * A recogniser started while the assistant is speaking is its "interrupt by voice" listener: it takes window.__bargePlan
+ * (null = hears nothing, the default); after an interruption the app goes on listening with it.
  * Every start is logged in window.__starts with whether the assistant's last sentence had finished.
  */
 function speechStub(opts) {
-  const o = Object.assign({ wordMs: 30, charMs: 2, minMs: 60, hf: {}, noRecognition: false }, opts || {});
+  const o = Object.assign({ wordMs: 30, charMs: 2, minMs: 60, hf: {}, noRecognition: false, noVoice: false }, opts || {});
   window.GHA_HF = o.hf; // short timings for hands-free (web/app.js reads these on load)
-  window.__plan = []; window.__fixPlan = []; window.__starts = []; window.__recs = []; window.__utter = []; window.__taps = 0;
+  window.__plan = []; window.__fixPlan = []; window.__bargePlan = []; window.__starts = []; window.__recs = []; window.__utter = []; window.__taps = 0;
   window.__speaking = false;
   document.addEventListener("click", (e) => { if (e.isTrusted) window.__taps++; }, true);
 
@@ -39,7 +40,7 @@ function speechStub(opts) {
   Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
     getVoices: () => voices,
     cancel() { q.length = 0; if (cur) cur.__cancelled = true; cur = null; window.__speaking = false; },
-    speak(u) { window.__utter.push(u); q.push(u); if (!cur) next(); },
+    speak(u) { window.__utter.push(u); if (o.noVoice) return; q.push(u); if (!cur) next(); },
   } });
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
 
@@ -52,8 +53,8 @@ function speechStub(opts) {
       const barge = window.__speaking && this.continuous;
       const lastU = window.__utter[window.__utter.length - 1];
       window.__starts.push({ fix, barge, lang: this.lang, continuous: Boolean(this.continuous), afterSpeech: !lastU || Boolean(lastU.__ended) });
-      if (barge) return;
-      const plan = (fix ? window.__fixPlan.shift() : window.__plan.shift()) || { silence: true };
+      const plan = barge ? window.__bargePlan.shift() : (fix ? window.__fixPlan.shift() : window.__plan.shift()) || { silence: true };
+      if (!plan) return;
       this.plan = plan;
       setTimeout(() => {
         if (this.stopped) return;

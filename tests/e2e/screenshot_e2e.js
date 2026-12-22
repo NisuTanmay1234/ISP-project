@@ -1,6 +1,6 @@
 /* Upload a synthetic payment screenshot in the app and check it is read in the browser (tesseract.js)
  * and every detail is shown for the person to confirm.
- *   python3 server.py   then   node tests/e2e/screenshot_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/screenshot_e2e.js
  * Needs internet the first time (tesseract.js and its English/Hindi data load from jsDelivr).
  */
 const { chromium } = require("playwright");
@@ -29,7 +29,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   console.log(`      read in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const rows = await p.$$eval(".frow", (rs) => rs.map((r) => ({ cls: r.className, val: r.querySelector(".val").textContent })));
   const vals = rows.map((r) => r.val).join(" | ");
-  ok(/₹25,000/.test(vals) && /5 Jan 2027, 14:05/.test(vals) && /SBI/.test(vals) && /4128 0937 5521/.test(vals) && /refund\.help@ybl/.test(vals), `all five details read: ${vals}`);
+  ok(/₹25,000/.test(vals) && /5 Jan 2027, 2:05 PM/.test(vals) && /SBI/.test(vals) && /4128 0937 5521/.test(vals) && /refund\.help@ybl/.test(vals), `all five details read: ${vals}`);
   ok(rows.slice(0, 5).every((r) => /check/.test(r.cls)), "every detail is highlighted for the person to confirm");
   ok(await p.isDisabled("#primary"), "Continue stays locked until they confirm");
   ok(/Check each one against it/.test(await p.textContent("#app")), "the screen says the details came from the screenshot");
