@@ -74,6 +74,18 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
   ok(await listens(p) === n && await st(p) === "idle", "when it has everything, hands-free stops by itself");
   ok(/That's everything I need/.test(await p.textContent(".vhint")) && !(await p.$('[data-act="hf-pause"]')), "it says to check the details");
 
+  // "Go back and edit" from the review goes on hands-free: it asks what to change, listens, and stops when nothing more is said
+  await p.click('[data-act="intake-review"]');
+  await p.waitForSelector("#primary:not([disabled])");
+  const e0 = await p.evaluate(() => { window.__plan = [{ say: "the bank was SBI not HDFC" }, { silence: true }]; return window.__utter.length; });
+  await p.click('[data-act="intake-back"]');
+  await p.waitForFunction(() => /SBI|State Bank/.test(document.querySelector(".noted").textContent), null, { timeout: 10000 })
+    .then(() => ok(true, "after “Go back and edit” a spoken change is heard and applied"), () => ok(false, "after “Go back and edit” a spoken change is heard and applied"));
+  ok(/What would you like to add or change/.test(await spokenText(p, e0)), "it asks what to change");
+  await p.waitForFunction(() => /That's everything I need/.test((document.querySelector(".vhint") || {}).textContent || ""), null, { timeout: 15000 })
+    .then(() => ok(true, "nothing more to change: it stops by itself"), () => ok(false, "nothing more to change: it stops by itself"));
+  ok(!/didn't catch that\. Please say/.test(await spokenText(p, e0)), "without an error message");
+
   // the review screen still needs a real "Confirm details" click
   await p.click('[data-act="intake-review"]');
   await p.waitForSelector("#primary:not([disabled])");
