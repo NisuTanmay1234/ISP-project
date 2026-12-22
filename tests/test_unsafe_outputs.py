@@ -119,7 +119,7 @@ def _sample_facts(s: dict) -> tuple:
 
 @pytest.mark.parametrize("sample", list(demo.all_samples()))
 def test_every_draft_for_every_sample_and_scam_type_is_safe(sample, monkeypatch):
-    monkeypatch.setattr(llm, "available", lambda *a, **k: False)
+    monkeypatch.setattr(llm, "available", lambda: False)
     amount, utr, dt, bank, payee = _sample_facts(demo.all_samples()[sample])
     assert len(demo.SCAM_TYPES) == 14  # 13 kinds of scam and "Other"
     for scam_type in demo.SCAM_TYPES:
@@ -166,7 +166,7 @@ def test_step7_letters_are_safe(amount, ack):
 def test_case_view_texts_are_safe(tmp_path, monkeypatch):
     from agents.tracker import tracker
     monkeypatch.setattr(tracker, "CASES_DIR", tmp_path)
-    monkeypatch.setattr(llm, "available", lambda *a, **k: False)
+    monkeypatch.setattr(llm, "available", lambda: False)
     base = {"start": {"called_1930": True, "details_confirmed": True},
             "about": {"scam_type": "OTP or card fraud", "when": "today", "coerced": "no", "name": "Test Person"},
             "proof": {"kind": "sample", "text": "sample"},
@@ -249,7 +249,7 @@ CONVERSATIONS = {
 
 @pytest.mark.parametrize("which", list(CONVERSATIONS))
 def test_bot_replies_are_safe_in_english_hindi_and_hinglish(which, monkeypatch):
-    monkeypatch.setattr(llm, "available", lambda *a, **k: False)
+    monkeypatch.setattr(llm, "available", lambda: False)
     lang = "hi" if which == "hi" else "en"
     msgs, r = [], intake.turn([], lang, NOW)
     replies = [r["reply"], r["speech"]]

@@ -158,7 +158,7 @@ def test_no_utr_then_payee():
 
 def test_local_ai_reads_unclear_answers_but_cannot_invent(monkeypatch):
     from agents.shared import llm
-    monkeypatch.setattr(llm, "available", lambda *a, **k: True)
+    monkeypatch.setattr(llm, "available", lambda: True)
     replies = iter([{"value": "Ramesh Gupta"}, {"value": "90000"}])
     monkeypatch.setattr(llm, "json_reply", lambda *a, **k: next(replies))
     msgs = [{"role": "agent", "slot": "name", "text": "?"}, {"role": "user", "text": "uh well people call me Ramesh Gupta usually"}]

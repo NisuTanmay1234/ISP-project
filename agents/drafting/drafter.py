@@ -23,7 +23,7 @@ def write_texts(facts: dict, story: str, problems: list[str] | None = None) -> d
         # The problems can quote the draft (and so the story): they go in a data block too.
         user += "\n\nA reviewer found these problems in your last draft. Fix all of them:\n" + \
                 llm.data_block("- " + "\n- ".join(problems), 3000)
-    reply = llm.json_reply(PROMPT.read_text(encoding="utf-8"), user, max_tokens=500, agent="drafter")
+    reply = llm.json_reply(PROMPT.read_text(encoding="utf-8"), user, max_tokens=500)
     desc, summary = str(reply.get("description", "")).strip(), str(reply.get("letter_summary", "")).strip()
     if not (40 <= len(desc) <= 1500 and 20 <= len(summary) <= 600):
         raise ValueError("The draft is too short or too long.")

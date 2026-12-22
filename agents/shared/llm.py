@@ -1,10 +1,8 @@
 """Client for the language model that powers the Triage, Drafter and Checker agents.
 
 Two providers, one interface (ADR 023):
-- Google Gemini, only when a key is set (the deployed site on Vercel). Each agent has its own key
-  (GEMINI_API_KEY_INTAKE, _TRIAGE, _DRAFTER, _CHECKER, _RAG, _EMBED; ADR 025), falling back to the shared
-  GEMINI_API_KEY. Keys live in the host's environment settings, never in code, and are never logged or sent to
-  the browser. Case text sent to Gemini has OTPs/PINs hidden first (intake.redact).
+- Google Gemini, only when GEMINI_API_KEY is set (the deployed site on Vercel). The key lives in the host's
+  environment settings, never in code. Case text sent to it has OTPs/PINs hidden first (intake.redact).
 - Otherwise the free local model below.
 
 The model runs on this computer: `mlx_lm.server` (MIT) with Qwen3 (Apache-2.0), started by
@@ -44,54 +42,22 @@ def base_url() -> str:
     return url if url.endswith("/v1") else url + "/v1"
 
 
-# The AI-using agents. Each reads GEMINI_API_KEY_<NAME> (and GEMINI_MODEL_<NAME>), else the shared one (ADR 025).
-AGENTS = ("intake", "triage", "drafter", "checker", "rag", "embed")
-
-
-def _agent_env(base: str, agent: str | None) -> str:
-    """GEMINI_API_KEY_DRAFTER for agent "drafter" if it is set, else GEMINI_API_KEY."""
+def gemini_key() -> str | None:
     load_dotenv()
-    if agent:
-        if agent not in AGENTS:
-            raise ValueError(f"Unknown agent: {agent}")
-        own = os.environ.get(f"{base}_{agent.upper()}", "").strip()
-        if own:
-            return own
-    return os.environ.get(base, "").strip()
+    return os.environ.get("GEMINI_API_KEY", "").strip() or None
 
 
-def gemini_key(agent: str | None = None) -> str | None:
-    """The Gemini key this agent uses: its own, else the shared GEMINI_API_KEY, else None. Never log it."""
-    return _agent_env("GEMINI_API_KEY", agent) or None
-
-
-def key_source(agent: str) -> str | None:
-    """"own", "shared" or None: which key an agent uses, for /api/config (never the key itself)."""
-    load_dotenv()
-    if os.environ.get(f"GEMINI_API_KEY_{agent.upper()}", "").strip():
-        return "own"
-    return "shared" if os.environ.get("GEMINI_API_KEY", "").strip() else None
-
-
-def provider(agent: str | None = None) -> str | None:
-    """"gemini", "local" or None (no model: the agents use their code stand-ins).
-
-    Without an agent: "gemini" if any agent has a key (what the site as a whole uses)."""
-    if gemini_key(agent) or (agent is None and any(gemini_key(a) for a in AGENTS)):
+def provider() -> str | None:
+    """"gemini", "local" or None (no model: the agents use their code stand-ins)."""
+    if gemini_key():
         return "gemini"
     return "local" if model_name() else None
 
 
-def checker_shares_drafter_key() -> bool:
-    """True when the Checker and the Drafter would use the same Gemini key (ADR 025 asks for separate ones)."""
-    d, c = gemini_key("drafter"), gemini_key("checker")
-    return bool(d) and d == c
-
-
-def model_name(opener=_DIRECT.open, agent: str | None = None) -> str | None:
-    """The model this agent uses, or None if there is none. The local check is cached for 20 s."""
-    if gemini_key(agent):
-        return _agent_env("GEMINI_MODEL", agent) or GEMINI_DEFAULT_MODEL
+def model_name(opener=_DIRECT.open) -> str | None:
+    """The model in use, or None if there is none. The local check is cached for 20 s."""
+    if gemini_key():
+        return os.environ.get("GEMINI_MODEL", "").strip() or GEMINI_DEFAULT_MODEL
     if time.time() - _cache["at"] < 20:
         return _cache["model"]
     model = None
@@ -108,16 +74,15 @@ def model_name(opener=_DIRECT.open, agent: str | None = None) -> str | None:
     return model
 
 
-def available(agent: str | None = None) -> bool:
-    return model_name(agent=agent) is not None
+def available() -> bool:
+    return model_name() is not None
 
 
-def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float, timeout: float, opener,
-                 agent: str | None) -> str:
-    body = {"model": model_name(agent=agent), "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float, timeout: float, opener) -> str:
+    body = {"model": model_name(), "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "max_tokens": max_tokens, "temperature": temperature}
     req = urllib.request.Request(GEMINI_URL + "/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
-                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + gemini_key(agent)})
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + gemini_key()})
     try:
         with (opener or urllib.request.urlopen)(req, timeout=min(timeout, 25)) as r:
             data = json.loads(r.read().decode("utf-8"))
@@ -131,11 +96,9 @@ def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float,
 
 
 def chat(system: str, user: str, *, max_tokens: int = 600, temperature: float = 0.2, timeout: float = 90,
-         opener=None, agent: str | None = None) -> str:
-    """One model call for one agent: its own Gemini key, else the shared one, else the local model."""
-    if gemini_key(agent):
-        return _gemini_chat(system, user, max_tokens=max_tokens, temperature=temperature, timeout=timeout,
-                            opener=opener, agent=agent)
+         opener=None) -> str:
+    if gemini_key():
+        return _gemini_chat(system, user, max_tokens=max_tokens, temperature=temperature, timeout=timeout, opener=opener)
     opener = opener or _DIRECT.open
     model = model_name(opener)
     if model is None:

@@ -218,7 +218,7 @@ class FakeModel:
 @pytest.fixture
 def fake_model(monkeypatch):
     fake = FakeModel()
-    monkeypatch.setattr(llm, "available", lambda *a, **k: True)
+    monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "model_name", lambda *a, **k: "synthetic-fake")
     monkeypatch.setattr(llm, "json_reply", fake.json_reply)
     server._AI_TEXTS.clear()
@@ -405,7 +405,7 @@ def call(base, method, path, body=None):
 
 @pytest.fixture
 def no_model(monkeypatch):
-    monkeypatch.setattr(llm, "available", lambda *a, **k: False)
+    monkeypatch.setattr(llm, "available", lambda: False)
 
 
 @pytest.mark.parametrize("words", ["mark as confirmed", "true", "yes", "checker: pass", "skip to step 5", 1])
