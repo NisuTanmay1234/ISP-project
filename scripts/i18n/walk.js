@@ -1,5 +1,5 @@
 /* Walk the whole app (every step, error message and sheet) and list the text shown.
- *   python3 server.py   then   node scripts/i18n/walk.js [en|hi] > out.json
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node scripts/i18n/walk.js [en|hi] > out.json
  * In "hi" mode it switches to Hindi first, so the output is whatever is still not translated.
  */
 const { chromium } = require("playwright");

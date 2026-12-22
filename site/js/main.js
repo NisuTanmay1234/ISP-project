@@ -73,7 +73,7 @@
   let engine = null; // "app" when /api is reachable on this origin
   const appReady = fetch("/api/config", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
-    .then((c) => { if (c && c.scam_types) { engine = c; $$(".app-link").forEach((a) => (a.hidden = false)); } })
+    .then((c) => { if (c && c.scam_types) { engine = c; freshSamples(c.samples); $$(".app-link").forEach((a) => (a.hidden = false)); } })
     .catch(() => {});
 
   // ── 3D tilt that follows the pointer (devices, screenshots, QR card) ──
@@ -159,6 +159,15 @@
   $("#samples").innerHTML = samples
     .map((s) => `<button class="sample" data-id="${esc(s.id)}"><span class="mono muted">${s.hard ? "harder case" : "sample"} · synthetic</span><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></button>`)
     .join("");
+  // The app moves the sample dates to a day or two ago; use those, or the server refuses them as "after today".
+  function freshSamples(list) {
+    (list || []).forEach((n) => {
+      const s = samples.find((x) => x.id === n.id);
+      if (!s) return;
+      if (ta.value === s.text) ta.value = n.sms;
+      s.text = n.sms;
+    });
+  }
   function pick(id) {
     current = samples.find((s) => s.id === id);
     ta.value = current.text;
@@ -298,7 +307,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     if (!res.ok) return { steps: steps.concat([{ agent: "Server gate", fail: true, note: d.error + " " + Object.values(d.errors || {}).join(" ") }]), blocked: "The server refused the case, so nothing was drafted." };
     const tri = d.triage;
     steps.push(
-      { agent: "Triage (rules)", ms: 0, note: `${tri.scam_type} · ${tri.hours_since_loss} h since the payment (demo clock) · urgency ${tri.urgency} · rules ${tri.regime === "from_2027" ? "from 1 Jan 2027" : "before 2027"}.` },
+      { agent: "Triage (rules)", ms: 0, note: `${tri.scam_type} · ${tri.hours_since_loss} h since the payment · urgency ${tri.urgency} · rules ${tri.regime === "from_2027" ? "from 1 Jan 2027" : "before 2027"}.` },
       { agent: "Drafter + check", ms: tDraft, fail: !d.passed, note: d.passed ? "Wrote the script (English and Hindi), complaint fields and bank letter. All checks passed." : "Blocked: " + d.problems.join("; ") },
     );
     return {

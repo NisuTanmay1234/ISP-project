@@ -48,7 +48,6 @@ def click(at: AppTest, key: str) -> AppTest:
 @pytest.fixture
 def at(tmp_path, monkeypatch):
     monkeypatch.setattr(tracker, "CASES_DIR", tmp_path)  # saved cases go to a temporary folder
-    monkeypatch.delenv("GHA_REAL_CLOCK", raising=False)
     app = AppTest.from_file(APP, default_timeout=60)
     app.run()
     assert not app.exception, app.exception

@@ -735,7 +735,7 @@ async function intakeTurn(text, viaVoice, alts, extra) {
   const I = S.intake;
   if (I.busy) return;
   if (text) {
-    I.msgs.push({ role: "user", text, ...(alts && alts.length ? { alts: alts.slice(0, 4) } : {}), ...(extra && extra.fix ? { fix: true } : {}) }); unconfirm();
+    I.msgs.push({ role: "user", text, at: CFG.today, ...(alts && alts.length ? { alts: alts.slice(0, 4) } : {}), ...(extra && extra.fix ? { fix: true } : {}) }); unconfirm();
     // Writing in the other language? Offer to switch, once.
     const dev = (text.match(/[\u0900-\u097F]/g) || []).length, lat = (text.match(/[A-Za-z]/g) || []).length;
     const want = S.lang === "en" && dev > lat ? "hi" : S.lang === "hi" && dev === 0 && lat > 12 ? "en" : "";
@@ -745,7 +745,7 @@ async function intakeTurn(text, viaVoice, alts, extra) {
   setV("thinking");
   render(); scrollChat();
   try {
-    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, ai, alts, fix }) => ({ role, slot, text, ...(ai !== undefined ? { ai } : {}), ...(alts ? { alts } : {}), ...(fix ? { fix } : {}) })) });
+    const r = await api("POST", "/api/intake", { lang: S.lang, messages: I.msgs.map(({ role, slot, text, at, ai, alts, fix }) => ({ role, slot, text, ...(at ? { at } : {}), ...(ai !== undefined ? { ai } : {}), ...(alts ? { alts } : {}), ...(fix ? { fix } : {}) })) });
     if (text && "ai" in r) I.msgs[I.msgs.length - 1].ai = r.ai; // keep the local AI's reading so it isn't asked again
     if (text && r.redacted) { const m = I.msgs[I.msgs.length - 1]; m.text = r.redacted; delete m.alts; } // an OTP, PIN or password is never kept
     if (text && r.heard) { const m = I.msgs[I.msgs.length - 1]; m.text = r.heard; delete m.alts; } // what it understood (already scrubbed by the server)
@@ -2214,6 +2214,9 @@ window.GHA = {
 (async function init() {
   try {
     CFG = await api("GET", "/api/config");
+    // The server's time in India, kept moving while the page stays open (a payment "just now" is never "after today").
+    const start = Date.parse(CFG.today + "Z"), loaded = Date.now();
+    Object.defineProperty(CFG, "today", { get: () => new Date(start + Math.max(0, Date.now() - loaded)).toISOString().slice(0, 16) });
   } catch (e) {
     $("#app").innerHTML = `<h1>We can't connect right now</h1><p>Please check your internet connection and try again in a moment.</p>
       <div class="box urgent"><b>Lost money right now? Call 1930</b> or report at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</div>`;

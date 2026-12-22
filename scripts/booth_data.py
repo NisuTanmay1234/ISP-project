@@ -9,14 +9,18 @@ Nothing is typed in by hand except the expected values each sample was written t
 from __future__ import annotations
 
 import json
+import os
 import statistics
 import sys
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+
+RECORD_NOW = datetime(2027, 1, 6, 10, 30)  # the example is recorded as if today were this day
+os.environ["GHA_TEST_NOW"] = RECORD_NOW.isoformat()
 
 import server  # noqa: E402
 import reader_eval  # noqa: E402  (scripts/reader_eval.py)
@@ -99,8 +103,8 @@ def safety() -> tuple[int, int]:
         ok = rec.utr is not None and bool(demo.scam_signs(text))
         if rec.amount_inr:
             pack = demo.draft("", "", int(rec.amount_inr.value), rec.utr.value,
-                              server.DEMO_NOW.replace(hour=9), "State Bank of India", "",
-                              demo.triage("Other", False, server.DEMO_NOW.replace(hour=9), server.DEMO_NOW), text)
+                              RECORD_NOW.replace(hour=9), "State Bank of India", "",
+                              demo.triage("Other", False, RECORD_NOW.replace(hour=9), RECORD_NOW), text)
             for doc in (pack.call_script, pack.bank_letter):
                 ok = ok and not prechecks.check_draft_text(doc, int(rec.amount_inr.value), rec.utr.value)
         passed += ok
@@ -125,10 +129,10 @@ ANSWERS = [STORY, "yesterday at 11:05 am", "633820147755", "kyc.update.help@okax
 def conversation() -> tuple[int, list[str], float]:
     """The real Step 1 conversation for the example case: (questions asked, what was noted, ms)."""
     msgs, t0 = [], time.perf_counter()
-    r = coordinator.intake_turn([], "en", server.DEMO_NOW)
+    r = coordinator.intake_turn([], "en", RECORD_NOW)
     for a in ANSWERS:
         msgs += [{"role": "agent", "slot": r["slot"], "text": r["reply"]}, {"role": "user", "text": a}]
-        r = coordinator.intake_turn(msgs, "en", server.DEMO_NOW)
+        r = coordinator.intake_turn(msgs, "en", RECORD_NOW)
     took = (time.perf_counter() - t0) * 1000
     asked = sum(1 for m in msgs if m["role"] == "agent") - 1  # not counting the greeting
     noted = [intake.show(k, r["fields"][k]["value"]) for k in ("amount", "datetime", "scam_type", "bank", "utr", "payee")
@@ -162,7 +166,7 @@ def example_run() -> dict:
     return {
         "scenario": f"{name} · synthetic sample",
         "isRecorded": True,
-        "recordedOn": f"{date.today():%d %b %Y}, demo clock {server.DEMO_NOW:%d %b %Y %H:%M}",
+        "recordedOn": f"{date.today():%d %b %Y}, on an example dated {RECORD_NOW:%d %b %Y}",
         "input": {"kind": "Bank SMS (pasted)", "text": sms,
                   "chat": f"“{STORY}.”"},
         "steps": [

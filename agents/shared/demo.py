@@ -14,7 +14,7 @@ agents/shared/models.py.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from agents.shared.models import DraftPack, ExtractedField, ExtractedRecord, TriageResult
 from agents.drafting.prechecks import SAFETY_REMINDERS, fmt_inr
@@ -126,8 +126,22 @@ HARD_CASES = {
 FIELDS = ("amount_inr", "txn_datetime", "bank", "utr", "payee_handle")
 
 
-def all_samples() -> dict[str, dict]:
-    return {**SAMPLE_CASES, **HARD_CASES}
+SAMPLE_DAY = date(2027, 1, 6)  # the samples above are written as if today were this day
+
+
+def all_samples(today: date | None = None) -> dict[str, dict]:
+    """The samples; with today, their dates move so they always happened a day or two ago (never in the future)."""
+    samples = {**SAMPLE_CASES, **HARD_CASES}
+    if today is None:
+        return samples
+    out = {}
+    for name, s in samples.items():
+        shift = today - SAMPLE_DAY
+        if name == "Before 2027":
+            shift = min(shift, timedelta(0))  # this one must stay a 2026 payment
+        moved = lambda m: f"{datetime.strptime(m[0], '%d-%m-%y') + shift:%d-%m-%y}"  # noqa: E731
+        out[name] = {**s, "sms": re.sub(r"\b\d\d-\d\d-\d\d\b", moved, s["sms"])}
+    return out
 
 
 def _field(value: str | None, conf: float, source: str = "sms") -> ExtractedField | None:

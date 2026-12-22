@@ -1,5 +1,5 @@
 /* Re-capture the booth website's pictures of the app: site/assets/app-*.webp, demo.mp4 and demo-poster.webp.
- *   python3 server.py   then   node scripts/capture_booth_media.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node scripts/capture_booth_media.js
  * Needs Playwright (preinstalled in the build container), ffmpeg, and Python with Pillow for WebP.
  * Prints the time each step starts in the recording, for the chapter list in site/index.html.
  */

@@ -2,7 +2,7 @@
  * Checks: the best installed voice is chosen and replies are spoken a sentence at a time; its own voice
  * coming back through the speakers doesn't interrupt it; the person talking does; silence gets one short
  * "didn't catch that"; live captions show while listening.
- *   python3 server.py   then   node tests/e2e/voice_turns_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/voice_turns_e2e.js
  */
 const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://localhost:8000";

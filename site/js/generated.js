@@ -2,7 +2,7 @@
 window.EXAMPLE_RUN = {
   "scenario": "Fake KYC call · synthetic sample",
   "isRecorded": true,
-  "recordedOn": "20 Dec 2026, demo clock 06 Jan 2027 10:30",
+  "recordedOn": "20 Dec 2026, on an example dated 06 Jan 2027",
   "input": {
     "kind": "Bank SMS (pasted)",
     "text": "Dear Customer, INR 48,500.00 debited from a/c **7730 on 05-01-27 at 11:05. UPI:633820147755 to kyc.update.help@okaxis. -HDFC Bank",

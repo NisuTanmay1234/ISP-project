@@ -32,7 +32,7 @@ from scenarios import generate  # noqa: E402
 
 OUT = ROOT / "docs" / "results" / "RESULTS.md"
 SPEECH = ROOT / "scenarios" / "speech" / "transcripts.json"
-NOW = datetime(2027, 1, 6, 10, 30)  # demo clock, as in the tests
+NOW = datetime(2027, 1, 6, 10, 30)  # fixed, as in the tests: the cases are dated around it
 SUITES = {
     "unsafe": ["tests/test_unsafe_outputs.py"],
     "injection": ["tests/test_safety.py"],

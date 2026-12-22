@@ -1,6 +1,6 @@
 /* Upload a synthetic payment screenshot in the app and check it is read in the browser (tesseract.js)
  * and every detail is shown for the person to confirm.
- *   python3 server.py   then   node tests/e2e/screenshot_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/screenshot_e2e.js
  * Needs internet the first time (tesseract.js and its English/Hindi data load from jsDelivr).
  */
 const { chromium } = require("playwright");

@@ -5,7 +5,7 @@
  * listening and Resume asks again; typing while it listens sends the typed answer; a blocked microphone or a
  * browser without speech recognition falls back to typing; at the end it stops by itself and the review screen
  * still needs a real "Confirm details" click; Hindi listens in Hindi.
- *   python3 server.py   then   node tests/e2e/handsfree_e2e.js
+ *   GHA_TEST_NOW=2027-01-06T10:30 python3 server.py   then   node tests/e2e/handsfree_e2e.js
  */
 const { chromium } = require("playwright");
 const { speechStub } = require("./speech_stub");
