@@ -71,9 +71,9 @@ def call_1930() -> None:
 
 
 def human_dt(iso: str) -> str:
-    """'2027-01-06T10:15' as the web app shows it: '6 Jan 2027, 10:15'."""
+    """'2027-01-06T10:15' as the web app shows it: '6 Jan 2027, 10:15 AM'."""
     dt = validation.parse_txn_datetime(iso) if iso else None
-    return f"{dt.day} {dt:%b %Y, %H:%M}" if dt else iso
+    return f"{dt.day} {dt:%b %Y}, {demo.clock(dt)}" if dt else iso
 
 
 def summary_text(v: dict) -> str:
@@ -105,7 +105,7 @@ if ss.get("moves"):
 with st.sidebar:
     st.markdown("### Demo")
     n = server.now()
-    st.caption(f"Today: {n.day} {n:%b %Y, %H:%M} in India (the sample cases are dated around it).")
+    st.caption(f"Today: {n.day} {n:%b %Y}, {demo.clock(n)} in India (the sample cases are dated around it).")
     if st.button("Start a new case", key="new_case"):
         for k in list(ss.keys()):
             del ss[k]

@@ -284,7 +284,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     const label = { amount: "Amount", datetime: "Date and time", bank: "Bank", utr: "UTR", payee: "Paid to (UPI)" };
     const show = (k, v) => {
       if (k === "amount") return "₹" + Number(v).toLocaleString("en-IN");
-      if (k === "datetime") { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(v); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}` : v; }
+      if (k === "datetime") { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4] % 12 || 12}:${m[5]} ${m[4] < 12 ? "AM" : "PM"}` : v; }
       return v;
     };
     const out = Object.keys(label).map((k) => [label[k], f[k] && f[k].value ? show(k, f[k].value) : "— not found", f[k] ? f[k].confidence : 0]);

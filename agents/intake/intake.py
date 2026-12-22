@@ -1174,7 +1174,7 @@ def show(key: str, value, hi: int = 0) -> str:
         return f"₹{prechecks.fmt_inr(int(value))}"
     if key == "datetime":
         d = datetime.fromisoformat(value) if "T" in value else datetime.fromisoformat(value + "T00:00")
-        return f"{d.day} {d:%b %Y}" + (f", {d:%H:%M}" if "T" in value else "")
+        return f"{d.day} {HI_MONTHS[d.month - 1] if hi else d.strftime('%b')} {d.year}" + (f", {demo.clock(d, hi)}" if "T" in value else "")
     if key == "coerced":
         return {"yes": ("yes", "हाँ"), "no": ("no", "नहीं"), "not_sure": ("not sure", "पता नहीं")}[value][hi]
     if key in ("scam_type", "payment") and hi:
@@ -1200,7 +1200,7 @@ SAY_TYPE = {"UPI / payment link": "a payment link", "Fake KYC call": "a fake KYC
 
 
 def say_noted(keys: list[str], fields: dict, hi: int, ack: str = "", shown: bool = False) -> str:
-    """What was understood, as a sentence: "Got it: ₹25,000, 5 Jan at 3 PM, a payment link." (spoken: "25,000 rupees")."""
+    """What was understood, as a sentence: "Got it: ₹25,000, 5 Jan at 3:00 PM, a payment link." (spoken: "25,000 rupees", "3 PM")."""
     ack = ack or ACKS[0][hi]  # a template with {x}
     bits, lead = [], ""
     for k in keys:
@@ -1212,7 +1212,7 @@ def say_noted(keys: list[str], fields: dict, hi: int, ack: str = "", shown: bool
         elif k == "datetime":
             d = datetime.fromisoformat(v) if "T" in v else datetime.fromisoformat(v + "T00:00")
             day = f"{d.day} {HI_MONTHS[d.month - 1] if hi else d.strftime('%b' if shown else '%B')}"
-            bits.append(day + ((", " if hi else " at ") + _say_time(d.hour, d.minute, hi) if "T" in v else ""))
+            bits.append(day + ((", " if hi else " at ") + (demo.clock(d, hi) if shown else _say_time(d.hour, d.minute, hi)) if "T" in v else ""))
         elif k == "scam_type":
             bits.append(_hindi(str(v)) if hi else SAY_TYPE.get(str(v), str(v)))
         elif k in ("payment", "bank", "app"):

@@ -369,3 +369,11 @@ def test_a_useful_answer_to_another_question_is_not_a_miss():
     assert r["slot"] == "re:datetime" and intake.SKIPPED[0] not in r["reply"]
     assert val(converse(start, "25000 rupees from SBI", "yesterday at 3 pm"), "datetime") == "2027-01-05T15:00"
     assert "didn't catch" in converse(start, "blue sky")["reply"]  # a real miss still says so
+
+
+def test_one_time_format_on_screen():
+    """Issue #86: the chips said 15:00 and the reply 3 PM. Checked in the browser too (tests/e2e/intake_e2e.js)."""
+    v = "2027-01-05T15:00"
+    assert intake.show("datetime", v) == "5 Jan 2027, 3:00 PM" and intake.show("datetime", v, 1) == "5 जनवरी 2027, दोपहर 3:00 बजे"
+    r = converse("I clicked a fake link and lost 5000 rupees", "yesterday at 3 pm")
+    assert "5 Jan at 3:00 PM" in r["reply"] and "at 3 PM" in r["readback"]  # said aloud, "3 PM" is easier to hear
