@@ -124,7 +124,7 @@ def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float,
         text = data["choices"][0]["message"].get("content") or ""
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
         # includes the free tier's daily limit (HTTP 429): the agents fall back to their code stand-ins
-        raise LLMUnavailable(f"Gemini didn't answer: {type(e).__name__}")
+        raise LLMUnavailable(f"Gemini didn't answer: {type(e).__name__} {getattr(e, 'code', '')}".strip())
     if not text.strip():
         raise LLMUnavailable("Gemini sent an empty reply.")
     return text.strip()

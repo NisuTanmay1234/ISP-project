@@ -112,6 +112,7 @@ class Answer(BaseModel):
     mode: Literal["ai", "retrieval"]
     label: str = ""  # "General advice, not from the official rules." for type general
     sources: list[Source] = []
+    note: str = ""  # why the AI's answer wasn't used, e.g. "ai off", "check: a number not from a cited passage"
 
 
 class ReviewIssue(BaseModel):
