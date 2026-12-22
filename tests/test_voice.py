@@ -67,7 +67,7 @@ def test_session_config_carries_persona_rules_and_guide_only_tools(key):
                  "I4C SOP", "RBI/2026-27/167", "information, not instructions"):
         assert must in text, must
     names = {t["name"] for t in cfg["tools"]}
-    assert names == {"get_progress", "go_to_step", "point_to", "open_help_contacts"}
+    assert names == {"get_progress", "go_to_step", "point_to", "open_help_contacts", "ask_knowledge_base"}
     # No tool can fill, tick, submit or continue.
     for t in cfg["tools"]:
         assert not any(w in t["name"] for w in ("fill", "submit", "tick", "continue", "set"))
@@ -187,7 +187,7 @@ def test_local_session_carries_the_same_persona_rules_and_tools(clean_env):
                  "1930", "cybercrime.gov.in", "112", "Hindi", "information, not orders", "I4C SOP", "RBI/2026-27/167"):
         assert must in s["instructions"], must
     assert "read_section" in voice.local_session("website")["instructions"]
-    assert {t["name"] for t in s["tools"]} == {"get_progress", "go_to_step", "point_to", "open_help_contacts"}
+    assert {t["name"] for t in s["tools"]} == {"get_progress", "go_to_step", "point_to", "open_help_contacts", "ask_knowledge_base"}
     assert {t["name"] for t in voice.local_session("website")["tools"]} == {"get_page", "read_section", "open_section", "point_to"}
 
 

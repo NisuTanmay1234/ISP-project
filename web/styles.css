@@ -638,3 +638,15 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
 .as-count { margin-left: auto; margin-right: 10px; font-size: .78rem; font-weight: 600; color: #dbe6ff; background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 @media (max-width: 420px) { .as-count { display: none; } }
+
+/* Ask a question (#109), in the Help sheet */
+.ask { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin: 10px 0 14px; background: var(--surface); }
+.ask h3 { margin: 0 0 2px; font-size: 1rem; color: var(--navy); }
+.ask .sub { margin: 0 0 8px; font-size: .86rem; }
+.ask-row { display: flex; gap: 8px; }
+.ask-row input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; }
+.ask-row .btn { width: auto; min-width: 64px; }
+.answer { margin: 10px 0 0; }
+.answer p { margin: 0 0 6px; color: var(--text); }
+.answer-label { font-weight: 700; color: var(--navy) !important; font-size: .86rem; }
+.answer-src { color: var(--muted); }

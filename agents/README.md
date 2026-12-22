@@ -6,7 +6,7 @@ hands its result on through the contracts in `shared/models.py`. Rules come only
 | Folder | What it does | Gives back | Runs on | Prompt | Tests |
 |---|---|---|---|---|---|
 | `coordinator.py` | Runs a case through the agents: intake → triage → guidance, then review, documents and advice | the reply, fields, urgency, guidance | code | | `tests/test_coordination.py` |
-| `intake/` | The Step 1 conversation: reads each answer, asks one question at a time, answers questions and everyday replies, hides any OTP, never invents | fields with a status for the review screen | code rules + local AI for unclear answers (4 s at most) | `prompts/intake.md` | `tests/test_intake.py` |
+| `intake/` | The Step 1 conversation: reads each answer, asks one question at a time, answers questions (fixed answers, else the `rag` assistant) and everyday replies, hides any OTP, never invents | fields with a status for the review screen | code rules + local AI for unclear answers (4 s at most) | `prompts/intake.md` | `tests/test_intake.py` |
 | `triage/` | Scam type, urgency (hours since the loss, threatened or not) and which rules apply | `TriageResult` | rules + local AI suggests the type for "Other" | `prompts/triage.md` | `tests/test_agents.py` |
 | `guidance/` | What to do right now for this kind of scam, checked sentence by sentence for unsafe wording | `Guidance` | fixed, reviewed sentences | | `tests/test_coordination.py` |
 | `review/` | Checks the incident summary before the person confirms it: missing, unlikely or clashing details | `ReviewIssue` list | code | | `tests/test_coordination.py` |
