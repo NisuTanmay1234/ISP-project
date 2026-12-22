@@ -1,4 +1,4 @@
-# 023: The website is the inside of a watch
+# 024: The website is the inside of a watch
 
 **Decision.** One Three.js scene, a mechanical watch movement, sits behind every page of the website. The first hour on its dial is lit,
 a rupee coin rolls through it and a lever stops it. Each page is another place in the same watch, and the eight steps of
