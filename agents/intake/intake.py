@@ -326,7 +326,8 @@ HI_NUM = {w: i + 1 for i, w in enumerate(HI_DEV)}
 ROM_NUM = {_nz(w): i + 1 for i, w in enumerate(HI_ROM)}
 MULT = {"hundred": 100, "sau": 100, "सौ": 100, "thousand": 1000, "hazar": 1000, "hazaar": 1000, "hajar": 1000, "hazzar": 1000,
         "हज़ार": 1000, "हजार": 1000, "lakh": 100000, "lakhs": 100000, "lac": 100000, "lacs": 100000, "laakh": 100000,
-        "लाख": 100000, "crore": 10_000_000, "crores": 10_000_000, "karod": 10_000_000, "करोड़": 10_000_000}
+        "लाख": 100000, "crore": 10_000_000, "crores": 10_000_000, "karod": 10_000_000, "karor": 10_000_000, "करोड़": 10_000_000,
+        "करोड़": 10_000_000, "करोड": 10_000_000}
 HALVES = {"dedh": 1.5, "डेढ़": 1.5, "dhai": 2.5, "ढाई": 2.5}
 RUPEE_WORDS = {"rupees", "rupee", "rs", "rs.", "inr", "rupaye", "rupaiye", "rupiya", "rupay", "रुपये", "रुपए", "रुपया", "₹"}
 NEGATION = {"not", "nahi", "nahin", "no", "नहीं", "ना"}
@@ -419,8 +420,38 @@ def _amount(text: str, loose: bool) -> int | None:
     return v if v and v >= 1 else None
 
 
+UNIT = {"crore": (10_000_000, r"(?:crores?|cr|karod|karor|करोड़|करोड़|करोड)(?![a-z\u0900-\u097F])"),
+        "lakh": (100_000, r"(?:lakhs?|lacs?|laakh|लाख)(?![a-z\u0900-\u097F])")}
+
+
+def _big_amount(t: str, unit: str) -> int | None:
+    """"1.5 crore", "1 crore 20 lakh", "one lakh 20 thousand": digits or words before the unit, plus what follows it."""
+    size, pat = UNIT[unit]
+    for m in re.finditer(pat, t):
+        after = t[m.end():]
+        if re.match(r"\s*(?:" + "|".join(NEGATION) + r")(?![a-z\u0900-\u097F])", after):
+            continue  # "1 crore nahi, 5 lakh"
+        d = re.search(r"(\d+(?:\.\d+)?)\s*$", t[:m.start()])
+        if d and unit == "lakh":
+            continue  # digits before a lakh are read below
+        head = round(float(d[1]) * size) if d else _words_amount(t[:m.end()], False)
+        if not head or (not d and head < size):  # words: an amount said earlier isn't this one
+            continue
+        rest = re.sub(r"^\s*(?:and|aur|और)?\s*", "", after)
+        k = re.match(r"((?:[a-z\u0900-\u097F]+|\d{1,2}(?:\.\d+)?)(?:\s+[a-z\u0900-\u097F]+)?)\s*(?:" + UNIT["lakh"][1]
+                     + r"|(?:k|thousand|hazar|hazaar|हज़?ार)(?![a-z\u0900-\u097F]))", rest)
+        if k and all(_num_word(w) is not None or w in ("sadhe", "saadhe", "साढ़े") for w in k[1].split()):
+            more = _amount_raw(rest, False)
+            head += more if more and more < size else 0
+        return head
+    return None
+
+
 def _amount_raw(text: str, loose: bool) -> int | None:
     t = text.lower().replace(",", "")
+    big = _big_amount(t, "crore") or _big_amount(t, "lakh")
+    if big:
+        return big
     m = re.search(r"(\d+(?:\.\d+)?)\s*(lakh|lac|लाख)", t)
     if m:
         # "1 lakh 20 thousand (and) 500" adds up: don't stop at the lakh part.
