@@ -626,10 +626,10 @@ function view1() {
   const seg = (act, items, cur, keep) => `<div class="seg" role="group">${items.map(([v, l]) => `<button class="${v === cur ? "on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}" ${keep ? "data-no-tr" : ""}>${l}</button>`).join("")}</div>`;
   const busy = I.busy ? "disabled" : "";
   // Hands-free (ADR 019): after the first tap on "Talk hands-free" the assistant speaks, listens, sends and speaks again by itself.
-  const hint = ui.fixWindow ? "Is that right? Say “no” to change it." : I.done ? "That's everything I need. Tap “Review my details” to check them."
+  const hint = ui.fixWindow ? "Is that right? Say “no” to change it." : I.done && !ui.editing ? "That's everything I need. Tap “Review my details” to check them."
     : ui.hfPaused ? (ui.hfNote ? "" : "Hands-free is paused. Type your answer, or tap Resume.") : vstate === "speaking" ? (IS_SAFARI ? "Tap the microphone to interrupt" : "Speak at any time to interrupt")
     : vstate === "listening" ? "I'm listening. Just speak, and I'll send it when you pause." : vstate === "thinking" ? "One moment…" : "Tap the microphone and speak";
-  const hfBtns = I.done ? "" : `<div class="hf-btns" role="group" aria-label="Hands-free">
+  const hfBtns = I.done && !ui.editing ? "" : `<div class="hf-btns" role="group" aria-label="Hands-free">
         ${ui.hfPaused ? `<button class="btn small" data-act="hf-resume">${ui.hfReload ? "Continue talking" : "Resume"}</button>` : `<button class="btn small secondary" data-act="hf-pause">Pause</button>`}
         <button class="btn small secondary" data-act="hf-stop">Stop</button>
         ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">${IS_SAFARI ? "Tap to talk" : "Stop speaking"}</button>` : ""}
@@ -817,7 +817,7 @@ function voiceSelect() {
 function sentences(text) {
   return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
 }
-function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && !S.intake.done && S.step === 1 && S.intake.view === "chat"; }
+function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && (!S.intake.done || ui.editing) && S.step === 1 && S.intake.view === "chat"; }
 function speak(text, onDone) {
   if (!window.speechSynthesis || !text) { if (onDone) onDone(); return; }
   speechSynthesis.cancel();
@@ -961,6 +961,7 @@ function pauseHandsFree(note) { quiet(); ui.hfPaused = true; ui.hfNote = note ||
 function stopHandsFree(note) { quiet(); S.intake.mode = "text"; ui.hfPaused = false; ui.hfNote = note || ""; hfMisses = 0; save(); render(); focusBox(); }
 /** Nothing was heard: say so once and listen again; the second time, pause and let the person type. */
 function heardNothing() {
+  if (ui.editing && S.intake.done) { ui.editing = false; render(); return; } // back from the review, and nothing more to change
   hfMisses++;
   if (hfMisses >= 2) return pauseHandsFree("I couldn't hear you, so hands-free is paused. Type your answer, or tap Resume.");
   ui.hfNote = SORRY; render();
@@ -1952,7 +1953,7 @@ const ACTIONS = {
   replay(el) { const m = S.intake.msgs[+el.dataset.i]; if (m) { sayGen++; speak(m.speech || m.text); } },
   "lang-offer-no"() { S.intake.langOffer = ""; render(); },
   "intake-review"() {
-    quiet(); ui.hfNote = "";
+    quiet(); ui.hfNote = ""; ui.editing = false;
     S.intake.view = "review"; S.intake.review = null; render(true);
   },
   "stop-speaking"() { stopSpeaking(); if (SR && S.intake.mode === "voice") listen(); },
@@ -1970,7 +1971,9 @@ const ACTIONS = {
     const I = S.intake;
     I.view = "chat";
     I.msgs.push({ role: "agent", slot: "more", text: S.lang === "hi" ? "आप क्या जोड़ना या बदलना चाहते हैं? लिखें या बोलें, फिर “मेरी जानकारी देखें” दबाएँ।" : "What would you like to add or change? Type or say it, then tap “Review my details”." });
+    ui.editing = true; // hands-free listens for changes, although every question has been answered (issue #84)
     render(true); scrollChat();
+    if (I.mode === "voice" && !ui.hfPaused) sayQuestion();
   },
   dialled() { /* the link opens the phone dialler; the victim still ticks the box themselves */ },
   chip(el) {
