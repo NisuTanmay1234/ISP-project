@@ -377,3 +377,46 @@ def test_one_time_format_on_screen():
     assert intake.show("datetime", v) == "5 Jan 2027, 3:00 PM" and intake.show("datetime", v, 1) == "5 जनवरी 2027, दोपहर 3:00 बजे"
     r = converse("I clicked a fake link and lost 5000 rupees", "yesterday at 3 pm")
     assert "5 Jan at 3:00 PM" in r["reply"] and "at 3 PM" in r["readback"]  # said aloud, "3 PM" is easier to hear
+
+
+START = "I paid 25000 rupees by Google Pay from SBI yesterday at 2 pm to scam@ybl on a fake link"
+
+
+@pytest.mark.parametrize("said,key,value", [
+    ("It was 30000 not 25000", "amount", 30000), ("Wait, the amount was 30000", "amount", 30000), ("The bank was HDFC not SBI", "bank", "HDFC Bank"),
+    ("Can I change the amount to 30000", "amount", 30000), ("not 25000, it was 30000", "amount", 30000), ("actually the amount was 30000", "amount", 30000),
+    ("not SBI but HDFC", "bank", "HDFC Bank"), ("it wasn't SBI, it was HDFC", "bank", "HDFC Bank"), ("my bank is HDFC", "bank", "HDFC Bank"),
+    ("25000 nahi, 30000 tha", "amount", 30000), ("30000 tha 25000 nahi", "amount", 30000), ("25000 नहीं, 30000 था", "amount", 30000),
+    ("actually it was 30,000 rupees", "amount", 30000), ("wait, it was HDFC", "bank", "HDFC Bank"),
+    ("SBI nahi HDFC", "bank", "HDFC Bank"), ("बैंक HDFC था", "bank", "HDFC Bank"), ("राशि 30000 थी", "amount", 30000), ("amount galat hai, 30000 tha", "amount", 30000),
+    ("change the time to 5 pm", "datetime", "2027-01-05T17:00"), ("it was at 5 pm not 2 pm", "datetime", "2027-01-05T17:00"),
+    ("the date was 4 jan at 2 pm", "datetime", "2027-01-04T14:00"), ("it was PhonePe not Google Pay", "app", "PhonePe"),
+    ("I sent it to other@okaxis not scam@ybl", "payee", "other@okaxis")])
+def test_corrections_to_any_detail(said, key, value):
+    """Issue #87: only replies starting with "no/actually/sorry", about the last answer, were understood."""
+    before = converse(START)
+    r = converse(START, said)
+    assert val(r, key) == value and r["fields"][key]["status"] == "ok", r["reply"]
+    assert "Thanks for correcting me" in r["reply"] and not any(s[0] in r["reply"] for s in intake.RETRIES)
+    assert r["slot"] == "re:" + before["slot"]  # and the same question again
+    others = [k for k in ("amount", "bank", "datetime", "app", "payee") if k != key]
+    assert all(val(r, k) == val(before, k) for k in others)
+    late = converse(START, "no", "skip", said)  # two questions later
+    assert val(late, key) == value
+
+
+@pytest.mark.parametrize("said", [
+    "It was 25000 not 30000", "is the amount 30000?", "he said the amount was 90000", "the bank was closed", "I did not pay by card",
+    "the bank is not helping me", "HDFC bank called me", "I don't have it", "no", "the money is gone", "why was the amount 30000?",
+    "the amount was 25000 and I also paid a 5000 fee"])
+def test_things_that_are_not_corrections(said):
+    a, b = converse(START), converse(START, said)
+    for k in ("amount", "bank", "datetime", "app", "payment", "payee"):
+        assert val(a, k) == val(b, k), k
+
+
+def test_a_detail_said_to_be_wrong_is_asked_for():
+    r = converse(START, "the amount is wrong")
+    assert r["slot"] == "fix_amount" and "right amount" in r["reply"]
+    assert val(converse(START, "the amount is wrong", "30000"), "amount") == 30000
+    assert converse(START, "can I change the bank")["slot"] == "fix_bank"
