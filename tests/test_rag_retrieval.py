@@ -147,10 +147,32 @@ def test_meaning_search_lifts_a_passage_and_stale_vectors_are_ignored(monkeypatc
     path = tmp_path / "embeddings.json"
     path.write_text(json.dumps(data))
     monkeypatch.setattr(retrieve, "EMBEDDINGS", path)
-    retrieve._embeddings.cache_clear()
+    retrieve._saved.cache_clear()
     try:
         assert set(retrieve._embeddings()) == {target}  # the stale one is left out
         hits, _ = retrieve.search("someone is threatening me", embed=lambda q: [1.0, 0.0])
         assert hits[0].passage["id"] == target
     finally:
-        retrieve._embeddings.cache_clear()
+        retrieve._saved.cache_clear()
+
+
+def test_without_saved_vectors_the_server_makes_them_once_and_a_failure_waits(monkeypatch, tmp_path):
+    monkeypatch.setattr(retrieve, "EMBEDDINGS", tmp_path / "missing.json")
+    retrieve._saved.cache_clear()
+    monkeypatch.setattr(retrieve, "_RUNTIME", {"data": None, "failed_at": 0.0})
+    calls = []
+    monkeypatch.setattr(embed, "build_vectors", lambda passages, **kw: calls.append(kw) or None)
+    assert retrieve._embeddings() == {} and retrieve._embeddings() == {}
+    assert len(calls) == 1 and calls[0]["timeout"] <= 8  # failed once: not again for 10 minutes
+    target = retrieve.load()[0]
+    monkeypatch.setattr(retrieve, "_RUNTIME", {"data": None, "failed_at": 0.0})
+    monkeypatch.setattr(embed, "build_vectors", lambda passages, **kw: calls.append(kw) or {
+        "model": "fake", "vectors": {target["id"]: [1.0]}, "hashes": {target["id"]: embed.text_hash(target["text"])}})
+    assert set(retrieve._embeddings()) == {target["id"]} and set(retrieve._embeddings()) == {target["id"]}
+    assert len(calls) == 2  # made once, then kept
+    retrieve._saved.cache_clear()
+
+
+def test_keyword_search_never_builds_vectors(monkeypatch):
+    monkeypatch.setattr(retrieve, "_embeddings", lambda: pytest.fail("no vectors without an embed function"))
+    assert retrieve.search("Should I share my OTP?")[0]
