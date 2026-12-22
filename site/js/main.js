@@ -24,10 +24,13 @@
     if (name === "overview") loadApp();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
     if (toApp) setTimeout(() => {
-      appBase.then((base) => {
+      liveSite.then((live) => {
         if (currentView !== "overview" || location.hash !== "#help") return; // they have moved on
-        if (base !== null) setMax(true); // open the assistant over the whole screen, on the same page
-        else $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
+        if (engine) setMax(true); // open the assistant over the whole screen, on the same page
+        else if (live) { // go to the site that runs the app: signing in and saving need everything in one place
+          history.replaceState(null, "", location.pathname); // so Back comes here, and doesn't send them there again
+          location.assign(live + "/" + (window.SiteLang && window.SiteLang.lang === "hi" ? "?lang=hi" : "") + "#help");
+        } else $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
       });
       try { const box = $("#app-frame").contentDocument.querySelector("#chat-input"); if (box) box.focus({ preventScroll: true }); } catch (e) { /* not loaded yet */ }
     }, 50);
@@ -42,15 +45,16 @@
   function loadApp() {
     const f = $("#app-frame");
     if (!f || f.src) return;
-    appBase.then((base) => {
+    liveSite.then((live) => {
       if (f.src) return;
-      if (base === null) { // no app here and the live one can't be reached: show the recorded walkthrough instead
+      if (!engine) { // no app on this host: show the recorded walkthrough
+        if (live) $("#app-offline-note").textContent = "A recorded walkthrough on a made-up case. For the real one, use “Talk to the assistant”.";
         f.hidden = true; $("#app-offline").hidden = false; $("#app-offline-note").hidden = false; if (maxBtn) maxBtn.hidden = true;
         const v = $("#app-offline video"); if (v && !v.src) v.src = v.dataset.src;
         return;
       }
       const hi = window.SiteLang && window.SiteLang.lang === "hi";
-      f.src = base + f.dataset.src + (hi ? "&lang=hi" : "");
+      f.src = f.dataset.src + (hi ? "&lang=hi" : "");
     });
   }
   // Full screen on the same page (no new browser tab); Esc or the button returns.
@@ -80,10 +84,9 @@
     .then((c) => { if (c && c.scam_types) { engine = c; freshSamples(c.samples); $$(".app-link").forEach((a) => (a.hidden = false)); } })
     .catch(() => {});
 
-  // Where the assistant comes from: this server (""), else the live app (config.js), else nowhere (null).
-  const appBase = appReady.then(() => {
-    if (engine) return "";
-    if (!cfg.liveAppUrl || location.origin === cfg.liveAppUrl) return null;
+  // On a host with no app server (GitHub Pages): the address of the site that runs the app, or null if it can't be reached.
+  const liveSite = appReady.then(() => {
+    if (engine || !cfg.liveAppUrl || location.origin === cfg.liveAppUrl) return null;
     return fetch(cfg.liveAppUrl + "/api/config", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(8000) })
       .then(() => cfg.liveAppUrl, () => null);
   });

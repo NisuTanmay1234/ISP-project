@@ -91,6 +91,7 @@ EXACT = {
     "free · 24 hours": "मुफ़्त · 24 घंटे",
     "Emergency 112": "आपातकाल 112",
     "Open full screen": "पूरी स्क्रीन पर खोलें",
+    "A recorded walkthrough on a made-up case. For the real one, use “Talk to the assistant”.": "एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। असली असिस्टेंट के लिए “असिस्टेंट से बात करें” दबाएँ।",
     "A recorded walkthrough on a made-up case. The live assistant can't be reached right now.": "एक बनाए हुए मामले पर रिकॉर्ड किया गया डेमो। लाइव असिस्टेंट से अभी संपर्क नहीं हो पा रहा है।",
     "Full screen": "पूरी स्क्रीन",
     "Exit full screen": "पूरी स्क्रीन से बाहर",
