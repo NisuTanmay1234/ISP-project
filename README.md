@@ -193,7 +193,7 @@ They expect that fixed date; only `real_date_e2e.js` runs against a plain `pytho
 | `node tests/e2e/handsfree_e2e.js` | Hands-free Step 1: several turns with no taps, silence, Pause/Resume, typing mid-listen, OTP hidden, fallbacks, Hindi, Confirm still a real click |
 | `node tests/e2e/chat_screen_e2e.js` | On an emulated phone: the chat stays at the newest message, typing is not interrupted, the keyboard never opens by itself |
 | `node tests/e2e/sarvam_e2e.js` | The optional Sarvam voice with stand-ins: recording, speaking, falling back to the browser |
-| `node tests/e2e/static_site_e2e.js` | The website on GitHub Pages: opens the live assistant, or the recorded walkthrough if it is unreachable |
+| `node tests/e2e/static_site_e2e.js` | The website on GitHub Pages: “Talk to the assistant” goes to the live site, or shows the recorded walkthrough if it is unreachable |
 | `node tests/e2e/real_date_e2e.js` | With the real clock: today's date in India, examples never in the future, a time later today is asked about in the chat |
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
 | `node tests/e2e/mask_e2e.js` | Account masking in the browser matches Python |
@@ -236,7 +236,7 @@ recent runs failed only because Pages is not switched on for the repository yet.
 4. When it turns green, the site is at **https://nisutanmay1234.github.io/ISP-project/**. Every push to `main` that
    changes `site/` updates it.
 
-GitHub Pages only serves static files, so there the assistant is loaded from the live app (`liveAppUrl` in `site/js/config.js`); if it is unreachable, the website shows the recorded walkthrough. "Try it" uses a simpler in-browser
+GitHub Pages only serves static files, so there “Talk to the assistant” goes to the live site (`liveAppUrl` in `site/js/config.js`); if it is unreachable, the recorded walkthrough is shown. "Try it" uses a simpler in-browser
 copy of the sample cases instead of the live assistant; the live app needs `python3 server.py` (or the Streamlit link).
 
 ### The Streamlit app on Streamlit Community Cloud
