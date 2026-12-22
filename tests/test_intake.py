@@ -328,3 +328,22 @@ def test_crore_amounts(said, rupees):
 
 def test_crore_needs_a_number():
     assert intake._amount("crore of thanks", True) is None and intake._amount("he said I won a crore", False) in (None, 10_000_000)
+
+
+@pytest.mark.parametrize("said", [
+    "A caller from 9876543210 said my account would be blocked and I paid 10000", "he called from 9876543210", "scammer's number 9876543210",
+    "someone called my number from 9876543210", "the number was 9876543210", "I sent 5000 to 9876543210", "मुझे 9876543210 से कॉल आया",
+    "my husband got a call from 9876543210"])
+def test_the_scammers_number_is_not_saved_as_the_persons(said):
+    """Issue #81."""
+    r = intake.turn([{"role": "agent", "slot": "story", "text": ""}, {"role": "user", "text": said}], "en", NOW)
+    assert "phone" not in r["fields"] and "your number" not in r["reply"]
+
+
+@pytest.mark.parametrize("said", [
+    "I lost 5000, my number is 9876543210", "my mobile number: +91 9876543210", "call me on 9876543210", "9876543210 is my number",
+    "mera number 9876543210 hai", "मेरा नंबर 9876543210 है", "मेरा फ़ोन नंबर 9876543210", "मेरा मोबाइल 9876543210",
+    "he called from 9123456780 and my phone number is 9876543210"])
+def test_the_persons_own_number_is_kept(said):
+    r = intake.turn([{"role": "agent", "slot": "story", "text": ""}, {"role": "user", "text": said}], "en", NOW)
+    assert r["fields"]["phone"]["value"] == "9876543210"
