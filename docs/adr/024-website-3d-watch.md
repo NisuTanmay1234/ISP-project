@@ -12,4 +12,8 @@ a rupee coin rolls through it and a lever stops it. Each page is another place i
 - No model or texture files: everything is built in code, about 156 KB compressed.
 - All words, links and features are the ones the site had before. The assistant itself (`web/`) is unchanged.
 
-**Licences.** Three.js (MIT), Anek and JetBrains Mono fonts (OFL), GSAP (free for commercial use under its "no charge" licence, but not an open-source licence).
+**Colours and type** (chosen by the team from six options). Navy with turquoise wheels and accents. Ruby is kept for "Call 1930" and the watch's jewels,
+teal still means done or waiting for the person, amber still means "please check". Fraunces for headings, Inter for reading, Mukta for Hindi.
+The assistant's gold "act now" panels became turquoise with a ruby button, to match.
+
+**Licences.** Three.js (MIT), Fraunces, Inter, Mukta, Caveat and JetBrains Mono fonts (OFL), GSAP (free for commercial use under its "no charge" licence, but not an open-source licence).

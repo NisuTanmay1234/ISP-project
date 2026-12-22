@@ -74,7 +74,7 @@ async function load3d() {
     if (!probe) return root.classList.add("no-3d"); // nothing to draw with: don't even download the scene
     probe.getExtension("WEBGL_lose_context")?.loseContext();
     const { createMovement } = await import("./movement.bundle.js");
-    if (document.fonts) await Promise.race([document.fonts.load('600 20px "Anek"'), new Promise((r) => setTimeout(r, 1200))]);
+    if (document.fonts) await Promise.race([document.fonts.load('600 20px "Inter"'), new Promise((r) => setTimeout(r, 1200))]);
     mv = createMovement(canvas, { lite, force });
     canvas.addEventListener("webglcontextlost", () => { running = false; cancelAnimationFrame(raf); mv = null; root.classList.remove("has-3d"); });
     size(); Object.assign(cur, goal); still();

@@ -59,6 +59,7 @@ async function laptop() {
   await p.click('[data-mode="sandbox"]'); ok(await p.isVisible("#sandbox-gate") && (await p.getAttribute("#sandbox-gate a", "href")) === "login.html?next=%23try", "try it: the sandbox asks to sign in");
   await p.click('.tabs [data-nav="team"]'); await p.waitForTimeout(900);
   ok(await p.locator("#members li").count() === 4 && await p.locator("#qr svg").count() === 1 && await p.locator("#links a").count() === 2, "team: names, QR code and links");
+  ok((await p.textContent("#qr-url")) === "isp-project-sable.vercel.app", "team: the QR code is for the main site");
   // the assistant over the whole screen, and back
   await p.click('.tabs [data-nav="help"]');
   await p.waitForFunction(() => document.body.classList.contains("app-max"), null, { timeout: 8000 });

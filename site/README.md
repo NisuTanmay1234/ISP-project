@@ -68,7 +68,7 @@ The QR code on the Team tab is generated from whatever address the page is opene
 ## Before the booth
 
 - [ ] Fill in booth number, members and contact email in `js/config.js`
-- [ ] Set `publicUrl` in `js/config.js` to the live site address, so the QR code works on visitors' phones
+- [x] `publicUrl` in `js/config.js` is the address in the QR code: the main site on Vercel, which runs the assistant
 - [ ] Run `python3 scripts/booth_data.py` after the last code change, so the numbers are current
 - [ ] Check the targets in `scripts/booth_data.py` match what your group agreed
 - [ ] Add slides/poster links if you have them (the screen recording is already in `assets/demo.mp4`)

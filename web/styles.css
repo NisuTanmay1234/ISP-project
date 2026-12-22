@@ -1,6 +1,6 @@
 /* Golden Hour Assistant: layout follows the v2 wireframes (docs/wireframes). Design system shared with the
    booth website (site/css/site.css): navy for primary actions and headings, teal for positive states,
-   gold for "act now" (1930, urgent advice, deadlines due), soft amber for "please check", red only for errors,
+   turquoise panels with a ruby button for "act now" (1930, urgent advice, deadlines due), soft amber for "please check", red only for errors,
    warm off-white page, white cards. Dark mode follows the device setting (end of this file). */
 
 :root {
@@ -27,7 +27,7 @@
   --red-line: #f0ada2;
   --doc: #fbfcfe;
 
-  /* status (red = error, amber = please check, teal = done; gold "act now" colours are near the end) */
+  /* status (red = error, amber = please check, teal = done; "act now" colours are near the end) */
   --urgent-bg: var(--red-wash); --urgent-line: var(--red-line); --urgent-ink: var(--red);
   --check-bg: var(--amber-wash); --check-line: var(--amber-line); --check-ink: var(--amber);
   --done-bg: var(--teal-wash); --done-line: var(--teal-line); --done-ink: var(--teal);
@@ -431,11 +431,11 @@ body {
   background:
     radial-gradient(60vw 45vw at 0% 0%, rgba(76, 95, 215, 0.14), transparent 70%),
     radial-gradient(50vw 40vw at 100% 20%, rgba(25, 179, 160, 0.14), transparent 70%),
-    radial-gradient(60vw 40vw at 50% 110%, rgba(240, 168, 48, 0.12), transparent 70%), #f4f7fc;
+    radial-gradient(60vw 40vw at 50% 110%, rgba(90, 214, 226, 0.12), transparent 70%), #f4f7fc;
   background-attachment: fixed;
 }
 @media (min-width: 640px) {
-  .phone { border: 1px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, rgba(59,91,219,.4), rgba(25,179,160,.35), rgba(240,168,48,.3)) border-box; box-shadow: 0 40px 80px -40px rgba(27, 63, 139, 0.45); }
+  .phone { border: 1px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, rgba(59, 91, 219,.4), rgba(25, 179, 160,.35), rgba(90, 214, 226,.3)) border-box; box-shadow: 0 40px 80px -40px rgba(27, 63, 139, 0.45); }
 }
 html.embed body { padding: 0; background: #f4f7fc; }
 html.embed .phone { border: 0; border-radius: 0; box-shadow: none; min-height: 100vh; }
@@ -454,8 +454,8 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
 .as-name b { color: #fff; }
 .as-name small { color: #cbd7ee; }
 .as-name small[data-st="listening"] { color: #7fdccc; }
-.as-name small[data-st="speaking"] { color: #f6c56b; }
-.as-mark { background: rgba(255, 255, 255, 0.14); box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset; }
+.as-name small[data-st="speaking"] { color: #8ceef2; }
+.as-mark { background: rgba(255, 255, 255, 0.14); box-shadow: 0 0 0 1px rgba(255, 255, 255,.25) inset; }
 .as-head .seg { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.25); }
 .as-head .seg button { color: #e4ecfb; }
 .as-head .seg button.on { background: #fff; color: #13306a; }
@@ -467,7 +467,7 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
 /* landing */
 .hero-home { position: relative; margin-top: 14px; padding: 26px 20px 22px; border-radius: 18px; color: #e8edf5; overflow: hidden;
   background: radial-gradient(70% 80% at 10% 0%, rgba(76, 95, 215, 0.7), transparent 70%), radial-gradient(60% 70% at 100% 30%, rgba(25, 179, 160, 0.55), transparent 70%), linear-gradient(160deg, #0a1838, #13306a); box-shadow: 0 30px 60px -30px rgba(13, 35, 80, 0.8); }
-.hero-home h1 { background: linear-gradient(100deg, #ffffff 40%, #9fe6db 80%, #f6c56b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-home h1 { background: linear-gradient(100deg, #ffffff 40%, #9fe6db 80%, #8ceef2); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero-home .sub { color: #cbd7ee; }
 .hero-home .eyebrow-sm { color: #7fdccc; }
 .hero-home .btn { background: linear-gradient(120deg, #ffffff, #dff7f3) !important; color: #13306a; }
@@ -476,9 +476,9 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
   background: radial-gradient(circle at 32% 30%, #fff 0%, #b8f0e7 22%, #19b3a0 55%, #0b6f61 100%); }
 .feat-i { background: var(--grad-brand); color: #fff; box-shadow: 0 8px 18px -8px rgba(59, 91, 219, 0.8); }
 .feat:nth-child(3) .feat-i { background: linear-gradient(135deg, #0b8f7d, #19b3a0); }
-.feat:nth-child(4) .feat-i { background: linear-gradient(135deg, #c47512, #f0a830); }
+.feat:nth-child(4) .feat-i { background: linear-gradient(135deg, #0f7f96, #2aa9bc); }
 .guide { border-top: 3px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--grad-brand) border-box; }
-.guide.urgent { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #c63f2a, #f0a830) border-box; border-left: 1px solid transparent; }
+.guide.urgent { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #c8143f, #5fe0e8) border-box; border-left: 1px solid transparent; }
 @media (prefers-reduced-motion: reduce) { .card:hover { transform: none; } }
 
 /* ── Step 1 assistant: live captions, what's noted, replay, calmer voice states ── */
@@ -495,7 +495,7 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
 .lang-offer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; padding: 8px 10px; font-size: .88rem; color: #1d3a7a; background: #f1f6ff; border: 1px solid #d6e2f8; border-radius: 12px; }
 .assistant[data-st="listening"] .mic-big { animation: mic-pulse 1.6s ease-out infinite; }
 @keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 rgba(25, 179, 160, .45), 0 14px 30px -12px rgba(11, 143, 125, .8); } 100% { box-shadow: 0 0 0 18px rgba(25, 179, 160, 0), 0 14px 30px -12px rgba(11, 143, 125, .8); } }
-.assistant[data-st="speaking"] .mic-big { background: linear-gradient(120deg, #c98a1a, #e8b04a); }
+.assistant[data-st="speaking"] .mic-big { background: linear-gradient(120deg, #0f7f96, #2aa9bc); }
 .assistant[data-st="speaking"] .vmeter i { background: #d9a13a; animation: talk 0.9s ease-in-out infinite; height: 6px; }
 .assistant[data-st="speaking"] .vmeter i:nth-child(2n) { animation-delay: .15s; } .assistant[data-st="speaking"] .vmeter i:nth-child(3n) { animation-delay: .3s; }
 @keyframes talk { 0%, 100% { height: 5px; } 50% { height: 18px; } }
@@ -524,33 +524,33 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
   .home-pair > .card { margin: 0; }
 }
 .feats .feat:nth-child(2) .feat-i { background: linear-gradient(135deg, #0b8f7d, #19b3a0); }
-.feats .feat:nth-child(3) .feat-i { background: linear-gradient(135deg, #c47512, #f0a830); }
+.feats .feat:nth-child(3) .feat-i { background: linear-gradient(135deg, #0f7f96, #2aa9bc); }
 @media (min-width: 1024px) { .home-pair { margin-top: 22px; } }
 
-/* ── Colour meanings: gold = act now (1930, urgent), teal = done / safe, red = only errors ── */
+/* ── Colour meanings: turquoise panel + ruby button = act now (1930, urgent), amber = please check, teal = done / safe, red = only errors ── */
 :root {
-  --act-bg: #fff1cc; --act-bg-2: #ffe3a0; --act-line: #f0c46a; --act-ink: #5c3a00;
-  --act-btn: linear-gradient(120deg, #f4c04f, #e39a1f); --act-btn-ink: #3b2500;
+  --act-bg: #e6fafb; --act-bg-2: #c9f3f6; --act-line: #93dde4; --act-ink: #0e4354;
+  --act-btn: linear-gradient(180deg, #d42850, #bb0f3c); --act-btn-ink: #fff;
 }
 .box.urgent { background: linear-gradient(120deg, var(--act-bg), var(--act-bg-2)); border-color: var(--act-line); color: var(--act-ink);
-  box-shadow: 0 10px 24px -16px rgba(200, 140, 20, 0.8); }
+  box-shadow: 0 10px 24px -16px rgba(20, 120, 140, 0.6); }
 .box.urgent b, .box.urgent a { color: var(--act-ink); }
 .box.urgent a { font-weight: 700; }
-.call-strip { background: var(--act-bg); border-color: var(--act-line); border-left: 4px solid #e3a12a; color: var(--act-ink); }
+.call-strip { background: var(--act-bg); border-color: var(--act-line); border-left: 4px solid #c8143f; color: var(--act-ink); }
 .call-strip b { color: var(--act-ink); }
-.guide.urgent { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, #e39a1f, #f6c56b) border-box; }
-.drow.urgent { border-left-color: #e3a12a; background: #fff8e8; }
-.drow.urgent .right { color: #7a4a00; }
+.guide.urgent { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, #c8143f, #5fe0e8) border-box; }
+.drow.urgent { border-left-color: #c8143f; background: #effbfc; }
+.drow.urgent .right { color: #0e4354; }
 a.btn[href^="tel:1930"], .helpline a.btn[href^="tel:1930"] { background: var(--act-btn) !important; color: var(--act-btn-ink); border: 0;
-  box-shadow: 0 8px 18px -10px rgba(214, 140, 20, 0.9); font-weight: 700; }
+  box-shadow: 0 8px 18px -10px rgba(150, 12, 48, 0.9); font-weight: 700; }
 a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-ink); }
-/* a warm "golden hour" glow on the start page */
+/* a soft glow on the start page */
 .hero-home::before { content: ""; position: absolute; left: -15%; top: -40%; width: 75%; height: 120%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(246, 197, 107, 0.32), transparent 70%); }
+  background: radial-gradient(closest-side, rgba(120, 232, 238, 0.32), transparent 70%); }
 .hero-home > * { position: relative; }
 .guide.urgent { border-left: 1px solid transparent; }
-.guide.urgent h2 { color: #7a4a00; }
-.guide.urgent h2::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #e39a1f; box-shadow: 0 0 0 4px rgba(227, 154, 31, 0.2); vertical-align: 1px; }
+.guide.urgent h2 { color: #0e4354; }
+.guide.urgent h2::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #c8143f; box-shadow: 0 0 0 4px rgba(200, 20, 63, 0.2); vertical-align: 1px; }
 
 /* ═════════ Dark mode: follows the device setting ═════════ */
 @media (prefers-color-scheme: dark) {
@@ -563,13 +563,13 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
     --amber: #f2b35a; --amber-wash: #33260d; --amber-line: #7a5a22;
     --red: #ff8f7a; --red-wash: #3a1712; --red-line: #7a3428;
     --doc: #f8fafc;
-    --act-bg: #3a2a0b; --act-bg-2: #4a330c; --act-line: #9b6a1c; --act-ink: #ffd68a;
+    --act-bg: #0d3340; --act-bg-2: #114250; --act-line: #2b7c8a; --act-ink: #a5f1f6;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 10px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
   }
   body { background: radial-gradient(60vw 45vw at 0% 0%, rgba(76, 95, 215, 0.22), transparent 70%),
     radial-gradient(50vw 40vw at 100% 20%, rgba(25, 179, 160, 0.16), transparent 70%),
-    radial-gradient(60vw 40vw at 50% 110%, rgba(240, 168, 48, 0.1), transparent 70%), #0a1224; }
+    radial-gradient(60vw 40vw at 50% 110%, rgba(90, 214, 226, 0.1), transparent 70%), #0a1224; }
   html.embed body { background: #0a1224; }
   /* filled controls keep a saturated blue with white text */
   .btn, .chip[aria-checked="true"], .seg button.on, .composer .send, .as-mark, .progress .now, .toast, .banner, .logo { background: var(--fill); border-color: var(--fill); color: #fff; }
@@ -577,16 +577,16 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
   .btn.secondary { background: var(--surface); color: var(--navy); border-color: var(--border-2); }
   .btn.secondary:hover { background: var(--navy-wash); }
   .as-head .seg button.on { background: #fff; color: #13306a; }
-  @media (min-width: 640px) { .phone { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, rgba(91, 124, 255, 0.5), rgba(25, 179, 160, 0.4), rgba(240, 168, 48, 0.35)) border-box; } }
+  @media (min-width: 640px) { .phone { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, rgba(91, 124, 255, 0.5), rgba(25, 179, 160, 0.4), rgba(90, 214, 226, 0.35)) border-box; } }
   .guide { background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad-brand) border-box; }
-  .guide.urgent { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, #e39a1f, #f6c56b) border-box; }
-  .guide.urgent h2 { color: #ffd68a; }
+  .guide.urgent { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, #c8143f, #5fe0e8) border-box; }
+  .guide.urgent h2 { color: #a5f1f6; }
   /* tinted rows and inputs */
   .input.bad { background: #2a1512; }
   .frow.check, .irow.s-check .input, .drow.check { background: #2a2110; }
   .frow.missing, .frow.bad, .drow.urgent { background: #2a1512; }
   .drow.urgent { background: #2c2210; }
-  .drow.urgent .right { color: #ffd68a; }
+  .drow.urgent .right { color: #a5f1f6; }
   /* the assistant */
   .msg.user { background: linear-gradient(120deg, #1c2b55, #133a3a); border-color: #2c3d6b; color: #dce6ff; }
   .noted { background: linear-gradient(180deg, #142042, var(--surface)); }
@@ -601,13 +601,13 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
   :root { --grad-text: linear-gradient(100deg, #eef2fb 10%, #a9c0ff 55%, #5fd8c4 95%); }
   a.btn[href^="tel:1930"], .helpline a.btn[href^="tel:1930"] { background: var(--act-btn) !important; color: var(--act-btn-ink) !important; border: 0 !important; }
 }
-/* "act now" pills (Act today, Escalating) are gold too */
+/* "act now" pills (Act today, Escalating) match */
 .status.act { background: var(--act-bg); border-color: var(--act-line); color: var(--act-ink); }
 @media (prefers-color-scheme: dark) {
   .box.check { color: #ffd68a; }
   .call-strip b { color: var(--act-ink); }
   .btn:disabled, .btn[aria-disabled="true"] { background: #1a2442; border-color: #26324f; color: #6f7c99; }
-  .drow.urgent .right, .guide.urgent h2 { color: #ffd68a; }
+  .drow.urgent .right, .guide.urgent h2 { color: #a5f1f6; }
 }
 
 /* Call companion (step 5): tick each detail while reading it out; officer's advice on the case */
@@ -623,11 +623,11 @@ a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-i
 .call-now p { margin: 10px 2px 0; font-size: .9rem; line-height: 1.45; color: #e4ecfb; }
 .call-now p b { color: #fff; margin-right: 4px; }
 
-/* "Call 1930 now" on the first screen (ADR 017) follows the colour rule: gold = act now */
-.hero-home .btn.call1930 { background: linear-gradient(120deg, #f4c04f, #e39a1f) !important; border-color: transparent; color: #3b2500 !important;
-  box-shadow: 0 12px 26px -14px rgba(214, 140, 20, 0.95); font-weight: 700; }
-.hero-home .btn.call1930:hover { filter: brightness(1.05); background: linear-gradient(120deg, #f4c04f, #e39a1f) !important; }
-.hero-home .btn.call1930 svg, .hero-home .btn.call1930 .icon-phone { color: #3b2500 !important; stroke: currentColor; }
+/* "Call 1930 now" on the first screen (ADR 017) follows the colour rule for act now */
+.hero-home .btn.call1930 { background: var(--act-btn) !important; border-color: transparent; color: #fff !important;
+  box-shadow: 0 12px 26px -14px rgba(150, 12, 48, 0.95); font-weight: 700; }
+.hero-home .btn.call1930:hover { filter: brightness(1.05); background: var(--act-btn) !important; }
+.hero-home .btn.call1930 svg, .hero-home .btn.call1930 .icon-phone { color: #fff !important; stroke: currentColor; }
 
 /* Quick answers under the current question, and the question counter (issue #60) */
 .quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 4px 12px; }
