@@ -541,7 +541,7 @@ h1 { background: var(--grad-text); -webkit-background-clip: text; background-cli
 .guide.urgent { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, #e39a1f, #f6c56b) border-box; }
 .drow.urgent { border-left-color: #e3a12a; background: #fff8e8; }
 .drow.urgent .right { color: #7a4a00; }
-a.btn[href^="tel:1930"], .helpline a.btn[href^="tel:1930"] { background: var(--act-btn); color: var(--act-btn-ink); border: 0;
+a.btn[href^="tel:1930"], .helpline a.btn[href^="tel:1930"] { background: var(--act-btn) !important; color: var(--act-btn-ink); border: 0;
   box-shadow: 0 8px 18px -10px rgba(214, 140, 20, 0.9); font-weight: 700; }
 a.btn[href^="tel:1930"]:hover { filter: brightness(1.04); color: var(--act-btn-ink); }
 /* a warm "golden hour" glow on the start page */

@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-572 lines and 85 patterns.
+574 lines and 85 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -534,6 +534,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | e.g. Visit the cyber cell with your bank statement | जैसे: अपना बैंक स्टेटमेंट लेकर साइबर सेल जाएँ | |
 | ☐ | Saved with your case. Long numbers are hidden except the last 4 digits. The call is not recorded. | यह आपके केस के साथ सेव होगा। लंबे नंबरों के आख़िरी 4 अंक ही दिखेंगे, बाकी छिपा दिए जाएँगे। कॉल रिकॉर्ड नहीं की जाती। | |
 | ☐ | What the officer told you to do | अधिकारी ने आपको क्या करने को कहा | |
+| ☐ | Trying the app with a made-up case? Please don't call 1930 or file a complaint. Just continue. | ऐप को किसी बनाए हुए मामले से आज़मा रहे हैं? कृपया 1930 पर कॉल न करें और शिकायत दर्ज न करें। बस आगे बढ़ें। | |
+| ☐ | Calling 1930 or filing online is your choice, any time. The app never needs it: you can continue without. | 1930 पर कॉल करना या ऑनलाइन शिकायत करना आपकी मर्ज़ी है, कभी भी। ऐप के लिए यह ज़रूरी नहीं: आप इसके बिना आगे बढ़ सकते हैं। | |
 | ☐ | Already reported? Add the 14-digit number from the SMS (it starts with 3 for a 1930 call, or 2 for cybercrime.gov.in). Not yet? Leave it empty and continue; you can still report later. | शिकायत कर चुके हैं? SMS से 14 अंकों का नंबर जोड़ें (1930 कॉल का नंबर 3 से और cybercrime.gov.in का 2 से शुरू होता है)। अभी नहीं की? इसे ख़ाली छोड़कर आगे बढ़ें; आप बाद में भी शिकायत कर सकते हैं। | |
 | ☐ | Check the acknowledgement number, or leave it empty. | पावती नंबर जाँचें, या इसे ख़ाली छोड़ दें। | |
 | ☐ | You were forced to pay, so this is urgent. | आपको मजबूर करके पैसे दिलवाए गए, इसलिए यह ज़रूरी है। | |

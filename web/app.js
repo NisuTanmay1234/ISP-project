@@ -300,10 +300,10 @@ async function api(method, path, body) {
 }
 
 // Hosted with Supabase (Vercel), saving a case or uploading proof needs an account. The answers so far stay in
-// this tab's sessionStorage, so after signing in the person carries on where they were.
+// this tab's sessionStorage, and sign-in comes back to the assistant, so the person carries on where they were.
 function askToSignIn(msg) {
   toast((msg || "Please sign in to save a case or upload evidence.") + " Opening sign-in…");
-  setTimeout(() => { (window.top || window).location.href = "/login.html"; }, 1800);
+  setTimeout(() => { (window.top || window).location.href = "/login.html?next=" + encodeURIComponent("?open=help"); }, 1800);
 }
 
 function toast(msg) {
@@ -1377,6 +1377,7 @@ function view5() {
   const c = ackCheck(S.ack);
   return `${topbar()}${progress()}${heading(5)}
     ${banner}
+    <div class="box blue" id="report-optional"><b>Trying the app with a made-up case? Please don't call 1930 or file a complaint. Just continue.</b><br><span>Calling 1930 or filing online is your choice, any time. The app never needs it: you can continue without.</span></div>
     <div class="card report-ways">
       <h2>Two official ways to report</h2>
       <div class="helpline"><span><b>Call 1930</b><small>National cyber crime helpline · free · 24 hours</small></span><a class="btn small" href="tel:1930">${esc(t("call"))}</a></div>
