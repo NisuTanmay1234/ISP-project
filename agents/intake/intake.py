@@ -488,9 +488,18 @@ def _utr(text: str) -> str | None:
     return "".join(m.groups()) if m else None
 
 
-def _phone(text: str) -> str | None:
-    m = re.search(r"(?<![\d+])(?:\+91[\s-]?)?([6-9]\d{9})(?!\d)", text)
-    return m[1] if m else None
+_MINE = (r"(?:\bmy\s+(?:own\s+)?(?:phone|mobile|contact|cell|whats\s?app)?\s*(?:number|no\.?|phone|mobile)|\bmer[ae]\s+(?:phone|mobile)?\s*(?:number|no\.?|phone|mobile)"
+         r"|मेरा\s+(?:फ़?ोन|मोबाइल)?\s*(?:नंबर|नम्बर|फ़?ोन|मोबाइल))")
+_NUM10 = r"(?:\+?91[\s-]?)?([6-9]\d{9})(?!\d)"
+OWN_PHONE = re.compile(_MINE + r"\s*(?:is|was|:|-|hai|है)?\s*" + _NUM10
+                       + r"|\b(?:call|reach|contact|text)\s+me\s+(?:back\s+)?(?:on|at)\s+" + _NUM10
+                       + r"|(?<![\d+])" + _NUM10 + r"\s*(?:is|ye|yeh|यह|,)?\s*" + _MINE, re.I)
+
+
+def _own_phone(text: str) -> str | None:
+    """The person's own number, only when they say it is theirs. Any other number may be the scammer's."""
+    m = OWN_PHONE.search(text)
+    return next(g for g in m.groups() if g) if m else None
 
 
 def _payee(text: str) -> str | None:
@@ -732,15 +741,13 @@ def _field(fields: dict, key: str, value, status: str) -> None:
     fields[key] = {"value": value, "status": status}
 
 
-def _skim(fields: dict, text: str, now: datetime, status: str = "check", phone: bool = True) -> None:
+def _skim(fields: dict, text: str, now: datetime, status: str = "check") -> None:
     """Pick up details mentioned in passing; they still need the person's check on the review screen."""
     amt = _amount(text, loose=False)
     _field(fields, "amount", amt, status)
     utr = _utr(text)
     _field(fields, "utr", utr, status)
-    no_utr = re.sub(r"(?<!\d)\d{4}\s?\d{4}\s?\d{4}(?!\d)", "", text)
-    if phone:  # a number said while describing the scammer is theirs, not the person's
-        _field(fields, "phone", _phone(no_utr), status)
+    _field(fields, "phone", _own_phone(text), status)
     bank, _ = demo._find_bank(text)
     _field(fields, "bank", bank, status)
     _field(fields, "app", _app(text), status)
@@ -984,7 +991,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 info["faq"] = _faq(text, fields, now, hi)
             else:
                 _add_to_story(fields, text)
-                _skim(fields, said, now, "check", phone=False)
+                _skim(fields, said, now, "check")
             if "faq" not in info:
                 done.add("followup")
         elif slot in SLOTS:
@@ -1014,7 +1021,7 @@ def turn(messages: list[dict], lang: str, now: datetime) -> dict:
                 elif slot != "story" and tries.get(slot, 0) >= 2:
                     done.add(slot)  # asked twice: leave it for the review screen
                     info["dropped"] = True
-            _skim(fields, said, now, "check", phone=slot not in ("payee", "followup"))
+            _skim(fields, said, now, "check")
         else:  # "more": changes after the review screen
             _skim(fields, said, now, "ok")
         info["future"] = _drop_future(fields, now)
