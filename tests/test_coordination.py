@@ -7,6 +7,7 @@ import pytest
 from agents import coordinator
 from agents.documents import documents
 from agents.guidance import guidance
+from agents.intake import intake
 from agents.review import review
 from agents.shared.models import Attachment
 from tests.test_server import CASE, base, call  # noqa: F401  (shared server fixture)
@@ -114,3 +115,13 @@ def test_new_scam_types_reach_guidance_and_documents():
     assert intake._scam("the instant loan app keeps threatening me") == "Fake loan app"
     for t in demo.SCAM_TYPES[:-1]:
         assert t in guidance.BY_TYPE and t in documents.BY_TYPE and t in intake.FOLLOWUP, t
+
+
+@pytest.mark.parametrize("when,recent", [("today at 9 am", True), ("yesterday evening at 7", False), ("today", False)])
+@pytest.mark.parametrize("lang", ["en", "hi"])
+def test_just_happened_is_only_said_for_a_recent_payment(lang, when, recent):
+    """Issue #85: someone threatened into paying yesterday was told "Because this just happened"."""
+    msgs = [{"role": "agent", "slot": "story", "text": ""},
+            {"role": "user", "text": f"A fake police officer threatened me and I paid 15000 rupees {when}"}]
+    hi, reply = lang == "hi", coordinator.intake_turn(msgs, lang, NOW)["reply"]
+    assert (intake.URGENT_NOW[hi] in reply) == recent and (intake.URGENT_SOON[hi] in reply) != recent

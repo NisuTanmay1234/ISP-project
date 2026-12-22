@@ -171,6 +171,10 @@ URGENT_NOW = ("Because this just happened, calling 1930 now gives the best chanc
               "You can call and come back; everything here stays saved.",
               "क्योंकि यह अभी-अभी हुआ है, अभी 1930 पर कॉल करने से पैसे पर रोक लगने की सबसे अच्छी संभावना है। "
               "आप कॉल करके वापस आ सकते हैं; यहाँ सब कुछ सहेजा रहेगा।")
+URGENT_SOON = ("Calling 1930 as soon as you can still helps: money that is still in an account can be put on hold. "
+               "You can call and come back; everything here stays saved.",
+               "जितनी जल्दी हो सके 1930 पर कॉल करना अब भी मदद करता है: जो पैसा अभी किसी खाते में है, उस पर रोक लग सकती है। "
+               "आप कॉल करके वापस आ सकते हैं; यहाँ सब कुछ सहेजा रहेगा।")
 FAQ = [  # (what the person asks about, answer). Fixed text only; rules come from rules/rulebook.json.
     (r"\b(otp|pin|password|cvv)\b|ओटीपी|पासवर्ड",
      ("No. Never share an OTP, PIN, password or CVV with anyone. Banks, 1930 and the police never ask for them.",
