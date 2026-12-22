@@ -464,5 +464,10 @@ Please record this dispute, take action on the receiving account, and send me a 
   });
 
   // Open the tab in the address (e.g. a shared #try link) once everything above is set up.
-  show(location.hash.slice(1) || "overview");
+  // Back from signing in while saving a case: "?open=help" (not "#help": the sign-in puts its own answer after the #).
+  if (new URLSearchParams(location.search).get("open") === "help") {
+    show("overview");
+    const open = () => { history.replaceState(null, "", location.pathname + "#help"); show("help"); };
+    window.Auth.getUser().then(open, open);
+  } else show(location.hash.slice(1) || "overview");
 })();
