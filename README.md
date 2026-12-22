@@ -199,6 +199,8 @@ They expect that fixed date; only `real_date_e2e.js` runs against a plain `pytho
 | `node tests/e2e/study_e2e.js` | The booth timed test |
 | `node tests/e2e/anvevoice_e2e.js`, `voice_e2e.js`, `local_voice_e2e.js` | The PaisaBodyguard providers (see the voice sections above) |
 
+A test with real voices and phones: [docs/testing/real-voice-test.md](docs/testing/real-voice-test.md).
+
 ## Safety rules
 
 - Only synthetic data: never real screenshots, account numbers, UTRs, UPI IDs, OTPs or PINs.
