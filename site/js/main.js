@@ -24,8 +24,11 @@
     if (name === "overview") loadApp();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
     if (toApp) setTimeout(() => {
-      if (engine) setMax(true); // open the assistant over the whole screen, on the same page
-      else $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
+      appBase.then((base) => {
+        if (currentView !== "overview" || location.hash !== "#help") return; // they have moved on
+        if (base !== null) setMax(true); // open the assistant over the whole screen, on the same page
+        else $("#app-stage").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
       try { const box = $("#app-frame").contentDocument.querySelector("#chat-input"); if (box) box.focus({ preventScroll: true }); } catch (e) { /* not loaded yet */ }
     }, 50);
     else window.scrollTo({ top: 0 });
@@ -39,14 +42,15 @@
   function loadApp() {
     const f = $("#app-frame");
     if (!f || f.src) return;
-    appReady.then(() => {
-      if (!engine) { // no server here (e.g. the public website): show the recorded walkthrough instead
+    appBase.then((base) => {
+      if (f.src) return;
+      if (base === null) { // no app here and the live one can't be reached: show the recorded walkthrough instead
         f.hidden = true; $("#app-offline").hidden = false; $("#app-offline-note").hidden = false; if (maxBtn) maxBtn.hidden = true;
         const v = $("#app-offline video"); if (v && !v.src) v.src = v.dataset.src;
         return;
       }
       const hi = window.SiteLang && window.SiteLang.lang === "hi";
-      f.src = f.dataset.src + (hi ? "&lang=hi" : "");
+      f.src = base + f.dataset.src + (hi ? "&lang=hi" : "");
     });
   }
   // Full screen on the same page (no new browser tab); Esc or the button returns.
@@ -75,6 +79,14 @@
     .then((r) => (r.ok ? r.json() : null))
     .then((c) => { if (c && c.scam_types) { engine = c; freshSamples(c.samples); $$(".app-link").forEach((a) => (a.hidden = false)); } })
     .catch(() => {});
+
+  // Where the assistant comes from: this server (""), else the live app (config.js), else nowhere (null).
+  const appBase = appReady.then(() => {
+    if (engine) return "";
+    if (!cfg.liveAppUrl || location.origin === cfg.liveAppUrl) return null;
+    return fetch(cfg.liveAppUrl + "/api/config", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(8000) })
+      .then(() => cfg.liveAppUrl, () => null);
+  });
 
   // ── 3D tilt that follows the pointer (devices, screenshots, QR card) ──
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && matchMedia("(pointer: fine)").matches) {
