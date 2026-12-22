@@ -1,6 +1,8 @@
 """Step 1 intake: reads answers, never invents, never keeps an OTP, asks again when unclear, sounds like a person."""
 from datetime import datetime
 
+import pytest
+
 from agents.guidance import guidance
 from agents.intake import intake
 
@@ -310,3 +312,19 @@ def test_lakh_plus_thousand_adds_up():
              "1 lakh 20 thousand rupees, utr 412345678901": 120000}
     for text, want in cases.items():
         assert it._amount(text, True) == want, text
+
+
+@pytest.mark.parametrize("said,rupees", [
+    ("Rs 1 crore", 10_000_000), ("₹1.5 crore", 15_000_000), ("1 crore 20 lakh", 12_000_000), ("1 crore rupees", 10_000_000),
+    ("1 करोड़", 10_000_000), ("2 करोड़ रुपये", 20_000_000), ("1 crore and 20 lakh 50 thousand", 12_050_000), ("3 crores", 30_000_000),
+    ("Rs.2cr", 20_000_000), ("1 karod 5 lakh", 10_500_000), ("ek crore 20 lakh", 12_000_000), ("ek crore bees lakh", 12_000_000),
+    ("1 crore twenty lakh", 12_000_000), ("1 crore 50 thousand", 10_050_000), ("एक करोड़ बीस लाख", 12_000_000),
+    ("one lakh 20 thousand", 120_000), ("1 crore nahi, 5 lakh", 500_000), ("I lost 1 crore on 5 jan, utr 412345678901", 10_000_000),
+    ("20 lakh", 2_000_000), ("dedh crore", 15_000_000), ("0.5 crore", 5_000_000), ("50 thousand", 50_000)])
+def test_crore_amounts(said, rupees):
+    """Issue #88: a digit before "crore" was read as rupees (Rs 1 crore became ₹1)."""
+    assert intake._amount(said, False) == intake._amount(said, True) == rupees
+
+
+def test_crore_needs_a_number():
+    assert intake._amount("crore of thanks", True) is None and intake._amount("he said I won a crore", False) in (None, 10_000_000)
