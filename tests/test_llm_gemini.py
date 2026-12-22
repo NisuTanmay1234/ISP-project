@@ -77,3 +77,83 @@ def test_the_key_is_not_in_the_reply_or_error(key):
     with pytest.raises(llm.LLMUnavailable) as e:
         llm.chat("s", "u", opener=opener)
     assert "test-key-not-real" not in str(e.value)
+
+
+# ---------- One key per agent (ADR 025) ----------
+
+@pytest.fixture
+def no_keys(monkeypatch):
+    for name in ["GEMINI_API_KEY", "GEMINI_MODEL"] + [f"GEMINI_{k}_{a.upper()}" for k in ("API_KEY", "MODEL")
+                                                      for a in llm.AGENTS]:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(llm, "load_dotenv", lambda *a, **k: None)  # a laptop's .env never leaks into the tests
+    return monkeypatch
+
+
+def test_each_agent_uses_its_own_key_else_the_shared_one(no_keys):
+    no_keys.setenv("GEMINI_API_KEY", "shared-fake")
+    no_keys.setenv("GEMINI_API_KEY_CHECKER", "checker-fake")
+    assert llm.gemini_key("checker") == "checker-fake" and llm.key_source("checker") == "own"
+    assert llm.gemini_key("drafter") == "shared-fake" and llm.key_source("drafter") == "shared"
+    assert not llm.checker_shares_drafter_key()
+
+
+def test_the_request_carries_that_agents_key_and_model(no_keys):
+    no_keys.setenv("GEMINI_API_KEY_RAG", "rag-fake")
+    no_keys.setenv("GEMINI_MODEL_RAG", "gemini-rag-model")
+    seen = {}
+
+    def opener(req, timeout):
+        seen["auth"], seen["model"] = req.headers.get("Authorization"), json.loads(req.data)["model"]
+        return FakeResponse(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+
+    assert llm.chat("s", "u", opener=opener, agent="rag") == "ok"
+    assert seen == {"auth": "Bearer rag-fake", "model": "gemini-rag-model"}
+
+
+def test_an_agent_without_any_key_does_not_borrow_another_agents_key(no_keys):
+    no_keys.setenv("GEMINI_API_KEY_DRAFTER", "drafter-fake")
+    no_keys.setenv("LOCAL_LLM_URL", "http://127.0.0.1:9/v1")  # no local model either
+    llm._cache.update(at=0.0, model=None)
+    assert llm.gemini_key("checker") is None and llm.key_source("checker") is None
+    assert not llm.available("checker") and llm.available("drafter")
+    assert llm.provider() == "gemini"  # the site as a whole has Gemini on
+    llm._cache.update(at=0.0, model=None)
+
+
+def test_one_shared_key_is_reported_as_shared_by_checker_and_drafter(no_keys):
+    no_keys.setenv("GEMINI_API_KEY", "shared-fake")
+    assert llm.checker_shares_drafter_key()
+
+
+def test_an_unknown_agent_name_is_a_mistake(no_keys):
+    with pytest.raises(ValueError):
+        llm.gemini_key("drafterr")
+
+
+def test_config_shows_ai_on_or_off_per_agent_and_never_a_key(no_keys):
+    import server
+    no_keys.setenv("GEMINI_API_KEY_INTAKE", "intake-fake-key")
+    no_keys.setenv("GEMINI_API_KEY_CHECKER", "checker-fake-key")
+    cfg = server.api_config()
+    assert cfg["ai"] == "gemini"
+    assert cfg["ai_agents"]["intake"] == {"on": True, "key": "own"}
+    assert cfg["ai_agents"]["checker"]["key"] == "own" and cfg["ai_agents"]["triage"]["key"] is None
+    assert set(cfg["ai_agents"]) == set(llm.AGENTS)
+    assert "fake-key" not in json.dumps(cfg)
+
+
+def test_drafts_use_templates_when_the_checker_has_no_model(no_keys):
+    """The Checker is always a separate call: no Checker key (and no local model) means no AI draft at all."""
+    import server
+    from datetime import datetime
+    no_keys.setenv("GEMINI_API_KEY_DRAFTER", "drafter-fake")
+    no_keys.setenv("LOCAL_LLM_URL", "http://127.0.0.1:9/v1")
+    llm._cache.update(at=0.0, model=None)
+    called = []
+    no_keys.setattr(llm, "chat", lambda *a, **k: called.append(k) or "{}")
+    d = server.build_drafts({"scam_type": "Fake KYC call", "when": "today", "coerced": "no", "story": "KYC call."},
+                            {"bank": "State Bank of India", "utr": "412809375521", "payee": "refund.help@ybl"},
+                            datetime(2027, 1, 5, 14, 5), 25000)
+    assert d["agents"]["drafter"] == "template" and not [k for k in called if k.get("agent") in ("drafter", "checker")]
+    llm._cache.update(at=0.0, model=None)

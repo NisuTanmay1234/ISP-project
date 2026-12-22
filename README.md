@@ -164,7 +164,7 @@ cp .env.example .env             # then edit VOICE_PROVIDER, ANVEVOICE_EMBED_ID,
 
 The Triage, Drafter and separate Checker run on a free local model when `scripts/local_voice/run.sh` is running
 ([ADR 014](docs/adr/014-local-ai-agents.md)); otherwise fixed templates and code checks stand in. No Anthropic key is
-used by the current code (on the deployed site, `GEMINI_API_KEY` switches the agents to Google Gemini: ADR 023).
+used by the current code (on the deployed site, `GEMINI_API_KEY` switches the agents to Google Gemini: ADR 023; each agent can have its own key, `GEMINI_API_KEY_<AGENT>`: ADR 025).
 Never commit `.env` or any key. If a key leaks, revoke it at once.
 
 ## Run

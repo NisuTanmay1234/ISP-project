@@ -94,6 +94,26 @@ class Guidance(BaseModel):
     note: str
 
 
+class Source(BaseModel):
+    id: str
+    document: str
+    url: Optional[str] = None
+
+
+class Answer(BaseModel):
+    """A reply of the question assistant (agents/rag/assistant.py, #109). Numbers and dates come from params,
+    filled by code; citations are ids of passages the search returned."""
+    type: Literal["in_scope", "general", "refuse"]
+    answer: str
+    citations: list[str] = []
+    params: dict[str, str] = {}
+    follow_up: str = ""
+    confidence: float = Field(ge=0, le=1)
+    mode: Literal["ai", "retrieval"]
+    label: str = ""  # "General advice, not from the official rules." for type general
+    sources: list[Source] = []
+
+
 class ReviewIssue(BaseModel):
     """A problem with the confirmed summary (Review agent, agents/review/review.py)."""
     field: str
