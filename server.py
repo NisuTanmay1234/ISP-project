@@ -579,6 +579,7 @@ def api_config() -> dict:
                         "sms": s["sms"]})
     return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
             "better_voice": sarvam.enabled(),
+            "ai": llm.provider(),  # "gemini" (key set on the host), "local", or None: code stand-ins
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
 
