@@ -188,7 +188,7 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, 
     key = hashlib.sha256(json.dumps([facts, story], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if key in _AI_TEXTS:
         return _AI_TEXTS[key]
-    info = {"mode": "ai", "model": llm.model_name(), "drafter": "ai", "checker": "code + ai", "redrafted": False}
+    info = {"mode": "ai", "model": llm.model_name(agent="drafter"), "drafter": "ai", "checker": "code + ai", "redrafted": False}
     result: tuple[dict | None, dict]
     try:
         texts = drafter_agent.write_texts(facts, story)
@@ -246,7 +246,8 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
 
     agents_info = {"mode": "code", "drafter": "template", "checker": "code", "signals": tri_info["signals"],
                    "triage": tri_info["agent"]}
-    if llm.available():
+    # The Drafter and the separate Checker both need a model; if either is missing, the templates are used.
+    if llm.available("drafter") and llm.available("checker"):
         facts = {"amount": f"₹{prechecks.fmt_inr(amount)}", "date_time": f"{dt:%d %B %Y, %H:%M}", "bank": details["bank"],
                  "utr": utr or "not yet known", "paid_to": demo.mask(payee, account=True) or "not known",
                  "paid_by": channel or "not known",
@@ -579,7 +580,10 @@ def api_config() -> dict:
                         "sms": s["sms"]})
     return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
             "better_voice": sarvam.enabled(),
-            "ai": llm.provider(),  # "gemini" (key set on the host), "local", or None: code stand-ins
+            "ai": llm.provider(),  # "gemini" (a key set on the host), "local", or None: code stand-ins
+            # per agent: AI on or off, and whether it has its own key; never a key (ADR 024)
+            "ai_agents": {a: {"on": llm.available(a), "key": llm.key_source(a)} for a in llm.AGENTS},
+            "ai_checker_shares_drafter_key": llm.checker_shares_drafter_key(),
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
 
