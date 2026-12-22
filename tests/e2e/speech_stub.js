@@ -13,7 +13,7 @@
  * Every start is logged in window.__starts with whether the assistant's last sentence had finished.
  */
 function speechStub(opts) {
-  const o = Object.assign({ wordMs: 30, charMs: 2, minMs: 60, hf: {}, noRecognition: false }, opts || {});
+  const o = Object.assign({ wordMs: 30, charMs: 2, minMs: 60, hf: {}, noRecognition: false, noVoice: false }, opts || {});
   window.GHA_HF = o.hf; // short timings for hands-free (web/app.js reads these on load)
   window.__plan = []; window.__fixPlan = []; window.__bargePlan = []; window.__starts = []; window.__recs = []; window.__utter = []; window.__taps = 0;
   window.__speaking = false;
@@ -40,7 +40,7 @@ function speechStub(opts) {
   Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
     getVoices: () => voices,
     cancel() { q.length = 0; if (cur) cur.__cancelled = true; cur = null; window.__speaking = false; },
-    speak(u) { window.__utter.push(u); q.push(u); if (!cur) next(); },
+    speak(u) { window.__utter.push(u); if (o.noVoice) return; q.push(u); if (!cur) next(); },
   } });
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
 

@@ -630,7 +630,7 @@ function view1() {
     : ui.hfPaused ? (ui.hfNote ? "" : "Hands-free is paused. Type your answer, or tap Resume.") : vstate === "speaking" ? (IS_SAFARI ? "Tap the microphone to interrupt" : "Speak at any time to interrupt")
     : vstate === "listening" ? "I'm listening. Just speak, and I'll send it when you pause." : vstate === "thinking" ? "One moment…" : "Tap the microphone and speak";
   const hfBtns = I.done ? "" : `<div class="hf-btns" role="group" aria-label="Hands-free">
-        ${ui.hfPaused ? `<button class="btn small" data-act="hf-resume">Resume</button>` : `<button class="btn small secondary" data-act="hf-pause">Pause</button>`}
+        ${ui.hfPaused ? `<button class="btn small" data-act="hf-resume">${ui.hfReload ? "Continue talking" : "Resume"}</button>` : `<button class="btn small secondary" data-act="hf-pause">Pause</button>`}
         <button class="btn small secondary" data-act="hf-stop">Stop</button>
         ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">${IS_SAFARI ? "Tap to talk" : "Stop speaking"}</button>` : ""}
       </div>`;
@@ -821,6 +821,7 @@ function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && !S.in
 function speak(text, onDone) {
   if (!window.speechSynthesis || !text) { if (onDone) onDone(); return; }
   speechSynthesis.cancel();
+  let started = false;
   const gen = ++sayGen, parts = sentences(text), v = pickVoice(S.lang);
   parts.forEach((part, i) => {
     const u = new SpeechSynthesisUtterance(part);
@@ -831,7 +832,7 @@ function speak(text, onDone) {
     const ask = /[?？]\s*$/.test(part);
     u.pitch = ask ? 1.1 : [1.02, 0.97, 1.04, 0.99][i % 4];
     if (ask) u.rate -= 0.04; // questions a touch slower, so they are easy to follow
-    if (i === 0) u.onstart = () => { if (gen !== sayGen) return; setV("speaking"); render(); startBargeIn(text); };
+    if (i === 0) u.onstart = () => { if (gen !== sayGen) return; started = true; setV("speaking"); render(); startBargeIn(text); };
     if (i === parts.length - 1) u.onend = () => {
       if (gen !== sayGen || vstate !== "speaking") return;
       stopBargeIn(); setV("idle"); render();
@@ -840,6 +841,13 @@ function speak(text, onDone) {
     };
     speechSynthesis.speak(u); // one sentence each: starts sooner, and long speech isn't cut off
   });
+  // a device with no working voice must not leave the person waiting: carry on as if it had been said (it is on screen)
+  setTimeout(() => { if (started || gen !== sayGen) return; sayGen++; speechSynthesis.cancel(); if (onDone) onDone(); else if (handsFree()) listen(); }, HF.noVoiceMs);
+}
+/** Say the current question, then listen for the answer. */
+function sayQuestion() {
+  const last = S.intake.msgs.filter((m) => m.role === "agent").pop();
+  if (last && window.speechSynthesis) speak(last.speech || last.text); else if (SR && handsFree()) listen();
 }
 function stopSpeaking() { sayGen++; stopBargeIn(); if (window.speechSynthesis) speechSynthesis.cancel(); setV("idle"); render(); }
 
@@ -935,7 +943,7 @@ function answerTo(rest, text, alts) {
 const SAYS_YES = /^\W*(yes|yeah|yep|right|correct|that'?s right|ok(ay)?|haan|ha|ji|sahi|हाँ|हां|जी|सही)\W*$/i;
 /* ---------- hands-free listening (ADR 019) ----------
  * Timings in milliseconds; a test can set window.GHA_HF before the page loads to make them short. */
-const HF = Object.assign({ silenceMs: 1400, patientMs: 2000, noSpeechMs: 8000, capMs: 60000, fixMs: 3000 }, window.GHA_HF || {});
+const HF = Object.assign({ silenceMs: 1400, patientMs: 2000, noSpeechMs: 8000, capMs: 60000, fixMs: 3000, noVoiceMs: 4000 }, window.GHA_HF || {});
 const MIC_FATAL = ["not-allowed", "service-not-allowed", "audio-capture", "network"]; // voice can't work here: go back to typing
 const SORRY = "Sorry, I didn't catch that. Please say it again, or type it.";
 let hfMisses = 0, recTimers = [];
@@ -1022,7 +1030,7 @@ function listen(heardSoFar = "", opts = {}) {
   setV("listening");
   render();
   if (join(said).trim()) live(join(said));
-  if (!IS_SAFARI && !rest) startMeter(); // in Safari a second microphone user stops the speech recognition
+  if (!IS_SAFARI && !TOUCH && !rest) startMeter(); // a second microphone user stops recognition in Safari, and can move the sound to the earpiece on Android
 }
 /** The confirmed answers fill in steps 2 and 4, so nobody types them twice. */
 function applyIntake() {
@@ -1934,12 +1942,7 @@ const ACTIONS = {
   },
   "chat-mic"() { hfMisses = 0; if (vstate === "speaking") stopSpeaking(); if (SR) listen(); },
   "hf-pause"() { pauseHandsFree(""); },
-  "hf-resume"() { // ask the last question again, then listen
-    ui.hfPaused = false; ui.hfNote = ""; hfMisses = 0;
-    const last = S.intake.msgs.filter((m) => m.role === "agent").pop();
-    render();
-    if (last && window.speechSynthesis) speak(last.speech || last.text); else if (SR) listen();
-  },
+  "hf-resume"() { ui.hfPaused = ui.hfReload = false; ui.hfNote = ""; hfMisses = 0; render(); sayQuestion(); },
   "hf-stop"() { stopHandsFree(""); },
   quick(el) {
     if (S.intake.busy) return;
@@ -1956,10 +1959,11 @@ const ACTIONS = {
   "set-mode"(el) {
     if (el.dataset.v === "text") return stopHandsFree("");
     // "Talk hands-free": this one real tap lets the browser use the microphone and speech; from here the
-    // assistant listens, sends and replies by itself until it has what it needs (ADR 019)
+    // assistant speaks, listens, sends and replies by itself until it has what it needs (ADR 019)
     S.intake.mode = "voice"; ui.hfPaused = false; ui.hfNote = ""; hfMisses = 0;
-    if (SR && !S.intake.busy && !rec) { save(); render(); listen(); return; }
+    ui.hfReload = false;
     save(); render();
+    if (!S.intake.busy && !rec) sayQuestion(); // inside the tap, so iPhones allow it to speak
   },
   "set-lang"(el) { S.intake.langOffer = ""; if (S.lang !== el.dataset.v) ACTIONS.lang(); else render(); },
   "intake-back"() {
@@ -2312,6 +2316,12 @@ window.GHA = {
   if (S.step > S.max) S.step = S.max;
   const urlLang = new URLSearchParams(location.search).get("lang");
   if (urlLang === "hi" || urlLang === "en") S.lang = urlLang; // e.g. opened from the booth site in Hindi
+  const I = S.intake;
+  I.busy = false; // a reply that was on its way when the page was closed won't come
+  if (S.step === 1 && I.view === "chat" && I.mode === "voice" && !I.done) { // browsers need a tap before the page may speak
+    if (SR) { ui.hfPaused = ui.hfReload = true; ui.hfNote = "Tap “Continue talking” and I'll ask again."; } else I.mode = "text";
+  }
   render();
+  if (S.step === 1 && S.screen === "flow" && I.view === "chat" && I.msgs.length && I.msgs[I.msgs.length - 1].role === "user") intakeTurn(""); // answer it now
   if (new URLSearchParams(location.search).get("study") === "1" && !STUDY) openOverlay({ kind: "study-consent" });
 })();

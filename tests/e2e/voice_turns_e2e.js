@@ -45,9 +45,12 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
   await p.waitForSelector(".msg.agent");
   const n0 = await p.locator(".msg").count();
 
-  // Talk: listening starts straight away; first it reads back what it noted, in Lekha's voice
+  // Talk: the tap makes it say the question, then it listens (issue #80); after the answer it reads back what it noted, in Lekha's voice
   await p.evaluate(() => window.__plan.push({ say: "I clicked a refund link and lost 5000 rupees" }));
   await p.click('[data-act="set-mode"][data-v="voice"]');
+  await p.waitForFunction(() => window.__utter.length > 0 && document.querySelector(".assistant").dataset.st === "speaking");
+  ok(/What happened/.test(await p.evaluate(() => window.__utter.map((u) => u.text).join(" "))), "the tap makes it say the question");
+  await p.evaluate(() => { const u = window.__utter[window.__utter.length - 1]; window.__utter = []; u.onend(); });
   await p.waitForFunction((n) => document.querySelectorAll(".msg").length >= n + 2 && !document.querySelector(".typing"), n0);
   await p.waitForFunction(() => window.__utter.length > 0);
   let spoken = await p.evaluate(() => window.__utter.map((u) => ({ text: u.text, voice: u.voice && u.voice.name, rate: u.rate })));

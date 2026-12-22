@@ -6,7 +6,7 @@ Reviewer name: ____________  Date: ____________
 
 Kept in English on purpose: the NCRP fields and bank letters (the portal and banks take English), rule source names, bank names, and words people say as they are (UPI, UTR, OTP, PIN, NCRP, SMS, ID).
 
-569 lines and 85 patterns.
+571 lines and 85 patterns.
 
 | ✓ | English | Hindi | Better Hindi |
 |---|---|---|---|
@@ -27,6 +27,8 @@ Kept in English on purpose: the NCRP fields and bank letters (the portal and ban
 | ☐ | Voice | आवाज़ | |
 | ☐ | Choose the assistant's voice | असिस्टेंट की आवाज़ चुनें | |
 | ☐ | Speak at any time to interrupt | बीच में कभी भी बोल सकते हैं | |
+| ☐ | Continue talking | बातचीत जारी रखें | |
+| ☐ | Tap “Continue talking” and I'll ask again. | “बातचीत जारी रखें” दबाएँ, मैं फिर से पूछूँगी। | |
 | ☐ | Tap to talk | बोलने के लिए दबाएँ | |
 | ☐ | Tap the microphone to interrupt | बीच में बोलने के लिए माइक्रोफ़ोन दबाएँ | |
 | ☐ | I'm listening. Tap again when you're done. | मैं सुन रही हूँ। बोल लें, फिर दोबारा दबाएँ। | |
