@@ -12,6 +12,10 @@ the Checker that checks it would run under the same key, quota and logs.
 - Each reads its own key, `GEMINI_API_KEY_<AGENT>` (e.g. `GEMINI_API_KEY_CHECKER`), and falls back to the
   shared `GEMINI_API_KEY` when its own isn't set. It never borrows another agent's key.
 - The embed agent also reads `GEMINI_API_KEY_EMBEB`, the name the key was saved under on Vercel (`llm.ALIASES`).
+- Model names get retired (on 22 Dec 2026 `gemini-2.5-flash-lite` answered HTTP 404 on the live site, so every
+  agent quietly used its code stand-in). On a 404, unless the owner set `GEMINI_MODEL*`, the server lists the models
+  the key may use, picks the newest stable flash-lite (else flash; `llm.pick_model`), remembers it and retries once.
+  The embedding model is found the same way. `/api/config` shows `ai_model` (a name, never a key).
 - The model can be changed per agent with `GEMINI_MODEL_<AGENT>`, else `GEMINI_MODEL`, else the default.
 - Every call names its agent: `llm.chat(..., agent="checker")`, `llm.available("drafter")`.
 - AI drafts are made only when both the Drafter and the Checker have a model; otherwise the tested templates

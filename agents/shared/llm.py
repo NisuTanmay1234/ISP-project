@@ -29,6 +29,42 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"  # Gemini
 GEMINI_DEFAULT_MODEL = "gemini-2.5-flash-lite"  # free tier, fast; override with GEMINI_MODEL
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never via a system proxy
 _cache: dict = {"at": 0.0, "model": None}
+# Google retires model names (gemini-2.5-flash-lite answered 404 on the live site in Dec 2026). When the default
+# model is gone, the server asks Google which models the key may use and keeps the best match here (ADR 025).
+_picked: dict[str, str] = {}
+_SKIP = ("preview", "exp", "image", "tts", "audio", "live", "thinking", "vision", "learnlm", "gemma", "aqa", "native")
+
+
+def pick_model(ids: list[str], kind: str = "flash-lite") -> str | None:
+    """The newest stable Gemini model of this kind from Google's list (e.g. "gemini-3.1-flash-lite"), else the newest
+    stable "flash", else a preview of the kind. Pure: tested without a network."""
+    names = [i.split("/", 1)[-1] for i in ids if isinstance(i, str)]
+
+    def version(n: str) -> tuple:
+        m = re.match(r"gemini-(\d+)(?:\.(\d+))?", n)
+        return (int(m.group(1)), int(m.group(2) or 0)) if m else (0, 0)
+
+    def best(cands: list[str]) -> str | None:
+        # newest version first; then the plain name ("gemini-3.1-flash-lite") before dated ones ("...-001")
+        return max(cands, key=lambda n: (version(n), -len(n)), default=None)
+
+    stable = [n for n in names if n.startswith("gemini-") and not any(w in n for w in _SKIP)]
+    if kind == "embedding":
+        return best([n for n in names if "embedding" in n and "exp" not in n])
+    lite = [n for n in stable if n.endswith(kind) or re.search(re.escape(kind) + r"(-\d+)?$", n)]
+    flash = [n for n in stable if re.search(r"-flash(-\d+)?$", n)]
+    preview = [n for n in names if kind in n and "preview" in n and not any(w in n for w in _SKIP if w != "preview")]
+    return best(lite) or best(flash) or best(preview)
+
+
+def list_models(key: str, opener=None) -> list[str]:
+    req = urllib.request.Request(GEMINI_URL + "/models", headers={"Authorization": "Bearer " + key})
+    try:
+        with (opener or urllib.request.urlopen)(req, timeout=6) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        return [m.get("id", "") for m in data.get("data", []) if isinstance(m, dict)]
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, AttributeError):
+        return []
 
 
 class LLMUnavailable(Exception):
@@ -101,7 +137,7 @@ def checker_shares_drafter_key() -> bool:
 def model_name(opener=_DIRECT.open, agent: str | None = None) -> str | None:
     """The model this agent uses, or None if there is none. The local check is cached for 20 s."""
     if gemini_key(agent):
-        return _agent_env("GEMINI_MODEL", agent) or GEMINI_DEFAULT_MODEL
+        return _agent_env("GEMINI_MODEL", agent) or _picked.get("chat") or GEMINI_DEFAULT_MODEL
     if time.time() - _cache["at"] < 20:
         return _cache["model"]
     model = None
@@ -129,8 +165,22 @@ def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float,
     req = urllib.request.Request(GEMINI_URL + "/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + gemini_key(agent)})
     try:
-        with (opener or urllib.request.urlopen)(req, timeout=min(timeout, 25)) as r:
-            data = json.loads(r.read().decode("utf-8"))
+        try:
+            with (opener or urllib.request.urlopen)(req, timeout=min(timeout, 25)) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            # 404: this model name was retired. Unless the owner chose the model, find one the key may use, once.
+            if e.code != 404 or _agent_env("GEMINI_MODEL", agent) or "chat" in _picked:
+                raise
+            new = pick_model(list_models(gemini_key(agent), opener))
+            if not new or new == body["model"]:
+                raise
+            _picked["chat"] = new
+            body["model"] = new
+            req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="POST",
+                                         headers=dict(req.header_items()))
+            with (opener or urllib.request.urlopen)(req, timeout=min(timeout, 25)) as r:
+                data = json.loads(r.read().decode("utf-8"))
         text = data["choices"][0]["message"].get("content") or ""
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
         # includes the free tier's daily limit (HTTP 429): the agents fall back to their code stand-ins

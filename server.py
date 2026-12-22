@@ -584,6 +584,7 @@ def api_config() -> dict:
             # per agent: AI on or off, and whether it has its own key; never a key (ADR 025)
             "ai_agents": {a: {"on": llm.available(a), "key": llm.key_source(a)} for a in llm.AGENTS},
             "ai_checker_shares_drafter_key": llm.checker_shares_drafter_key(),
+            "ai_model": llm.model_name(agent="rag") if llm.provider() == "gemini" else None,  # a name, never a key
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
 
