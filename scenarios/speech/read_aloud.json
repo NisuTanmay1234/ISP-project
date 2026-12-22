@@ -1,0 +1,356 @@
+{
+ "about": "Sentences for the real-voice test (issue #90, docs/testing/real-voice-test.md). Made up; read aloud by team members. Written before any recording. Dates are as if today were Wed 6 Jan 2027, 10:30.",
+ "sentences": [
+  {
+   "id": "v01",
+   "lang": "en",
+   "question": "story",
+   "read_aloud": "I paid twenty five thousand rupees from my SBI account by Google Pay to a fake refund link",
+   "expected": {
+    "amount": 25000,
+    "bank": "State Bank of India",
+    "app": "Google Pay",
+    "scam_type": "UPI / payment link"
+   }
+  },
+  {
+   "id": "v02",
+   "lang": "en",
+   "question": "story",
+   "read_aloud": "A fake KYC caller took forty eight thousand five hundred rupees from my HDFC account",
+   "expected": {
+    "amount": 48500,
+    "bank": "HDFC Bank",
+    "scam_type": "Fake KYC call"
+   }
+  },
+  {
+   "id": "v03",
+   "lang": "en",
+   "question": "story",
+   "read_aloud": "I lost one lakh twenty thousand rupees in a fake job offer from my ICICI bank account",
+   "expected": {
+    "amount": 120000,
+    "bank": "ICICI Bank",
+    "scam_type": "Investment / job"
+   }
+  },
+  {
+   "id": "v04",
+   "lang": "en",
+   "question": "story",
+   "read_aloud": "Someone sent me a QR code and two thousand rupees went from my Kotak account through PhonePe",
+   "expected": {
+    "amount": 2000,
+    "bank": "Kotak Mahindra Bank",
+    "app": "PhonePe",
+    "scam_type": "QR code / 'receive money'"
+   }
+  },
+  {
+   "id": "v05",
+   "lang": "en",
+   "question": "story",
+   "read_aloud": "A man said he was from the police and threatened me, so I paid fifteen thousand rupees",
+   "expected": {
+    "amount": 15000,
+    "coerced": "yes",
+    "scam_type": "Police / 'digital arrest'"
+   }
+  },
+  {
+   "id": "v06",
+   "lang": "en",
+   "question": "story",
+   "read_aloud": "I lost one crore rupees in an investment app",
+   "expected": {
+    "amount": 10000000,
+    "scam_type": "Investment / job"
+   }
+  },
+  {
+   "id": "v07",
+   "lang": "en",
+   "question": "datetime",
+   "read_aloud": "yesterday at three pm",
+   "expected": {
+    "datetime": "2027-01-05T15:00"
+   }
+  },
+  {
+   "id": "v08",
+   "lang": "en",
+   "question": "datetime",
+   "read_aloud": "last Monday",
+   "expected": {
+    "datetime": "2027-01-04"
+   }
+  },
+  {
+   "id": "v09",
+   "lang": "en",
+   "question": "datetime",
+   "read_aloud": "today at nine am",
+   "expected": {
+    "datetime": "2027-01-06T09:00"
+   }
+  },
+  {
+   "id": "v10",
+   "lang": "en",
+   "question": "amount",
+   "read_aloud": "twenty five thousand",
+   "expected": {
+    "amount": 25000
+   }
+  },
+  {
+   "id": "v11",
+   "lang": "en",
+   "question": "amount",
+   "read_aloud": "nine thousand nine hundred ninety nine rupees",
+   "expected": {
+    "amount": 9999
+   }
+  },
+  {
+   "id": "v12",
+   "lang": "en",
+   "question": "amount",
+   "read_aloud": "one lakh fifty thousand",
+   "expected": {
+    "amount": 150000
+   }
+  },
+  {
+   "id": "v13",
+   "lang": "en",
+   "question": "bank",
+   "read_aloud": "Punjab National Bank",
+   "expected": {
+    "bank": "Punjab National Bank"
+   }
+  },
+  {
+   "id": "v14",
+   "lang": "en",
+   "question": "bank",
+   "read_aloud": "Axis",
+   "expected": {
+    "bank": "Axis Bank"
+   }
+  },
+  {
+   "id": "v15",
+   "lang": "en",
+   "question": "utr",
+   "read_aloud": "six three three eight, two zero one four, seven seven five five",
+   "expected": {
+    "utr": "633820147755"
+   }
+  },
+  {
+   "id": "v16",
+   "lang": "en",
+   "question": "utr",
+   "read_aloud": "four one two eight zero nine three seven five five two one",
+   "expected": {
+    "utr": "412809375521"
+   }
+  },
+  {
+   "id": "v17",
+   "lang": "en",
+   "question": "coerced",
+   "read_aloud": "no, nobody threatened me",
+   "expected": {
+    "coerced": "no"
+   }
+  },
+  {
+   "id": "v18",
+   "lang": "en",
+   "question": "payment",
+   "read_aloud": "UPI",
+   "expected": {
+    "payment": "UPI"
+   }
+  },
+  {
+   "id": "v19",
+   "lang": "hi",
+   "question": "story",
+   "read_aloud": "मैंने एसबीआई से गूगल पे पर पच्चीस हज़ार रुपये एक नकली लिंक पर भेजे",
+   "expected": {
+    "amount": 25000,
+    "bank": "State Bank of India",
+    "app": "Google Pay",
+    "scam_type": "UPI / payment link"
+   }
+  },
+  {
+   "id": "v20",
+   "lang": "hi",
+   "question": "story",
+   "read_aloud": "केवाईसी के नाम पर मेरे एचडीएफसी खाते से पाँच हज़ार रुपये कट गए",
+   "expected": {
+    "amount": 5000,
+    "bank": "HDFC Bank",
+    "scam_type": "Fake KYC call"
+   }
+  },
+  {
+   "id": "v21",
+   "lang": "hi",
+   "question": "story",
+   "read_aloud": "पुलिस बनकर मुझे धमकी दी और पंद्रह हज़ार रुपये ले लिए",
+   "expected": {
+    "amount": 15000,
+    "coerced": "yes",
+    "scam_type": "Police / 'digital arrest'"
+   }
+  },
+  {
+   "id": "v22",
+   "lang": "hi",
+   "question": "datetime",
+   "read_aloud": "कल शाम सात बजे",
+   "expected": {
+    "datetime": "2027-01-05T19:00"
+   }
+  },
+  {
+   "id": "v23",
+   "lang": "hi",
+   "question": "datetime",
+   "read_aloud": "आज सुबह नौ बजे",
+   "expected": {
+    "datetime": "2027-01-06T09:00"
+   }
+  },
+  {
+   "id": "v24",
+   "lang": "hi",
+   "question": "amount",
+   "read_aloud": "एक लाख बीस हज़ार",
+   "expected": {
+    "amount": 120000
+   }
+  },
+  {
+   "id": "v25",
+   "lang": "hi",
+   "question": "amount",
+   "read_aloud": "एक करोड़",
+   "expected": {
+    "amount": 10000000
+   }
+  },
+  {
+   "id": "v26",
+   "lang": "hi",
+   "question": "bank",
+   "read_aloud": "आईसीआईसीआई बैंक",
+   "expected": {
+    "bank": "ICICI Bank"
+   }
+  },
+  {
+   "id": "v27",
+   "lang": "hi",
+   "question": "bank",
+   "read_aloud": "पीएनबी",
+   "expected": {
+    "bank": "Punjab National Bank"
+   }
+  },
+  {
+   "id": "v28",
+   "lang": "hi",
+   "question": "coerced",
+   "read_aloud": "नहीं, किसी ने धमकाया नहीं",
+   "expected": {
+    "coerced": "no"
+   }
+  },
+  {
+   "id": "v29",
+   "lang": "hi",
+   "question": "payment",
+   "read_aloud": "पेटीएम से",
+   "expected": {
+    "payment": "UPI",
+    "app": "Paytm"
+   }
+  },
+  {
+   "id": "v30",
+   "lang": "mixed",
+   "question": "story",
+   "read_aloud": "Mere SBI account se Google Pay pe pachees hazaar rupaye fake link par chale gaye",
+   "expected": {
+    "amount": 25000,
+    "bank": "State Bank of India",
+    "app": "Google Pay",
+    "scam_type": "UPI / payment link"
+   }
+  },
+  {
+   "id": "v31",
+   "lang": "mixed",
+   "question": "story",
+   "read_aloud": "KYC update ke liye call aaya aur mere HDFC account se das hazaar kat gaye",
+   "expected": {
+    "amount": 10000,
+    "bank": "HDFC Bank",
+    "scam_type": "Fake KYC call"
+   }
+  },
+  {
+   "id": "v32",
+   "lang": "mixed",
+   "question": "datetime",
+   "read_aloud": "kal shaam saat baje",
+   "expected": {
+    "datetime": "2027-01-05T19:00"
+   }
+  },
+  {
+   "id": "v33",
+   "lang": "mixed",
+   "question": "amount",
+   "read_aloud": "dedh lakh rupaye",
+   "expected": {
+    "amount": 150000
+   }
+  },
+  {
+   "id": "v34",
+   "lang": "mixed",
+   "question": "bank",
+   "read_aloud": "mera bank Axis hai",
+   "expected": {
+    "bank": "Axis Bank"
+   }
+  },
+  {
+   "id": "v35",
+   "lang": "mixed",
+   "question": "coerced",
+   "read_aloud": "nahi, kisi ne dhamkaya nahi",
+   "expected": {
+    "coerced": "no"
+   }
+  },
+  {
+   "id": "v36",
+   "lang": "mixed",
+   "question": "payment",
+   "read_aloud": "PhonePe se kiya",
+   "expected": {
+    "payment": "UPI",
+    "app": "PhonePe"
+   }
+  }
+ ]
+}

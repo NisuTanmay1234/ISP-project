@@ -7,3 +7,4 @@ __pycache__/
 .voice-venv/
 study/
 .streamlit/secrets.toml
+voice-recordings/
