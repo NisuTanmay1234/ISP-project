@@ -177,4 +177,6 @@ def ask(question: str, lang: str = "en", case: dict | None = None, timeout: floa
     except (llm.LLMUnavailable, ValueError) as e:
         return fallback(hits, lang, params, conf, f"ai error: {str(e)[:80]}")
     answer, why = check(reply, hits, params, conf, lang)
+    if not answer:
+        llm.note("rag", "fallback")  # the AI answered, but a check stopped its wording
     return answer or fallback(hits, lang, params, conf, why)

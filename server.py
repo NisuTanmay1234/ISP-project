@@ -187,6 +187,9 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, 
     """Drafter (local model) → separate Checker (local model) + code checks; one redraft; else templates."""
     key = hashlib.sha256(json.dumps([facts, story], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if key in _AI_TEXTS:
+        used = "saved" if _AI_TEXTS[key][0] else "fallback"  # drafted and checked earlier for these same facts
+        llm.note("drafter", used)
+        llm.note("checker", used)
         return _AI_TEXTS[key]
     info = {"mode": "ai", "model": llm.model_name(agent="drafter"), "drafter": "ai", "checker": "code + ai", "redrafted": False}
     result: tuple[dict | None, dict]
@@ -207,8 +210,10 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, 
             if attempt == 1:
                 texts = drafter_agent.write_texts(facts, story, code_p + verdict.problems)
         else:
+            llm.note("drafter", "fallback")  # the AI draft failed the checks twice: the template is used
             result = (None, {**info, "drafter": "template (the AI draft failed the check twice)"})
     except (llm.LLMUnavailable, ValueError, TypeError, KeyError):
+        llm.note("drafter", "fallback")
         result = (None, {**info, "mode": "code", "drafter": "template (the local AI didn't answer)", "checker": "code"})
     _AI_TEXTS[key] = result
     return result
@@ -614,6 +619,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        agents_used = llm.trace_header()
+        if agents_used:  # which agents used the AI for this request (names only), for Inspect → Network → Headers
+            self.send_header("X-Agents", agents_used)
         self.end_headers()
         self.wfile.write(raw)
 
@@ -632,6 +640,7 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def route(self, method: str) -> None:
+        llm.start_trace()
         path = self.path.split("?", 1)[0]
         self.user = None
         self.token = None

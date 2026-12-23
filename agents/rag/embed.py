@@ -52,8 +52,13 @@ def embed_many(texts: list[str], *, opener=None, timeout: float = 5) -> list[lis
                 data = json.loads(r.read().decode("utf-8"))
         vectors = [d["embedding"] for d in sorted(data["data"], key=lambda d: d.get("index", 0))]
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
+        llm.note("embed", "fallback")
         return None  # includes the free tier's limit (HTTP 429): keyword search carries on
-    return vectors if len(vectors) == len(texts) else None
+    if len(vectors) != len(texts):
+        llm.note("embed", "fallback")
+        return None
+    llm.note("embed", "ai")
+    return vectors
 
 
 def embed_question(text: str, *, opener=None) -> list[float] | None:

@@ -29,7 +29,9 @@ def ai(monkeypatch):
     def json_reply(system, user, **kw):
         Fake.calls.append({"system": system, "user": user, **kw})
         if isinstance(Fake.reply, Exception):
+            llm.note(kw.get("agent"), "fallback")  # as llm.chat does
             raise Fake.reply
+        llm.note(kw.get("agent"), "ai")
         return Fake.reply
 
     Fake.calls = []
@@ -229,3 +231,23 @@ def test_step1_labels_general_help(monkeypatch):
         "general", "Keep her phone locked and sit with her.", lang=lang, mode="ai"))
     r = talk(["I lost 25000 to a fake KYC call yesterday at 2pm from SBI", "how do I calm down my mother?"])
     assert assistant.GENERAL_LABEL[0] + " Keep her phone locked" in r["reply"]
+
+
+def test_api_responses_name_the_agents_that_used_the_ai_and_nothing_else(base, ai):  # noqa: F811
+    import json as _json
+    import urllib.request
+    q = "how many days do I have to tell my bank?"
+    ai.reply = {"type": "in_scope", "answer": "Report it within 5 calendar days.", "citations": [ids(q, CASE_2027)[0]]}
+
+    def post(path, body):
+        req = urllib.request.Request(base + path, data=_json.dumps(body).encode(), method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req) as r:
+            return r.headers.get("X-Agents"), _json.loads(r.read())
+
+    header, body = post("/api/ask", {"question": q, "case": CASE_2027})
+    assert body["mode"] == "ai" and header == "rag=ai"
+    ai.reply = {"type": "in_scope", "answer": "Report within 10 days.", "citations": [ids(q, CASE_2027)[0]]}
+    assert post("/api/ask", {"question": q, "case": CASE_2027})[0] == "rag=fallback"
+    header, _ = post("/api/intake/review", {"values": {}})
+    assert header is None  # no agent used the AI: no header
