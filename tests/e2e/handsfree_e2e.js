@@ -31,6 +31,7 @@ const userMsgs = (p) => p.$$eval(".msg.user:not(.live)", (ms) => ms.map((m) => m
 const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge && !s.fix).length);
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch();
 
   /* ---------- a whole conversation, hands-free ---------- */

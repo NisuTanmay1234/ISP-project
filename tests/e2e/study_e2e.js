@@ -10,6 +10,7 @@ let failures = 0;
 const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) failures++; };
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const before = fs.existsSync(CSV) ? fs.readFileSync(CSV, "utf8").trim().split(/\r?\n/).length : 0;
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 420, height: 900 } });

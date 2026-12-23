@@ -24,6 +24,7 @@ const focused = (p) => p.evaluate(() => document.activeElement && document.activ
 const st = (p, v) => p.waitForFunction((x) => document.querySelector(".assistant").dataset.st === x, v, { timeout: 10000 });
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch();
 
   /* ---------- the chat never goes back to the first line; the keyboard stays shut ---------- */

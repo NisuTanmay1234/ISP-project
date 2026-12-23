@@ -184,6 +184,9 @@ python3 -m pytest -q             # 500+ tests, about 15 s, no network or key nee
 Browser tests (need Node.js and Playwright: `npm install -g playwright && npx playwright install chromium`). Start
 `GHA_TEST_NOW=2027-01-06T10:30 python3 server.py` first (or `--port N` and `BASE=http://localhost:N`), then the tests below.
 They expect that fixed date; only `real_date_e2e.js` runs against a plain `python3 server.py`. The hosted site ignores `GHA_TEST_NOW`.
+Started without it, those suites stop at once with `NOT RUN` and say so (exit code 2) instead of failing part-way.
+The voice suites need their own server setting: `VOICE_PROVIDER=openai` for `voice_e2e.js`, `VOICE_PROVIDER=anvevoice ANVEVOICE_EMBED_ID=…` for
+`anvevoice_e2e.js`, and the local engine (`scripts/local_voice/run.sh`, a Mac) for `local_voice_e2e.js`.
 
 | Test | Checks |
 |---|---|

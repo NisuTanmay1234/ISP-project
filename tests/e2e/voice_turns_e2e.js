@@ -10,6 +10,7 @@ let failures = 0;
 const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) failures++; };
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 420, height: 900 } });
   await ctx.addInitScript(() => {
