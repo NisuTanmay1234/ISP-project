@@ -25,6 +25,7 @@ async function say(p, text) {
 }
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 420, height: 900 }, acceptDownloads: true });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });

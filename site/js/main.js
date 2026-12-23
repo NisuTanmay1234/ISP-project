@@ -13,7 +13,7 @@
   const views = $$("[data-view]");
   const viewListeners = [];
   let currentView = "overview";
-  function show(name) {
+  function show(name, instant = false) {
     const toApp = name === "help"; // “Get help” is the assistant on the home page
     if (!views.some((v) => v.dataset.view === name)) name = "overview";
     const turned = document.body.dataset.view && currentView !== name;
@@ -25,7 +25,8 @@
       if (currentView === "try") startRecorded();
       if (currentView === "overview") loadApp();
     };
-    if (turned && window.GHA_SWAP) window.GHA_SWAP(swap); else swap(); // the page change is animated by js/stage.bundle.js
+    // The page change is animated by js/stage.bundle.js; the voice assistant's openSection needs it at once.
+    if (turned && window.GHA_SWAP && !instant) window.GHA_SWAP(swap); else swap();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
     if (toApp) setTimeout(() => {
       liveSite.then((live) => {
@@ -454,7 +455,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     page() { return { section: currentView, section_title: TITLES[currentView], sections: Object.keys(TITLES), signed_in: signedIn }; },
     openSection(name) {
       if (!TITLES[name]) return { ok: false, reason: `Tabs are: ${Object.keys(TITLES).join(", ")}.` };
-      if (currentView !== name) { show(name); history.pushState(null, "", `#${name}`); } // at once, so a highlight can follow
+      if (currentView !== name) { show(name, true); history.pushState(null, "", `#${name}`); } // at once, so a highlight can follow
       return { ok: true, now_on: TITLES[name] };
     },
     readSection(name) {
