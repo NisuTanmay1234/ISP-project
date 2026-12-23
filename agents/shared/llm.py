@@ -183,6 +183,27 @@ def available(agent: str | None = None) -> bool:
     return model_name(agent=agent) is not None
 
 
+# Google answers 503 when its servers are busy (11 of 50 questions in the first live test). Those errors are brief,
+# so one more try after a short pause usually gets an answer. Not for a timeout (the time is already used up) or
+# 429 (the quota is used up: retrying only spends more).
+RETRY_CODES = (500, 502, 503, 504)
+RETRY_WAIT = 0.8  # seconds
+
+
+def send(req: urllib.request.Request, timeout: float, opener=None, agent: str | None = None) -> dict:
+    """POST to Gemini and read the JSON reply, with one retry on a busy-server error (RETRY_CODES)."""
+    for attempt in (1, 2):
+        try:
+            with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY_CODES or attempt == 2:
+                raise
+            note("retried", agent or "ai")  # shown in X-Agents as "retried=rag"
+            time.sleep(RETRY_WAIT)
+    raise AssertionError("unreachable")
+
+
 def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float, timeout: float, opener,
                  agent: str | None) -> str:
     body = {"model": model_name(agent=agent), "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -191,8 +212,7 @@ def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float,
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + gemini_key(agent)})
     try:
         try:
-            with (opener or urllib.request.urlopen)(req, timeout=min(timeout, 25)) as r:
-                data = json.loads(r.read().decode("utf-8"))
+            data = send(req, min(timeout, 25), opener, agent)
         except urllib.error.HTTPError as e:
             # 404: this model name was retired. Unless the owner chose the model, find one the key may use, once.
             if e.code != 404 or _agent_env("GEMINI_MODEL", agent) or "chat" in _picked:
@@ -204,8 +224,7 @@ def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float,
             body["model"] = new
             req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="POST",
                                          headers=dict(req.header_items()))
-            with (opener or urllib.request.urlopen)(req, timeout=min(timeout, 25)) as r:
-                data = json.loads(r.read().decode("utf-8"))
+            data = send(req, min(timeout, 25), opener, agent)
         text = data["choices"][0]["message"].get("content") or ""
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
         # includes the free tier's daily limit (HTTP 429): the agents fall back to their code stand-ins

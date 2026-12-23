@@ -269,12 +269,77 @@ def test_chat_notes_ai_or_fallback(no_keys):
     def down(req, timeout):
         raise urllib.error.HTTPError(req.full_url, 503, "overloaded", {}, None)
 
+    no_keys.setattr(llm, "RETRY_WAIT", 0)
     with pytest.raises(llm.LLMUnavailable):
         llm.chat("s", "u", opener=down, agent="triage")
-    assert llm.trace_header() == "triage=fallback"
+    assert llm.trace_header() == "triage=fallback; retried=triage"  # 503: tried twice, then code took over
 
 
 def test_no_trace_outside_a_request():
     import contextvars
     ctx = contextvars.Context()
     assert ctx.run(lambda: (llm.note("rag", "ai"), llm.trace_header())[1]) == ""
+
+
+# ---------- One retry when Google is busy ----------
+
+@pytest.mark.parametrize("code", [500, 502, 503, 504])
+def test_a_busy_google_is_tried_once_more(no_keys, code):
+    no_keys.setenv("GEMINI_API_KEY_RAG", "rag-fake")
+    no_keys.setattr(llm, "RETRY_WAIT", 0)
+    calls = []
+
+    def opener(req, timeout):
+        calls.append(1)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, code, "busy", {}, None)
+        return FakeResponse(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+
+    llm.start_trace()
+    assert llm.chat("s", "u", opener=opener, agent="rag") == "ok" and len(calls) == 2
+    assert llm.trace_header() == "retried=rag; rag=ai"
+
+
+@pytest.mark.parametrize("failure", [urllib.error.HTTPError("u", 429, "quota", {}, None), TimeoutError("slow"),
+                                     urllib.error.HTTPError("u", 400, "bad request", {}, None)])
+def test_quota_timeouts_and_bad_requests_are_not_retried(no_keys, failure):
+    no_keys.setenv("GEMINI_API_KEY_RAG", "rag-fake")
+    no_keys.setattr(llm, "RETRY_WAIT", 0)
+    calls = []
+
+    def opener(req, timeout):
+        calls.append(1)
+        raise failure
+
+    with pytest.raises(llm.LLMUnavailable):
+        llm.chat("s", "u", opener=opener, agent="rag")
+    assert len(calls) == 1
+
+
+def test_two_busy_replies_in_a_row_fall_back(no_keys):
+    no_keys.setenv("GEMINI_API_KEY_RAG", "rag-fake")
+    no_keys.setattr(llm, "RETRY_WAIT", 0)
+    calls = []
+
+    def opener(req, timeout):
+        calls.append(1)
+        raise urllib.error.HTTPError(req.full_url, 503, "busy", {}, None)
+
+    with pytest.raises(llm.LLMUnavailable, match="503"):
+        llm.chat("s", "u", opener=opener, agent="rag")
+    assert len(calls) == 2  # once more, never a loop
+
+
+def test_embeddings_are_retried_too(no_keys):
+    from agents.rag import embed
+    no_keys.setenv("GEMINI_API_KEY_EMBED", "embed-fake")
+    no_keys.setattr(llm, "RETRY_WAIT", 0)
+    calls = []
+
+    def opener(req, timeout):
+        calls.append(1)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, 503, "busy", {}, None)
+        return FakeResponse(json.dumps({"data": [{"index": 0, "embedding": [0.1]}]}).encode())
+
+    assert embed.embed_many(["q"], opener=opener) == [[0.1]] and len(calls) == 2
