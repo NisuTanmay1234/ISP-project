@@ -28,5 +28,5 @@ def triage(scam_type: str, coerced: bool, txn_dt: datetime, now: datetime, story
                 scam_type = suggested
             info = {"agent": "ai", "signals": signals}
         except (llm.LLMUnavailable, ValueError, TypeError):
-            pass
+            llm.note("triage", "fallback")
     return demo.triage(scam_type, coerced, txn_dt, now), info

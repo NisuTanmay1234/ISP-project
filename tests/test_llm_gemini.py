@@ -247,3 +247,34 @@ def test_the_embedding_model_is_found_the_same_way(fresh_pick):
         return FakeResponse(json.dumps({"data": [{"index": 0, "embedding": [0.5]}]}).encode())
 
     assert embed.embed_many(["q"], opener=opener) == [[0.5]] and embed.model() == "gemini-embedding-002"
+
+
+# ---------- X-Agents: which agents used the AI in a request ----------
+
+def test_the_trace_lists_each_agent_once_with_its_latest_outcome(no_keys):
+    llm.start_trace()
+    llm.note("rag", "ai")
+    llm.note("embed", "ai")
+    llm.note("rag", "fallback")  # its answer was then thrown out by a check
+    assert llm.trace_header() == "rag=fallback; embed=ai"
+
+
+def test_chat_notes_ai_or_fallback(no_keys):
+    no_keys.setenv("GEMINI_API_KEY_TRIAGE", "triage-fake")
+    llm.start_trace()
+    ok = lambda req, timeout: FakeResponse(json.dumps({"choices": [{"message": {"content": "{}"}}]}).encode())
+    llm.chat("s", "u", opener=ok, agent="triage")
+    assert llm.trace_header() == "triage=ai"
+
+    def down(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 503, "overloaded", {}, None)
+
+    with pytest.raises(llm.LLMUnavailable):
+        llm.chat("s", "u", opener=down, agent="triage")
+    assert llm.trace_header() == "triage=fallback"
+
+
+def test_no_trace_outside_a_request():
+    import contextvars
+    ctx = contextvars.Context()
+    assert ctx.run(lambda: (llm.note("rag", "ai"), llm.trace_header())[1]) == ""

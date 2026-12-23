@@ -15,6 +15,7 @@ falls back to the code stand-ins in agents/shared/demo.py, which are tested and 
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import re
@@ -69,6 +70,30 @@ def list_models(key: str, opener=None) -> list[str]:
 
 class LLMUnavailable(Exception):
     pass
+
+
+# Which agents used the AI during one request, for the X-Agents response header (Inspect → Network → Headers).
+# Agent names and outcomes only: never a key, a prompt or anything the person typed.
+_trace: contextvars.ContextVar = contextvars.ContextVar("agents_trace", default=None)
+
+
+def start_trace() -> None:
+    _trace.set([])
+
+
+def note(agent: str | None, outcome: str) -> None:
+    """outcome: "ai", or "fallback" (the AI didn't answer or its answer wasn't used: code took over)."""
+    t = _trace.get()
+    if t is not None:
+        t.append((agent or "ai", outcome))
+
+
+def trace_header() -> str:
+    """e.g. "intake=ai; rag=ai; embed=ai; drafter=ai; checker=ai", in the order the agents ran ("" if none did)."""
+    seen: dict[str, str] = {}
+    for agent, outcome in _trace.get() or []:
+        seen[agent] = outcome  # the latest outcome counts: an AI reply that code then threw out is "fallback"
+    return "; ".join(f"{a}={o}" for a, o in seen.items())
 
 
 def base_url() -> str:
@@ -193,6 +218,18 @@ def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float,
 def chat(system: str, user: str, *, max_tokens: int = 600, temperature: float = 0.2, timeout: float = 90,
          opener=None, agent: str | None = None) -> str:
     """One model call for one agent: its own Gemini key, else the shared one, else the local model."""
+    try:
+        text = _chat(system, user, max_tokens=max_tokens, temperature=temperature, timeout=timeout, opener=opener,
+                     agent=agent)
+    except LLMUnavailable:
+        note(agent, "fallback")
+        raise
+    note(agent, "ai")
+    return text
+
+
+def _chat(system: str, user: str, *, max_tokens: int, temperature: float, timeout: float, opener,
+          agent: str | None) -> str:
     if gemini_key(agent):
         return _gemini_chat(system, user, max_tokens=max_tokens, temperature=temperature, timeout=timeout,
                             opener=opener, agent=agent)
