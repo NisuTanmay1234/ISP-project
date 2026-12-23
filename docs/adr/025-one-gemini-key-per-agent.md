@@ -22,6 +22,9 @@ the Checker that checks it would run under the same key, quota and logs.
   are used, so a draft is never shown without the separate Checker call.
 - `/api/config` reports per agent `{"on": true/false, "key": "own" | "shared" | null}` and
   `ai_checker_shares_drafter_key`, never a key. Keys are never logged or sent to the browser.
+- A busy-server reply from Google (HTTP 500, 502, 503, 504) is tried once more after 0.8 s (`llm.send`), for every
+  agent and for embeddings. Not a timeout (the time is used up) or 429 (the quota is used up). `X-Agents` shows it
+  as `retried=<agent>`.
 - A quota or network error still raises `LLMUnavailable`, so only that agent falls back to its code stand-in.
 
 ## Consequences
