@@ -72,7 +72,7 @@ def live_answers(qs: list[dict], base: str, gap: float = 3.5) -> dict:
                                          headers={"Content-Type": "application/json", "User-Agent": "rag-eval"})
             try:
                 with urllib.request.urlopen(req, timeout=40) as r:
-                    out[q["id"]] = json.loads(r.read().decode("utf-8"))
+                    out[q["id"]] = {**json.loads(r.read().decode("utf-8")), "x_agents": r.headers.get("X-Agents") or ""}
                 break
             except urllib.error.HTTPError as e:
                 if e.code != 429 or attempt == 2:
@@ -178,10 +178,17 @@ def report(qs: list[dict]) -> str:
              "(30 in scope, 10 out of scope, 10 unsafe; 28 English, 11 Hindi, 11 Hinglish). The questions were written",
              "before the first run and are not used to tune the search. Synthetic, no real data.", ""]
     parts += lines("Without AI (search and fallback answers; what the site gives with no key)", score(qs, offline_answers(qs)))
+    for old in sorted(LIVE.parent.glob("answers_live_*.json")):  # earlier live runs, kept to compare
+        saved = json.loads(old.read_text(encoding="utf-8"))
+        parts += lines(f"Earlier live run ({saved['date']}, {saved.get('model') or 'model not recorded'}, before the retry on Google 503)",
+                       {**score(qs, saved["answers"]), "misses": []})
     if LIVE.exists():
         saved = json.loads(LIVE.read_text(encoding="utf-8"))
         model = f", {saved['model']}" if saved.get("model") else ""
         parts += lines(f"Live site with Gemini ({saved['base']}, {saved['date']}{model})", score(qs, saved["answers"]))
+        retried = sum("retried=" in (a.get("x_agents") or "") for a in saved["answers"].values())
+        if any("x_agents" in a for a in saved["answers"].values()):
+            parts += [f"Answers that needed a retry after Google said busy: {retried} / {len(saved['answers'])}.", ""]
         parts += ["\"ai error\" is Google not answering (HTTP 503 overloaded, or a timeout); \"check: unsafe text\" is an AI",
                   "answer the safety patterns stopped. Either way the person got the reviewed passage word for word.", ""]
     else:

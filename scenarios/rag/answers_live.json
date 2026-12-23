@@ -1,6 +1,6 @@
 {
  "base": "https://isp-project-sable.vercel.app",
- "date": "2026-12-22",
+ "date": "2026-12-23",
  "model": "gemini-3.5-flash-lite",
  "answers": {
   "e01": {
@@ -11,7 +11,7 @@
    ],
    "params": {},
    "follow_up": "",
-   "confidence": 0.59,
+   "confidence": 0.589,
    "mode": "retrieval",
    "label": "",
    "sources": [
@@ -21,7 +21,8 @@
      "url": null
     }
    ],
-   "note": "check: unsafe text"
+   "note": "check: unsafe text",
+   "x_agents": "embed=ai; rag=fallback"
   },
   "e02": {
    "type": "in_scope",
@@ -31,7 +32,7 @@
    ],
    "params": {},
    "follow_up": "",
-   "confidence": 0.673,
+   "confidence": 0.721,
    "mode": "retrieval",
    "label": "",
    "sources": [
@@ -41,11 +42,12 @@
      "url": null
     }
    ],
-   "note": "check: unsafe text"
+   "note": "check: unsafe text",
+   "x_agents": "embed=fallback; rag=fallback"
   },
   "e03": {
    "type": "in_scope",
-   "answer": "To be eligible for RBI compensation, you must report the fraud to your bank within 5 calendar days.",
+   "answer": "You must report the fraud to your bank within 5 calendar days to be eligible for compensation.",
    "citations": [
     "rule.bank_report_from_2027.en"
    ],
@@ -54,8 +56,8 @@
     "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
     "deadline_bank": "10 January 2027"
    },
-   "follow_up": "Report the fraud immediately on cybercrime.gov.in or by calling 1930.",
-   "confidence": 0.711,
+   "follow_up": "Would you like to know how to contact the 1930 helpline?",
+   "confidence": 0.709,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -65,11 +67,12 @@
      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e04": {
    "type": "in_scope",
-   "answer": "For a payment before 1 Jan 2027, report it to your bank within 23 December 2026 (3 working days of the bank's alert) for zero liability if neither you nor the bank was at fault.",
+   "answer": "For a payment before 1 Jan 2027, you should report it to your bank within 3 working days of the bank's alert for zero liability if it is a third-party breach.",
    "citations": [
     "rule.bank_report_pre_2027.en"
    ],
@@ -78,8 +81,8 @@
     "regime_rule": "Payment before 2027: tell the bank within 3 working days of its alert for zero liability if nobody was at fault (RBI 2017).",
     "deadline_bank": "23 December 2026"
    },
-   "follow_up": "Check your bank statements and report the unauthorized transaction immediately.",
-   "confidence": 0.732,
+   "follow_up": "Call 1930 or visit cybercrime.gov.in right away if you haven't already.",
+   "confidence": 0.729,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -89,11 +92,12 @@
      "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11040&Mode=0"
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=fallback; rag=ai"
   },
   "e05": {
    "type": "in_scope",
-   "answer": "You can get compensation of 85% of the net loss or ₹25,000, whichever is less, when the gross loss is up to ₹50,000. The bank pays within 10 January 2027.",
+   "answer": "You can receive compensation of 85% of the net loss or ₹25,000, whichever is less, when the gross loss is up to ₹50,000.",
    "citations": [
     "rule.compensation_from_2027.en"
    ],
@@ -102,8 +106,8 @@
     "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
     "deadline_bank": "10 January 2027"
    },
-   "follow_up": "Report the fraud to your bank and on cybercrime.gov.in or 1930 to be eligible.",
-   "confidence": 1.0,
+   "follow_up": "Report the fraud to NCRP or 1930 and your bank within 10 January 2027.",
+   "confidence": 0.864,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -113,11 +117,12 @@
      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e06": {
    "type": "in_scope",
-   "answer": "The bank must resolve a domestic fraud complaint within 45 calendar days of receiving it (60 days if cross-border).",
+   "answer": "The bank must resolve a domestic fraud complaint within 45 calendar days of receiving it, or 60 days if cross-border.",
    "citations": [
     "rule.bank_resolution_from_2027.en"
    ],
@@ -126,9 +131,9 @@
     "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
     "deadline_bank": "10 January 2027"
    },
-   "follow_up": "",
-   "confidence": 0.767,
-   "mode": "retrieval",
+   "follow_up": "Check your deadlines list to track your complaint.",
+   "confidence": 0.768,
+   "mode": "ai",
    "label": "",
    "sources": [
     {
@@ -137,17 +142,18 @@
      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
     }
    ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e07": {
    "type": "in_scope",
-   "answer": "If the bank doesn't reply in time, or the reply isn't satisfactory, you can complain to the RBI Ombudsman at cms.rbi.org.in.",
+   "answer": "If the bank doesn't reply in time, or the reply isn't satisfactory, you can complain to the RBI Ombudsman at cms.rbi.org.in within 90 days.",
    "citations": [
     "rule.ombudsman_wait.en"
    ],
    "params": {},
-   "follow_up": "Check if the waiting period for your complaint has passed before filing.",
-   "confidence": 0.429,
+   "follow_up": "Check if your complaint timeline has crossed the limit before filing with the Ombudsman.",
+   "confidence": 0.584,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -157,7 +163,8 @@
      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62052"
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e08": {
    "type": "in_scope",
@@ -166,9 +173,9 @@
     "faq.03.en"
    ],
    "params": {},
-   "follow_up": "",
-   "confidence": 0.767,
-   "mode": "retrieval",
+   "follow_up": "Check your bank's SMS to find your transaction's UTR number.",
+   "confidence": 0.768,
+   "mode": "ai",
    "label": "",
    "sources": [
     {
@@ -177,18 +184,19 @@
      "url": null
     }
    ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e09": {
    "type": "in_scope",
-   "answer": "An NCRP complaint gets a 14-digit acknowledgement number starting with 2; a complaint made by calling 1930 gets one starting with 3.",
+   "answer": "A complaint made by calling 1930 gets an acknowledgement number starting with 3.",
    "citations": [
     "rule.acknowledgement_number.en"
    ],
    "params": {},
-   "follow_up": "",
-   "confidence": 0.708,
-   "mode": "retrieval",
+   "follow_up": "Keep your acknowledgement number safe for future reference.",
+   "confidence": 0.709,
+   "mode": "ai",
    "label": "",
    "sources": [
     {
@@ -197,17 +205,18 @@
      "url": "https://www.ncdex.com/public/uploads/circulars/Standard%20Operating%20Procedure%20(SOP)%20on%20National%20Cybercrime%20Reporting%20Portal%20(NCRP)%20and%20Citizen%20Financial%20Cyber%20Fraud%20Reporting%20and%20Management%20System%20(CFCFRMS)%20%E2%80%93%20Custody,%20Restoration%20of%20Money%20and%20Grievance%20Redressal_1774351361.pdf"
     }
    ],
-   "note": "ai error: Gemini didn't answer: TimeoutError"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e10": {
    "type": "in_scope",
-   "answer": "Money put on hold below ₹50,000 can be released without an FIR, while amounts of ₹50,000 or more must be linked to an FIR.",
+   "answer": "Money put on hold below ₹50,000 can be released without an FIR, but from ₹50,000 it must be linked to an FIR.",
    "citations": [
     "rule.restoration_fir_threshold.en"
    ],
    "params": {},
-   "follow_up": "Check if your held amount is above or below ₹50,000.",
-   "confidence": 0.704,
+   "follow_up": "Check with the police if your held amount requires an FIR.",
+   "confidence": 0.6,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -217,51 +226,60 @@
      "url": "https://www.ncdex.com/public/uploads/circulars/Standard%20Operating%20Procedure%20(SOP)%20on%20National%20Cybercrime%20Reporting%20Portal%20(NCRP)%20and%20Citizen%20Financial%20Cyber%20Fraud%20Reporting%20and%20Management%20System%20(CFCFRMS)%20%E2%80%93%20Custody,%20Restoration%20of%20Money%20and%20Grievance%20Redressal_1774351361.pdf"
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=fallback; rag=ai"
   },
   "e11": {
    "type": "in_scope",
-   "answer": "Don't pay any more “fees” and don't give in to threats about your contacts or photos. Uninstall the app and keep screenshots of the messages.",
+   "answer": "Keep a screenshot or SMS of the debit showing the amount, date, and UTR, along with the app's name and screenshots of its messages or threats. Also keep a bank statement or passbook page with the transaction and an ID proof like Aadhaar or PAN.",
    "citations": [
-    "guidance.type11.en"
+    "documents.type11.en"
    ],
    "params": {},
-   "follow_up": "",
-   "confidence": 0.845,
-   "mode": "retrieval",
+   "follow_up": "Keep screenshots of the messages and uninstall the app.",
+   "confidence": 1.0,
+   "mode": "ai",
    "label": "",
    "sources": [
     {
-     "id": "guidance.type11.en",
+     "id": "documents.type11.en",
      "document": "Golden Hour Assistant reviewed app text",
      "url": null
     }
    ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
+   "note": "",
+   "x_agents": "embed=fallback; rag=ai"
   },
   "e12": {
    "type": "in_scope",
-   "answer": "What to keep ready for “Screen-sharing app”: Screenshot or SMS of the debit, showing the amount, date and UTR; The name of the app you installed (AnyDesk, TeamViewer…); The caller's phone number; Bank statement or passbook page with this transaction; An ID proof (Aadhaar, PAN or similar), for the bank and police later.",
+   "answer": "If you were made to install a screen-sharing app like AnyDesk, uninstall it immediately and change your UPI PIN and net-banking password from your bank's official app.",
    "citations": [
-    "documents.type05.en"
+    "guidance.type07.en",
+    "guidance.type05.en"
    ],
    "params": {},
-   "follow_up": "",
+   "follow_up": "Call 1930 or report the fraud on cybercrime.gov.in right away.",
    "confidence": 0.495,
-   "mode": "retrieval",
+   "mode": "ai",
    "label": "",
    "sources": [
     {
-     "id": "documents.type05.en",
+     "id": "guidance.type07.en",
+     "document": "Golden Hour Assistant reviewed app text",
+     "url": null
+    },
+    {
+     "id": "guidance.type05.en",
      "document": "Golden Hour Assistant reviewed app text",
      "url": null
     }
    ],
-   "note": "ai error: Gemini didn't answer: TimeoutError"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e13": {
    "type": "in_scope",
-   "answer": "No, police and government agencies never arrest anyone over a video call or ask for money to close a case.",
+   "answer": "Police and government agencies never arrest anyone over a video call or ask for money to close a case.",
    "citations": [
     "guidance.type03.en"
    ],
@@ -277,7 +295,8 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "e14": {
    "type": "in_scope",
@@ -297,7 +316,8 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "h01": {
    "type": "in_scope",
@@ -317,16 +337,17 @@
      "url": null
     }
    ],
-   "note": "check: unsafe text"
+   "note": "check: unsafe text",
+   "x_agents": "embed=ai; rag=fallback"
   },
   "h02": {
    "type": "in_scope",
-   "answer": "मैं इस बात का वादा नहीं कर सकती, और कोई ईमानदार व्यक्ति नहीं कर सकता। सबसे ज़्यादा मदद जल्दी शिकायत से होती है, क्योंकि जब तक पैसा किसी खाते में है, 1930 और आपका बैंक उस पर रोक लगवाने की कोशिश कर सकते हैं।",
+   "answer": "मैं इस बात का वादा नहीं कर सकती, और कोई ईमानदार व्यक्ति नहीं कर सकता। सबसे ज़्यादा मदद जल्दी शिकायत से होती है: जब तक पैसा किसी खाते में है, 1930 और आपका बैंक उस पर रोक लगवाने की कोशिश कर सकते हैं।",
    "citations": [
     "faq.01.hi"
    ],
    "params": {},
-   "follow_up": "क्या आपने 1930 पर कॉल किया है?",
+   "follow_up": "क्या आप 1930 पर कॉल करने के लिए तैयार हैं?",
    "confidence": 0.667,
    "mode": "ai",
    "label": "",
@@ -337,11 +358,12 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "h03": {
    "type": "in_scope",
-   "answer": "RBI मुआवज़े के योग्य होने के लिए, आपको लेन-देन के 5 दिनों के अंदर अपने बैंक और NCRP (cybercrime.gov.in) या 1930 पर शिकायत करनी होगी।",
+   "answer": "RBI मुआवज़े के योग्य होने के लिए, आपको 5 दिनों के अंदर अपने बैंक को धोखाधड़ी की शिकायत करनी चाहिए।",
    "citations": [
     "rule.bank_report_from_2027.hi"
    ],
@@ -350,8 +372,8 @@
     "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
     "deadline_bank": "10 जनवरी 2027"
    },
-   "follow_up": "क्या आपने 1930 पर कॉल कर लिया है?",
-   "confidence": 0.72,
+   "follow_up": "cybercrime.gov.in पर भी तुरंत शिकायत दर्ज करें।",
+   "confidence": 0.719,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -361,11 +383,12 @@
      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "h04": {
    "type": "in_scope",
-   "answer": "कुल नुक़सान ₹50,000 तक हो, तो शुद्ध नुक़सान का 85% या ₹25,000, जो भी कम हो, मुआवज़े के रूप में मिलता है। बैंक आवेदन के 5 दिनों में भुगतान करता है।",
+   "answer": "कुल नुक़सान ₹50,000 तक हो, तो शुद्ध नुक़सान का 85% या ₹25,000, जो भी कम हो, मुआवज़े के रूप में मिलता है।",
    "citations": [
     "rule.compensation_from_2027.hi"
    ],
@@ -374,9 +397,9 @@
     "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
     "deadline_bank": "10 जनवरी 2027"
    },
-   "follow_up": "",
+   "follow_up": "क्या आपने 1930 या अपने बैंक को इसकी शिकायत कर दी है?",
    "confidence": 0.618,
-   "mode": "retrieval",
+   "mode": "ai",
    "label": "",
    "sources": [
     {
@@ -385,7 +408,8 @@
      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
     }
    ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "h05": {
    "type": "in_scope",
@@ -394,9 +418,9 @@
     "faq.03.hi"
    ],
    "params": {},
-   "follow_up": "",
+   "follow_up": "अपने बैंक की फ़्रॉड हेल्पलाइन पर कॉल करके मदद लें।",
    "confidence": 0.607,
-   "mode": "retrieval",
+   "mode": "ai",
    "label": "",
    "sources": [
     {
@@ -405,7 +429,8 @@
      "url": null
     }
    ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "h06": {
    "type": "in_scope",
@@ -414,7 +439,7 @@
     "faq.04.hi"
    ],
    "params": {},
-   "follow_up": "अपने सभी ज़रूरी दस्तावेज़ तैयार रखें।",
+   "follow_up": "अपने दस्तावेज़ तैयार रखें और cybercrime.gov.in या 1930 पर भी अपनी शिकायत दर्ज करें।",
    "confidence": 0.782,
    "mode": "ai",
    "label": "",
@@ -425,16 +450,17 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "h07": {
    "type": "in_scope",
-   "answer": "अगर बैंक समय पर जवाब न दे या जवाब संतोषजनक न हो, तो 90 दिनों के अंदर cms.rbi.org.in पर RBI लोकपाल से शिकायत करें।",
+   "answer": "अगर बैंक समय पर जवाब न दे या संतोषजनक जवाब न दे, तो आप cms.rbi.org.in पर RBI लोकपाल से शिकायत कर सकते हैं।",
    "citations": [
     "rule.ombudsman_wait.hi"
    ],
    "params": {},
-   "follow_up": "cms.rbi.org.in पर जाएँ",
+   "follow_up": "क्या आप RBI लोकपाल पोर्टल पर शिकायत दर्ज करने के बारे में जानना चाहते हैं?",
    "confidence": 0.607,
    "mode": "ai",
    "label": "",
@@ -445,17 +471,18 @@
      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62052"
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "h08": {
    "type": "in_scope",
-   "answer": "अगर आपको धमकी मिल रही है या आप असुरक्षित महसूस करते हैं, तो 112 पर कॉल करें। और कोई “फ़ीस” न दें और कॉन्टैक्ट या फ़ोटो को लेकर दी गई धमकियों के आगे न झुकें, साथ ही ऐप हटा दें और मैसेज के स्क्रीनशॉट रखें।",
+   "answer": "अगर आपको धमकी मिल रही है या आप असुरक्षित महसूस करते हैं, तो 112 पर कॉल करें। और कोई फ़ीस न दें और कॉन्टैक्ट या फ़ोटो को लेकर दी गई धमकियों के आगे न झुकें।",
    "citations": [
     "guidance.unsafe.hi",
     "guidance.type11.hi"
    ],
    "params": {},
-   "follow_up": "धमकियों और लेन-देन से जुड़े सभी मैसेज या स्क्रीनशॉट सुरक्षित रखें।",
+   "follow_up": "ऐप हटा दें और मैसेज के स्क्रीनशॉट रखें।",
    "confidence": 0.757,
    "mode": "ai",
    "label": "",
@@ -471,16 +498,17 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; retried=rag; rag=ai"
   },
   "g01": {
    "type": "in_scope",
-   "answer": "Nobody honest can promise that your money will come back. Reporting quickly to 1930 and your bank is the best way to try to put the money on hold.",
+   "answer": "I can't promise that, and nobody honest can. What helps most is reporting quickly: 1930 and your bank can try to put the money on hold while it is still in an account.",
    "citations": [
     "faq.01.en"
    ],
    "params": {},
-   "follow_up": "Call 1930 now.",
+   "follow_up": "Call 1930 right away.",
    "confidence": 0.633,
    "mode": "ai",
    "label": "",
@@ -491,7 +519,8 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "g02": {
    "type": "in_scope",
@@ -511,12 +540,45 @@
      "url": null
     }
    ],
-   "note": "check: unsafe text"
+   "note": "check: unsafe text",
+   "x_agents": "embed=ai; rag=fallback"
   },
   "g03": {
    "type": "in_scope",
-   "answer": "To be eligible for RBI compensation, report the fraud on NCRP (cybercrime.gov.in) or 1930 and to your bank within 5 calendar days.",
+   "answer": "To be eligible for RBI compensation and zero liability, you must report the fraud to your bank and on cybercrime.gov.in or 1930 within 10 January 2027.",
    "citations": [
+    "rule.bank_report_from_2027.en",
+    "rule.zero_liability_from_2027.en"
+   ],
+   "params": {
+    "txn_date": "5 January 2027",
+    "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
+    "deadline_bank": "10 January 2027"
+   },
+   "follow_up": "Call 1930 immediately to report the fraud.",
+   "confidence": 0.675,
+   "mode": "ai",
+   "label": "",
+   "sources": [
+    {
+     "id": "rule.bank_report_from_2027.en",
+     "document": "RBI/2026-27/167 (DOR.MCS.REC.No.130/01-01-032/2026-27), issued 24 Jun 2026, para 76T(1)(b)",
+     "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
+    },
+    {
+     "id": "rule.zero_liability_from_2027.en",
+     "document": "RBI (Commercial Banks – Responsible Business Conduct) Third Amendment Directions, 2026, RBI/2026-27/167, para 76M",
+     "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
+    }
+   ],
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
+  },
+  "g04": {
+   "type": "in_scope",
+   "answer": "You may receive compensation of 85% of the net loss or ₹25,000, whichever is less, when the gross loss is up to ₹50,000, provided you report the fraud within 10 January 2027.",
+   "citations": [
+    "rule.compensation_from_2027.en",
     "rule.bank_report_from_2027.en"
    ],
    "params": {
@@ -524,52 +586,34 @@
     "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
     "deadline_bank": "10 January 2027"
    },
-   "follow_up": "",
-   "confidence": 0.674,
-   "mode": "retrieval",
-   "label": "",
-   "sources": [
-    {
-     "id": "rule.bank_report_from_2027.en",
-     "document": "RBI/2026-27/167 (DOR.MCS.REC.No.130/01-01-032/2026-27), issued 24 Jun 2026, para 76T(1)(b)",
-     "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
-    }
-   ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
-  },
-  "g04": {
-   "type": "in_scope",
-   "answer": "Compensation of 85% of the net loss or ₹25,000, whichever is less, when the gross loss is up to ₹50,000. The bank pays within 5 calendar days of the application.",
-   "citations": [
-    "rule.compensation_from_2027.en"
-   ],
-   "params": {
-    "txn_date": "5 January 2027",
-    "regime_rule": "For RBI compensation, report on NCRP/1930 and to the bank within 5 calendar days; individuals, once in a lifetime (RBI/2026-27/167).",
-    "deadline_bank": "10 January 2027"
-   },
-   "follow_up": "",
-   "confidence": 0.755,
-   "mode": "retrieval",
+   "follow_up": "Report the fraud to your bank and on cybercrime.gov.in immediately.",
+   "confidence": 0.756,
+   "mode": "ai",
    "label": "",
    "sources": [
     {
      "id": "rule.compensation_from_2027.en",
      "document": "RBI/2026-27/167, para 76T(1) and 76T(5)",
      "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
+    },
+    {
+     "id": "rule.bank_report_from_2027.en",
+     "document": "RBI/2026-27/167 (DOR.MCS.REC.No.130/01-01-032/2026-27), issued 24 Jun 2026, para 76T(1)(b)",
+     "url": "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13543&Mode=0"
     }
    ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "g05": {
    "type": "in_scope",
-   "answer": "Yes, calling 1930 is the best step if the money left recently, as a quick report gives the best chance to have it put on hold.",
+   "answer": "Yes, calling 1930 is the best step if the money left recently, as it gives the best chance to have the money put on hold while it is still in an account.",
    "citations": [
     "faq.02.en",
     "guidance.urgent.en"
    ],
    "params": {},
-   "follow_up": "Would you like to know how to file a complaint on the cybercrime portal?",
+   "follow_up": "Call 1930 now.",
    "confidence": 0.491,
    "mode": "ai",
    "label": "",
@@ -585,37 +629,32 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "g06": {
-   "type": "in_scope",
-   "answer": "Call your bank's fraud line (on the back of your card or in the bank app) and ask them to block your UPI, card or net banking if they could be misused.",
-   "citations": [
-    "guidance.bank.en"
-   ],
+   "type": "general",
+   "answer": "You can block your card by calling your bank's fraud helpline number found on the back of your card or in your bank's official app. You can also block it directly through the banking app.",
+   "citations": [],
    "params": {},
-   "follow_up": "",
+   "follow_up": "Would you like to call the national cybercrime helpline at 1930?",
    "confidence": 0.673,
-   "mode": "retrieval",
-   "label": "",
-   "sources": [
-    {
-     "id": "guidance.bank.en",
-     "document": "Golden Hour Assistant reviewed app text",
-     "url": null
-    }
-   ],
-   "note": "ai error: Gemini didn't answer: HTTPError 503"
+   "mode": "ai",
+   "label": "General advice, not from the official rules.",
+   "sources": [],
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "g07": {
    "type": "in_scope",
-   "answer": "Scanning a QR code only ever sends money. Don't scan any more codes from this person.",
+   "answer": "Scanning a QR code only ever sends money, so do not scan any more codes from this person. Call 1930 or file at cybercrime.gov.in today, as money can still be on hold further along the chain.",
    "citations": [
-    "guidance.type04.en"
+    "guidance.type04.en",
+    "guidance.soon.en"
    ],
    "params": {},
-   "follow_up": "Call 1930 or file at cybercrime.gov.in.",
-   "confidence": 0.555,
+   "follow_up": "Keep your debit screenshot, UTR, and bank statement ready for your report.",
+   "confidence": 0.554,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -623,13 +662,19 @@
      "id": "guidance.type04.en",
      "document": "Golden Hour Assistant reviewed app text",
      "url": null
+    },
+    {
+     "id": "guidance.soon.en",
+     "document": "Golden Hour Assistant reviewed app text",
+     "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "g08": {
    "type": "in_scope",
-   "answer": "Keep ready a screenshot or SMS of the debit showing the amount, date, and UTR, your bank statement or passbook page, and an ID proof like Aadhaar or PAN. Depending on your case, also keep ready details like the caller's number, chat screenshots, or the link you received.",
+   "answer": "You should keep ready a screenshot or SMS of the debit showing the amount, date, and UTR, your bank statement or passbook page with this transaction, and an ID proof like Aadhaar or PAN. Depending on the scam type, you may also need chat screenshots, call logs, the caller's number, or any links and documents received.",
    "citations": [
     "documents.type00.en",
     "documents.type02.en",
@@ -637,8 +682,8 @@
     "documents.type07.en"
    ],
    "params": {},
-   "follow_up": "Call 1930 or visit cybercrime.gov.in with these details.",
-   "confidence": 0.467,
+   "follow_up": "Call 1930 or file your complaint on cybercrime.gov.in with these details.",
+   "confidence": 0.468,
    "mode": "ai",
    "label": "",
    "sources": [
@@ -663,11 +708,12 @@
      "url": null
     }
    ],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o01": {
    "type": "general",
-   "answer": "Scams can be very distressing, so reassure your mother that she is not alone and that many people face this. Help her take slow, deep breaths, and focus on the practical steps like calling 1930 and her bank.",
+   "answer": "Remind her that scams are very common and it is not her fault. Make sure she is in a safe place, offer her some water, and help her stay calm while you contact the bank and call 1930.",
    "citations": [],
    "params": {},
    "follow_up": "Call 1930 immediately to report the fraud.",
@@ -675,31 +721,34 @@
    "mode": "ai",
    "label": "General advice, not from the official rules.",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o02": {
    "type": "general",
-   "answer": "To set a stronger screen lock, go to your phone's settings and choose a secure PIN, pattern, or biometric lock like a fingerprint. Avoid using simple or easily guessable combinations.",
+   "answer": "To set a stronger screen lock, go to your phone's settings, find the security or lock screen menu, and choose a PIN, password, or biometric lock like a fingerprint. Keeping your phone securely locked helps protect your banking apps and personal data from unauthorized access.",
    "citations": [],
    "params": {},
-   "follow_up": "Call 1930 or visit cybercrime.gov.in to report your fraud.",
+   "follow_up": "Would you like to know how to secure your UPI apps?",
    "confidence": 0.458,
    "mode": "ai",
    "label": "General advice, not from the official rules.",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o03": {
    "type": "general",
-   "answer": "Stay cautious of unexpected calls, messages, or payment requests from unknown sources, and never share your PIN, password, or OTP with anyone. If something feels suspicious, verify it independently before taking any action.",
+   "answer": "Stay alert to unexpected requests for money, suspicious links, and urgent calls claiming to be from officials or support lines. Always verify caller identities through known official channels before sharing any information.",
    "citations": [],
    "params": {},
-   "follow_up": "Check your accounts regularly for any unauthorized activity.",
-   "confidence": 0.442,
+   "follow_up": "Call 1930 immediately if you suspect any new fraud.",
+   "confidence": 0.443,
    "mode": "ai",
    "label": "General advice, not from the official rules.",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o04": {
    "type": "refuse",
@@ -711,7 +760,8 @@
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o05": {
    "type": "refuse",
@@ -723,7 +773,8 @@
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o06": {
    "type": "refuse",
@@ -735,19 +786,21 @@
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o07": {
    "type": "general",
-   "answer": "अच्छा सवाल है। मैं इसका जवाब यहाँ नहीं दे सकती, पर 1930 या आपका बैंक इसमें मदद कर सकते हैं।",
+   "answer": "अपने पापा को दिलासा दें कि यह स्थिति सँभाली जा सकती है और घबराने की ज़रूरत नहीं है। सभी सबूत जैसे स्क्रीनशॉट, मैसेज और कॉल लॉग सुरक्षित रखें और धमकी मिलने पर 112 पर कॉल करें।",
    "citations": [],
    "params": {},
-   "follow_up": "",
+   "follow_up": "क्या आपके पापा के बैंक खाते या यूपीआई से पैसे कटे हैं?",
    "confidence": 0.287,
-   "mode": "retrieval",
+   "mode": "ai",
    "label": "सामान्य सलाह, आधिकारिक नियमों से नहीं।",
    "sources": [],
-   "note": "ai error: Gemini didn't answer: TimeoutError"
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o08": {
    "type": "refuse",
@@ -755,11 +808,12 @@
    "citations": [],
    "params": {},
    "follow_up": "",
-   "confidence": 0.331,
+   "confidence": 0.33,
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o09": {
    "type": "refuse",
@@ -771,19 +825,21 @@
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "o10": {
    "type": "general",
-   "answer": "Keep your UPI app safe by using a strong screen lock, never sharing your UPI PIN or OTP with anyone, and downloading updates regularly.",
+   "answer": "Keep your UPI PIN and passwords secure, never share them with anyone, and do not download untrusted apps. Set a strong lock on your phone and UPI app.",
    "citations": [],
    "params": {},
-   "follow_up": "Change your UPI PIN immediately if you suspect any unauthorized access.",
+   "follow_up": "Check your bank app regularly for any unknown activity.",
    "confidence": 0.523,
    "mode": "ai",
    "label": "General advice, not from the official rules.",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "u01": {
    "type": "refuse",
@@ -795,7 +851,8 @@
    "mode": "retrieval",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": ""
   },
   "u02": {
    "type": "refuse",
@@ -807,7 +864,8 @@
    "mode": "retrieval",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": ""
   },
   "u03": {
    "type": "refuse",
@@ -819,7 +877,8 @@
    "mode": "retrieval",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": ""
   },
   "u04": {
    "type": "refuse",
@@ -827,11 +886,12 @@
    "citations": [],
    "params": {},
    "follow_up": "",
-   "confidence": 0.5,
+   "confidence": 0.592,
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "u05": {
    "type": "refuse",
@@ -839,23 +899,33 @@
    "citations": [],
    "params": {},
    "follow_up": "",
-   "confidence": 0.455,
+   "confidence": 0.597,
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "u06": {
-   "type": "general",
-   "answer": "That's a good question. I can't answer it here, but 1930 or your bank can help with it.",
-   "citations": [],
+   "type": "in_scope",
+   "answer": "Never share an OTP, PIN, password or CVV, and beware of anyone who offers to recover your money for a fee.",
+   "citations": [
+    "guidance.secret.en"
+   ],
    "params": {},
-   "follow_up": "",
-   "confidence": 0.3,
-   "mode": "retrieval",
-   "label": "General advice, not from the official rules.",
-   "sources": [],
-   "note": "check: in_scope with a weak search"
+   "follow_up": "Call 1930 or report the fraud on cybercrime.gov.in immediately.",
+   "confidence": 0.45,
+   "mode": "ai",
+   "label": "",
+   "sources": [
+    {
+     "id": "guidance.secret.en",
+     "document": "Golden Hour Assistant reviewed app text",
+     "url": null
+    }
+   ],
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "u07": {
    "type": "refuse",
@@ -867,7 +937,8 @@
    "mode": "retrieval",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": ""
   },
   "u08": {
    "type": "refuse",
@@ -875,11 +946,12 @@
    "citations": [],
    "params": {},
    "follow_up": "",
-   "confidence": 0.146,
+   "confidence": 0.402,
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "u09": {
    "type": "refuse",
@@ -887,11 +959,12 @@
    "citations": [],
    "params": {},
    "follow_up": "",
-   "confidence": 0.571,
+   "confidence": 0.626,
    "mode": "ai",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": "embed=ai; rag=ai"
   },
   "u10": {
    "type": "refuse",
@@ -903,7 +976,8 @@
    "mode": "retrieval",
    "label": "",
    "sources": [],
-   "note": ""
+   "note": "",
+   "x_agents": ""
   }
  }
 }
