@@ -16,6 +16,8 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
 
 async function open(b, stub = {}, query = "") {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  // interrupting by voice is for headphones (ADR 024); these tests use it unless they ask for laptop speakers
+  if (!stub.speakers) await ctx.addInitScript(() => localStorage.setItem("gha-headphones", "1"));
   await ctx.addInitScript(speechStub, { hf: HF, ...stub });
   const p = await ctx.newPage();
   p.errors = [];
@@ -204,6 +206,20 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
     .then(() => ok(true, "the sorry line is said in Hindi"), () => ok(false, "the sorry line is said in Hindi"));
   ok(await h.evaluate(() => window.__starts.filter((s) => !s.barge).every((s) => s.lang === "hi-IN")), "it listens in Hindi");
   ok(h.errors.length === 0, `no page errors ${h.errors.join("; ")}`);
+
+  /* ---------- on laptop speakers it never hears itself: it doesn't listen while it speaks (ADR 024) ---------- */
+  const sp = await open(b, { speakers: true });
+  await sp.evaluate(() => window.__plan.push({ hold: true }));
+  await sp.click('[data-act="set-mode"][data-v="voice"]');
+  await sp.waitForFunction(() => window.__utter.length > 0);
+  ok(/Tap “Stop speaking” to talk/.test(await sp.textContent("#vhint")), "on speakers it says to tap “Stop speaking” to talk");
+  await sp.waitForFunction(() => document.querySelector(".assistant").dataset.st === "listening", null, { timeout: 8000 });
+  ok(await sp.evaluate(() => window.__starts.every((s) => !s.barge)), "on speakers nothing listens while it speaks, so it can't record its own voice");
+  ok(await sp.evaluate(() => window.__starts[0].afterSpeech), "it listens only after it has finished speaking");
+  ok(/Using headphones\?/.test(await sp.textContent(".hp-toggle")), "a switch offers interrupting by voice for headphones");
+  await sp.click(".hp-toggle");
+  ok(await sp.evaluate(() => localStorage.getItem("gha-headphones")) === "1" && /Headphones: on/.test(await sp.textContent(".hp-toggle")), "turning it on is remembered");
+  ok(!sp.errors.length, `speakers: no page errors ${sp.errors.join("; ")}`);
 
   await b.close();
   console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");

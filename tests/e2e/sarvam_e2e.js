@@ -71,7 +71,6 @@ const users = (p, n) => p.waitForFunction((k) => document.querySelectorAll(".msg
   ok(/browser's speech service/.test(await f.textContent("#app")), "and the page says so");
 
   const g = await open(b); // speaks, but can't write down
-  await g.evaluate(() => window.__plan.push({ hold: true })); // the listener for interruptions hears nothing
   await g.click('[data-act="set-mode"][data-v="voice"]');
   await g.waitForFunction(() => sarvamFailed, null, { timeout: 15000 }); // eslint-disable-line no-undef
   await g.evaluate(() => window.__plan.push({ say: "I lost 900 rupees to a fake link" }));

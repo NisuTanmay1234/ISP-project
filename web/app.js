@@ -627,12 +627,13 @@ function view1() {
   const busy = I.busy ? "disabled" : "";
   // Hands-free (ADR 019): after the first tap on "Talk hands-free" the assistant speaks, listens, sends and speaks again by itself.
   const hint = ui.fixWindow ? "Is that right? Say “no” to change it." : I.done && !ui.editing ? "That's everything I need. Tap “Review my details” to check them."
-    : ui.hfPaused ? (ui.hfNote ? "" : "Hands-free is paused. Type your answer, or tap Resume.") : vstate === "speaking" ? (IS_SAFARI ? "Tap the microphone to interrupt" : "Speak at any time to interrupt")
+    : ui.hfPaused ? (ui.hfNote ? "" : "Hands-free is paused. Type your answer, or tap Resume.") : vstate === "speaking" ? (IS_SAFARI ? "Tap the microphone to interrupt" : canBarge() ? "Speak at any time to interrupt" : "Tap “Stop speaking” to talk")
     : vstate === "listening" ? "I'm listening. Just speak, and I'll send it when you pause." : vstate === "thinking" ? "One moment…" : "Tap the microphone and speak";
   const hfBtns = I.done && !ui.editing ? "" : `<div class="hf-btns" role="group" aria-label="Hands-free">
         ${ui.hfPaused ? `<button class="btn small" data-act="hf-resume">${ui.hfReload ? "Continue talking" : "Resume"}</button>` : `<button class="btn small secondary" data-act="hf-pause">Pause</button>`}
         <button class="btn small secondary" data-act="hf-stop">Stop</button>
         ${vstate === "speaking" ? `<button class="btn small secondary" data-act="stop-speaking">${IS_SAFARI ? "Tap to talk" : "Stop speaking"}</button>` : ""}
+        ${IS_SAFARI ? "" : `<button class="btn small secondary hp-toggle" data-act="hp-toggle" aria-pressed="${canBarge()}" title="With headphones you can interrupt by speaking. On speakers it waits until it has finished.">${canBarge() ? "Headphones: on" : "Using headphones?"}</button>`}
       </div>`;
   const composer = (mic) => `<div class="composer">
       <textarea class="input" id="chat-input" data-in="chat" rows="1" maxlength="1000" placeholder="Type your answer…" aria-label="Your answer" ${I.busy ? "readonly" : ""}>${esc(I.draft || "")}</textarea>
@@ -819,11 +820,13 @@ function sentences(text) {
   return (text.replace(/•/g, "").match(/[^.!?।]+[.!?।]+[)"”’]*|[^.!?।]+$/g) || [text]).map((x) => x.trim()).filter(Boolean);
 }
 function handsFree() { return S.intake.mode === "voice" && !ui.hfPaused && (!S.intake.done || ui.editing) && S.step === 1 && S.intake.view === "chat"; }
-function speechStarted(text) { setV("speaking"); render(); startBargeIn(text); }
+function speechStarted(text) { ui.saying = text; setV("speaking"); render(); startBargeIn(text); }
 function speechEnded(onDone) {
   stopBargeIn(); setV("idle"); render();
-  if (onDone) onDone();
-  else if (handsFree()) listen(); // hands-free: listen again when the assistant has finished
+  const go = () => { if (onDone) onDone(); else if (handsFree()) listen(); }; // hands-free: listen again when the assistant has finished
+  if (canBarge()) return go();
+  const g = sayGen; // on speakers, wait for the room's echo of the last words to die away
+  setTimeout(() => { if (g === sayGen && vstate === "idle" && !rec) go(); }, HF.tailMs);
 }
 /** Stop any speech, the browser's or Sarvam's. */
 function hush() { if (window.speechSynthesis) speechSynthesis.cancel(); if (player && player.src) player.pause(); }
@@ -942,7 +945,24 @@ function sayQuestion() {
 }
 function stopSpeaking() { sayGen++; stopBargeIn(); hush(); setV("idle"); render(); }
 
-/* ---------- interrupting by voice (Chrome and Edge): stop talking when the person starts talking ---------- */
+/* ---------- interrupting by voice (Chrome and Edge): stop talking when the person starts talking ----------
+ * Only with headphones. On laptop speakers the microphone hears the assistant's own voice (the browser's echo
+ * cancelling doesn't cover its own speech synthesis) and mishears it as new words, so it would "interrupt" itself
+ * and record its own voice as the answer. On speakers it listens only after it has finished speaking (ADR 024). */
+const HP_KEY = "gha-headphones";
+let hpChoice = (() => { try { const v = localStorage.getItem(HP_KEY); return v === null ? null : v === "1"; } catch (e) { return null; } })();
+let hpDetected = false;
+async function detectHeadphones() {
+  try {
+    const outs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audiooutput" && d.label);
+    const was = hpDetected;
+    hpDetected = outs.some((d) => /head|ear|bud|airpod|bluetooth|hands-?free/i.test(d.label) && !/speaker/i.test(d.label));
+    if (was !== hpDetected) render();
+  } catch (e) { /* no device list: treat as speakers */ }
+}
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", detectHeadphones);
+/** True when talking over the assistant can interrupt it: headphones on (chosen, or detected). */
+function canBarge() { return hpChoice === null ? hpDetected : hpChoice; }
 let barge = null;
 function words(t) { return String(t).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []; }
 /** One word is enough to interrupt when it is an answer or a "stop"; other single words may be the speakers misheard. */
@@ -950,7 +970,7 @@ const SHORT_ANSWER = new RegExp("^(?:\\d[\\d,.]*|yes|yeah|no|nope|skip|wait|stop
   + "|sbi|hdfc|icici|axis|kotak|pnb|gpay|phonepe|paytm|bhim|haan|han|nahi|nahin|ruko|rukiye|galat|aaj|kal|parso|lakh|crore|thousand|hundred|hazaar|hazar"
   + "|हाँ|हां|नहीं|रुको|रुकिए|गलत|ग़लत|आज|कल|परसों|कार्ड|वॉलेट|यूपीआई|लाख|करोड़|हज़ार|हजार)$", "iu");
 function startBargeIn(saying) {
-  if (!SR || SR === SarvamSR || IS_SAFARI || barge || !handsFree()) return;
+  if (!SR || SR === SarvamSR || IS_SAFARI || barge || !handsFree() || !canBarge()) return;
   const own = new Set(words(saying));
   try {
     const b = barge = new SR();
@@ -981,6 +1001,7 @@ function stopBargeIn() { if (!barge) return; const b = barge; barge = null; b.on
 async function startMeter() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    detectHeadphones();
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const an = ctx.createAnalyser(); an.fftSize = 256;
     ctx.createMediaStreamSource(stream).connect(an);
@@ -1034,7 +1055,7 @@ function answerTo(rest, text, alts) {
 const SAYS_YES = /^\W*(yes|yeah|yep|right|correct|that'?s right|ok(ay)?|haan|ha|ji|sahi|हाँ|हां|जी|सही)\W*$/i;
 /* ---------- hands-free listening (ADR 019) ----------
  * Timings in milliseconds; a test can set window.GHA_HF before the page loads to make them short. */
-const HF = Object.assign({ silenceMs: 1400, patientMs: 2000, noSpeechMs: 8000, capMs: 60000, fixMs: 3000, noVoiceMs: 4000 }, window.GHA_HF || {});
+const HF = Object.assign({ tailMs: 450, silenceMs: 1400, patientMs: 2000, noSpeechMs: 8000, capMs: 60000, fixMs: 3000, noVoiceMs: 4000 }, window.GHA_HF || {});
 const MIC_FATAL = ["not-allowed", "service-not-allowed", "audio-capture", "network"]; // voice can't work here: go back to typing
 const SORRY = "Sorry, I didn't catch that. Please say it again, or type it.";
 let hfMisses = 0, recTimers = [];
@@ -2054,6 +2075,12 @@ const ACTIONS = {
     S.intake.view = "review"; S.intake.review = null; render(true);
   },
   "stop-speaking"() { stopSpeaking(); if (SR && S.intake.mode === "voice") listen(); },
+  "hp-toggle"() {
+    hpChoice = !canBarge();
+    try { localStorage.setItem(HP_KEY, hpChoice ? "1" : "0"); } catch (e) { /* private mode: this visit only */ }
+    if (!hpChoice) stopBargeIn(); else if (vstate === "speaking") startBargeIn(ui.saying || "");
+    render();
+  },
   "set-mode"(el) {
     if (el.dataset.v === "text") return stopHandsFree("");
     // "Talk hands-free": this one real tap lets the browser use the microphone and speech; from here the

@@ -642,6 +642,11 @@ EXACT = {
     "A 10-digit mobile number starting with 6, 7, 8 or 9.": "6, 7, 8 या 9 से शुरू होने वाला 10 अंकों का मोबाइल नंबर।",
     "Keep it under 1,000 characters.": "1,000 अक्षरों से कम रखें।",
     "Can't reach the app server": "ऐप का सर्वर नहीं मिल रहा",
+    # --- talk mode on laptop speakers (ADR 024) ---
+    'Tap “Stop speaking” to talk': 'बोलने के लिए “बोलना रोकें” दबाएँ',
+    'Using headphones?': 'हेडफ़ोन लगाए हैं?',
+    'Headphones: on': 'हेडफ़ोन: चालू',
+    'With headphones you can interrupt by speaking. On speakers it waits until it has finished.': 'हेडफ़ोन के साथ आप बोलकर बीच में रोक सकते हैं। स्पीकर पर यह अपनी बात पूरी होने तक रुकती है।',
 }
 
 # Patterns for text with numbers or names in it. "$1" keeps the part as it is, "{1}" translates it
