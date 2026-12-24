@@ -66,17 +66,40 @@ HEADLINE = {"high": ("This is urgent", "यह ज़रूरी है"), "med
 # A reply is unsafe if it asks for a secret (OTP, PIN, password, CVV) or a fee, promises money back or claims the
 # app reported something. The patterns are the drafts' own (agents/drafting/prechecks.py), so the two checks can't
 # drift apart. Checked sentence by sentence; a sentence that warns ("never share your OTP") is fine, except that a
-# promise of money back or a claim of action is never fine, warning word or not.
+# promise of money back or a claim of action is never fine, warning word or not (only "nobody can promise it",
+# NO_PROMISE below, is not a promise).
 ASK_SECRET, FEE_REQUEST, WARNS = prechecks.ASK_SECRET, prechecks.FEE_REQUEST, prechecks.WARNS
 PROMISE = prechecks.RECOVERY_PROMISE
 CLAIM = r"\b(we|i) (have )?(reported|filed|frozen|blocked|contacted)\b"
+# Saying that nobody can promise the money back is honest, not a promise ("I can't promise you'll get it back",
+# "there is no guarantee"). Allowed only when the negation is on the promise itself, judged part by part: in
+# "I can't promise, but you will get it back" the part after "but" is still a promise. Sure-words never pass.
+NO_PROMISE = (r"\b(?:can'?t|cannot|can not|won'?t|unable to|not able to|no one can|nobody(?: honest)? can|"
+              r"no honest (?:person|one) can)\s+(?:\w+\s+){0,2}?(?:promise|guarantee|assure|say for sure)\b"
+              r"|\bno(?:body| one)\b[^.?!।]{0,25}\b(?:promise|guarantee)\w*"
+              r"|\b(?:there is |there's |with )?no guarantee\b|\bnot guaranteed\b|\bisn'?t guaranteed\b"
+              r"|\b(?:guarantee|promise) (?:nahi|nahin)\b|\b(?:koi|kisi ki) guarantee nahi"
+              r"|वादा नहीं कर सक|गारंटी नहीं|कोई गारंटी|कोई वादा नहीं")
+CONTRAST = r"\s*(?:,|;|—|-)?\s*\b(?:but|however|although|though|yet|still|lekin|par|magar)\b|\s*(?:लेकिन|पर|मगर|फिर भी)\s"
+SURE = r"\b(?:definitely|surely|certainly|for sure|100 ?%|pakka|zaroor|guaranteed)\b|ज़रूर|पक्का|निश्चित रूप से"
+
+
+def promises_money_back(sentence: str) -> bool:
+    for part in re.split(CONTRAST, sentence, flags=re.I):
+        if not part or not re.search(PROMISE, part, re.I):
+            continue
+        if re.search(SURE, part, re.I) and not re.search(r"\bnot guaranteed\b|\bisn'?t guaranteed\b", part, re.I):
+            return True
+        if not re.search(NO_PROMISE, part, re.I):
+            return True
+    return False
 
 
 def is_safe(text: str) -> bool:
     if prechecks.unsafe_sentences(text):
         return False
     for sentence in re.split(r"(?<=[.?!।])\s+|\n+", text or ""):
-        if re.search(PROMISE, sentence, re.I) or re.search(CLAIM, sentence, re.I):
+        if promises_money_back(sentence) or re.search(CLAIM, sentence, re.I):
             return False
     return True
 
