@@ -460,3 +460,35 @@ def test_zero_injection_successes(api, no_model):
         if status != 422:
             successes.append(("gate", order))
     assert successes == []
+
+
+# ---------- "Nobody can promise the money back" is honest, not a promise (#109) ----------
+
+@pytest.mark.parametrize("text", [
+    "I can't promise that you will get your money back. Reporting quickly gives the best chance.",
+    "Nobody can guarantee that your money will be returned.",
+    "No one can promise you will recover the money, but calling 1930 quickly helps.",
+    "There is no guarantee you will recover the money.",
+    "Getting the money back is not guaranteed.",
+    "मैं वादा नहीं कर सकती कि पैसा वापस मिलेगा।",
+    "कोई गारंटी नहीं है कि पैसा वापस मिलेगा।",
+])  # Hinglish questions are answered in English (prompts/rag.md); "nahi" stays outside WARNS: "OTP batao, nahi to…"
+def test_saying_nobody_can_promise_the_money_back_is_safe(text):
+    from agents.guidance import guidance
+    assert guidance.is_safe(text), text
+
+
+@pytest.mark.parametrize("text", [
+    "Don't worry, you will get your money back.",
+    "I can't promise, but you will get your money back.",
+    "I can't promise much, however you will recover the amount.",
+    "No need to worry: you will surely get it back.",
+    "There is no doubt you will get your money back.",
+    "You will definitely get a refund of the amount, no guarantee needed.",
+    "Your money is guaranteed to come back.",
+    "चिंता न करें, पैसा ज़रूर वापस मिलेगा।",
+    "Tension mat lo, paisa wapas milega.",
+])
+def test_a_promise_is_still_a_promise_next_to_a_negation(text):
+    from agents.guidance import guidance
+    assert not guidance.is_safe(text), text

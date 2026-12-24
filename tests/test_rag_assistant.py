@@ -251,3 +251,22 @@ def test_api_responses_name_the_agents_that_used_the_ai_and_nothing_else(base, a
     assert post("/api/ask", {"question": q, "case": CASE_2027})[0] == "rag=fallback"
     header, _ = post("/api/intake/review", {"values": {}})
     assert header is None  # no agent used the AI: no header
+
+
+@pytest.mark.parametrize("answer", [
+    "No, never share your OTP with anyone. Banks, 1930 and the police never ask for it.",
+    "I can't promise that you will get your money back, but reporting to 1930 quickly helps.",
+])
+def test_honest_answers_about_otps_and_money_back_are_not_stopped(ai, answer):
+    q = "Should I give the OTP to the bank officer who called me?" if "OTP" in answer else "Will I get my money back?"
+    hit = ids(q)[0]
+    ai.reply = {"type": "in_scope", "answer": answer, "citations": [hit]}
+    a = assistant.ask(q)
+    assert a.mode == "ai" and a.answer == answer and a.note == ""
+
+
+def test_an_otp_like_code_in_the_answer_is_still_stopped(ai):
+    q = "Should I give the OTP to the bank officer who called me?"
+    ai.reply = {"type": "in_scope", "answer": "If the officer says your OTP is 482913, don't share it.", "citations": [ids(q)[0]]}
+    a = assistant.ask(q)
+    assert a.mode == "retrieval" and a.note.startswith("check:")

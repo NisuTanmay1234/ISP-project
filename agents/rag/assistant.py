@@ -142,7 +142,11 @@ def check(reply: dict, hits: list, params: dict, conf: float, lang: str) -> tupl
     filled, follow = _fill(answer.strip(), params), _fill(follow.strip()[:200], params)
     if filled is None or follow is None:
         return None, "check: unknown placeholder"
-    if not guidance.is_safe(filled) or not guidance.is_safe(follow) or intake.redact(filled)[0] != filled:
+    # An OTP-like code in the answer: every number was already checked above, so the helplines and the passages'
+    # numbers ("Banks, 1930 and the police never ask for your OTP") are left out of this scan.
+    known = allowed.union(*(_numbers(v) for v in params.values()))  # + the case values code filled in
+    shown = re.sub(r"\d[\d,]*(?:\.\d+)?", lambda m: "N" if m.group().replace(",", "") in known else m.group(), filled)
+    if not guidance.is_safe(filled) or not guidance.is_safe(follow) or intake.redact(shown)[0] != shown:
         return None, "check: unsafe text"
     if type_ == "refuse":
         filled, follow = REFUSE[1 if lang == "hi" else 0], ""  # refusals are fixed, reviewed text
