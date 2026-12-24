@@ -48,6 +48,7 @@ def embed_many(texts: list[str], *, opener=None, timeout: float = 5) -> list[lis
             req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="POST",
                                          headers=dict(req.header_items()))
             data = llm.send(req, timeout, opener, "embed")
+        llm.count_tokens("embed", data.get("usage"))
         vectors = [d["embedding"] for d in sorted(data["data"], key=lambda d: d.get("index", 0))]
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
         llm.note("embed", "fallback")

@@ -343,3 +343,14 @@ def test_embeddings_are_retried_too(no_keys):
         return FakeResponse(json.dumps({"data": [{"index": 0, "embedding": [0.1]}]}).encode())
 
     assert embed.embed_many(["q"], opener=opener) == [[0.1]] and len(calls) == 2
+
+
+def test_token_counts_are_added_up_per_agent_for_the_x_tokens_header():
+    llm.start_trace()
+    llm.count_tokens("triage", {"prompt_tokens": 270, "completion_tokens": 40})
+    llm.count_tokens("drafter", {"prompt_tokens": 900, "completion_tokens": 310})
+    llm.count_tokens("triage", {"prompt_tokens": 30, "completion_tokens": 5})
+    llm.count_tokens("checker", None)  # a reply without usage adds nothing
+    assert llm.tokens_header() == "triage=300+45; drafter=900+310; total=1200+355"
+    llm.start_trace()
+    assert llm.tokens_header() == ""

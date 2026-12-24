@@ -622,6 +622,9 @@ class Handler(BaseHTTPRequestHandler):
         agents_used = llm.trace_header()
         if agents_used:  # which agents used the AI for this request (names only), for Inspect → Network → Headers
             self.send_header("X-Agents", agents_used)
+        tokens = llm.tokens_header()
+        if tokens:  # Gemini's token counts for this request, per agent (input+output), never any text
+            self.send_header("X-Tokens", tokens)
         self.end_headers()
         self.wfile.write(raw)
 

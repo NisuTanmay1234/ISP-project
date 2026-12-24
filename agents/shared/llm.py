@@ -77,8 +77,32 @@ class LLMUnavailable(Exception):
 _trace: contextvars.ContextVar = contextvars.ContextVar("agents_trace", default=None)
 
 
+# Tokens Gemini reports for each call in one request, for the X-Tokens header: counts only, never text.
+_tokens: contextvars.ContextVar = contextvars.ContextVar("tokens_trace", default=None)
+
+
 def start_trace() -> None:
     _trace.set([])
+    _tokens.set([])
+
+
+def count_tokens(agent: str | None, usage) -> None:
+    """Adds one call's tokens from Gemini's "usage" (prompt_tokens in, completion_tokens out)."""
+    t = _tokens.get()
+    if t is None or not isinstance(usage, dict):
+        return
+    t.append((agent or "ai", int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)))
+
+
+def tokens_header() -> str:
+    """e.g. "intake=412+38; drafter=1630+410; total=2042+448" (input+output per agent, in the order they ran)."""
+    per: dict[str, list[int]] = {}
+    for agent, i, o in _tokens.get() or []:
+        a = per.setdefault(agent, [0, 0]); a[0] += i; a[1] += o
+    if not per:
+        return ""
+    ti, to = sum(v[0] for v in per.values()), sum(v[1] for v in per.values())
+    return "; ".join([f"{a}={v[0]}+{v[1]}" for a, v in per.items()] + [f"total={ti}+{to}"])
 
 
 def note(agent: str | None, outcome: str) -> None:
@@ -225,6 +249,7 @@ def _gemini_chat(system: str, user: str, *, max_tokens: int, temperature: float,
             req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="POST",
                                          headers=dict(req.header_items()))
             data = send(req, min(timeout, 25), opener, agent)
+        count_tokens(agent, data.get("usage"))
         text = data["choices"][0]["message"].get("content") or ""
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
         # includes the free tier's daily limit (HTTP 429): the agents fall back to their code stand-ins
