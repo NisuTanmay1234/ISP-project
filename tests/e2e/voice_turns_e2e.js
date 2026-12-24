@@ -10,9 +10,10 @@ let failures = 0;
 const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) failures++; };
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 420, height: 900 } });
-  await ctx.addInitScript(() => localStorage.setItem("gha-headphones", "1")); // interrupting by voice is for headphones (ADR 024)
+  await ctx.addInitScript(() => localStorage.setItem("gha-headphones", "1")); // interrupting by voice is for headphones (ADR 026)
   await ctx.addInitScript(() => {
     window.__recs = []; window.__utter = []; window.__plan = [];
     // Each recogniser takes the next plan: {say} ends with that text, {silence} errors "no-speech", {hold} stays open.

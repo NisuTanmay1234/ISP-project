@@ -16,7 +16,7 @@ const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) fail
 
 async function open(b, stub = {}, query = "") {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
-  // interrupting by voice is for headphones (ADR 024); these tests use it unless they ask for laptop speakers
+  // interrupting by voice is for headphones (ADR 026); these tests use it unless they ask for laptop speakers
   if (!stub.speakers) await ctx.addInitScript(() => localStorage.setItem("gha-headphones", "1"));
   await ctx.addInitScript(speechStub, { hf: HF, ...stub });
   const p = await ctx.newPage();
@@ -33,6 +33,7 @@ const userMsgs = (p) => p.$$eval(".msg.user:not(.live)", (ms) => ms.map((m) => m
 const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge && !s.fix).length);
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch();
 
   /* ---------- a whole conversation, hands-free ---------- */
@@ -207,7 +208,7 @@ const listens = (p) => p.evaluate(() => window.__starts.filter((s) => !s.barge &
   ok(await h.evaluate(() => window.__starts.filter((s) => !s.barge).every((s) => s.lang === "hi-IN")), "it listens in Hindi");
   ok(h.errors.length === 0, `no page errors ${h.errors.join("; ")}`);
 
-  /* ---------- on laptop speakers it never hears itself: it doesn't listen while it speaks (ADR 024) ---------- */
+  /* ---------- on laptop speakers it never hears itself: it doesn't listen while it speaks (ADR 026) ---------- */
   const sp = await open(b, { speakers: true });
   await sp.evaluate(() => window.__plan.push({ hold: true }));
   await sp.click('[data-act="set-mode"][data-v="voice"]');

@@ -187,8 +187,11 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, 
     """Drafter (local model) → separate Checker (local model) + code checks; one redraft; else templates."""
     key = hashlib.sha256(json.dumps([facts, story], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if key in _AI_TEXTS:
+        used = "saved" if _AI_TEXTS[key][0] else "fallback"  # drafted and checked earlier for these same facts
+        llm.note("drafter", used)
+        llm.note("checker", used)
         return _AI_TEXTS[key]
-    info = {"mode": "ai", "model": llm.model_name(), "drafter": "ai", "checker": "code + ai", "redrafted": False}
+    info = {"mode": "ai", "model": llm.model_name(agent="drafter"), "drafter": "ai", "checker": "code + ai", "redrafted": False}
     result: tuple[dict | None, dict]
     try:
         texts = drafter_agent.write_texts(facts, story)
@@ -207,8 +210,10 @@ def ai_texts(pack, lines: dict, facts: dict, story: str, amount: int, utr: str, 
             if attempt == 1:
                 texts = drafter_agent.write_texts(facts, story, code_p + verdict.problems)
         else:
+            llm.note("drafter", "fallback")  # the AI draft failed the checks twice: the template is used
             result = (None, {**info, "drafter": "template (the AI draft failed the check twice)"})
     except (llm.LLMUnavailable, ValueError, TypeError, KeyError):
+        llm.note("drafter", "fallback")
         result = (None, {**info, "mode": "code", "drafter": "template (the local AI didn't answer)", "checker": "code"})
     _AI_TEXTS[key] = result
     return result
@@ -246,7 +251,8 @@ def build_drafts(about: dict, details: dict, dt: datetime, amount: int, ack: str
 
     agents_info = {"mode": "code", "drafter": "template", "checker": "code", "signals": tri_info["signals"],
                    "triage": tri_info["agent"]}
-    if llm.available():
+    # The Drafter and the separate Checker both need a model; if either is missing, the templates are used.
+    if llm.available("drafter") and llm.available("checker"):
         facts = {"amount": f"₹{prechecks.fmt_inr(amount)}", "date_time": f"{dt:%d %B %Y, %H:%M}", "bank": details["bank"],
                  "utr": utr or "not yet known", "paid_to": demo.mask(payee, account=True) or "not known",
                  "paid_by": channel or "not known",
@@ -579,9 +585,17 @@ def api_config() -> dict:
                         "sms": s["sms"]})
     return {"today": n.isoformat(timespec="minutes"), "today_label": f"{n.day} {n:%b %Y}",
             "better_voice": sarvam.enabled(),
-            "ai": llm.provider(),  # "gemini" (key set on the host), "local", or None: code stand-ins
+            "ai": llm.provider(),  # "gemini" (a key set on the host), "local", or None: code stand-ins
+            # per agent: AI on or off, and whether it has its own key; never a key (ADR 025)
+            "ai_agents": {a: {"on": llm.available(a), "key": llm.key_source(a)} for a in llm.AGENTS},
+            "ai_checker_shares_drafter_key": llm.checker_shares_drafter_key(),
+            "ai_model": llm.model_name(agent="rag") if llm.provider() == "gemini" else None,  # a name, never a key
             "scam_types": demo.SCAM_TYPES, "banks": demo.BANKS, "samples": samples,
             "rules": json.loads(tracker.RULEBOOK.read_text(encoding="utf-8"))["rules"]}
+
+
+# Questions to the assistant (#109): each can be one Gemini call, so a client gets 20 a minute, all 600 an hour.
+ASK_LIMITER = voice.RateLimiter(per_client=20, per_client_window=60, total=600, total_window=3600)
 
 
 # ---------- HTTP plumbing ----------
@@ -605,6 +619,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        agents_used = llm.trace_header()
+        if agents_used:  # which agents used the AI for this request (names only), for Inspect → Network → Headers
+            self.send_header("X-Agents", agents_used)
         self.end_headers()
         self.wfile.write(raw)
 
@@ -623,6 +640,7 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def route(self, method: str) -> None:
+        llm.start_trace()
         path = self.path.split("?", 1)[0]
         self.user = None
         self.token = None
@@ -725,6 +743,15 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json(200, {"text": sarvam.hear(self.rfile.read(max(0, length)), self.headers.get("Content-Type") or "", lang)})
                     except voice.VoiceError as e:
                         raise ApiError(e.status, e.message)
+                if method == "POST" and path == "/api/ask":
+                    if not ASK_LIMITER.allow(self.client_address[0]):
+                        raise ApiError(429, "Too many questions. Please wait a minute.")
+                    body = self.body()
+                    question, case = body.get("question"), body.get("case")
+                    if not isinstance(question, str) or not question.strip() or len(question) > 500 or \
+                            (case is not None and not isinstance(case, dict)):
+                        raise ApiError(400, "Please type a question (up to 500 characters).")
+                    return self.send_json(200, coordinator.ask(question, body.get("lang") or "en", case))
                 if method == "POST" and path == "/api/intake/review":
                     body = self.body()
                     return self.send_json(200, coordinator.review_summary(body.get("values") or {}, body.get("lang") or "en", now()))

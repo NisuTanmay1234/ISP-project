@@ -94,6 +94,7 @@ const clean = async (p, label) => {
 };
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch();
 
   // 0 · first screen: "Call 1930 now" comes before anything else, with no gate (ADR 017)

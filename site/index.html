@@ -18,15 +18,21 @@
   <meta name="twitter:title" content="Golden Hour Assistant" />
   <meta name="twitter:description" content="Lost money to an online payment scam in India? Talk to PaiseBodyguard, our AI assistant, by voice or text, in English or Hindi, and get clear next steps, your complaint details, a bank letter and your deadlines." />
   <meta name="twitter:image" content="https://isp-project-sable.vercel.app/assets/share.jpg" />
-  <meta name="theme-color" content="#13306a" />
+  <meta name="theme-color" content="#0b1028" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/fonts.css" />
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/story3d.css" />
-  <link rel="stylesheet" href="css/motion.css" />
+  <link rel="stylesheet" href="css/site.css" />
+  <link rel="preload" href="vendor/fonts/Fraunces-normal-400-800-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="vendor/fonts/Inter-normal-400-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <script>/* the opening plays once per visit, never with "reduce motion", never for a link into the assistant */
+    try { if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("gha-opened") && !location.hash && !/open=help/.test(location.search)) document.documentElement.classList.add("booting"); } catch (e) { /* private mode */ }</script>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
+  <div class="stage" id="stage" aria-hidden="true">
+    <picture><source media="(max-width: 900px)" srcset="assets/watch-phone.webp" /><img class="stage-still" src="assets/watch.webp" alt="" width="1440" height="900" fetchpriority="low" /></picture>
+    <canvas></canvas>
+  </div>
+  <div class="loader" id="loader" aria-hidden="true"><svg class="ld-mark" viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" /><path class="ld-arc" pathLength="1" d="M100 22 A78 78 0 0 1 139 32.45" /><path class="ld-hand" d="M100 100 L100 44" /></svg></div>
 
   <header class="topbar">
     <a class="brand" href="#overview" data-nav="overview">
@@ -48,16 +54,16 @@
 
   <main>
     <!-- ═══════════════ OVERVIEW (advertise) ═══════════════ -->
-    <section class="view hero" id="view-overview" data-view="overview">
+    <section class="view hero" id="view-overview" data-view="overview" data-window>
       <div class="hero-inner">
         <p class="eyebrow">After an online payment scam</p>
-        <h1 class="display">The first hour decides if the money can be <em class="pen">stopped.<svg class="pen-line" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14 C 80 4, 200 4, 297 10"/></svg></em></h1>
+        <h1 class="display">The first hour decides if the money can be <em>stopped.</em></h1>
         <p class="lede">Take Sunita, one of our made-up test cases. She lost ₹25,000 to a fake KYC link at 2:04 pm. By 2:20 she had her complaint details, a letter for her bank and every deadline written down. Tell PaiseBodyguard what happened, in English or Hindi, and it will do the same with you.</p>
         <div class="cta-row">
           <a class="btn btn-call" href="tel:1930" id="call-1930-now">Call 1930 now <small>free · 24 hours</small></a>
           <a class="btn btn-primary" href="#help" data-nav="help">Talk to PaiseBodyguard <span aria-hidden="true">→</span></a>
         </div>
-        <p class="hand hero-note" aria-hidden="true">↑ free, and it never asks for an OTP</p>
+        <p class="hero-note" aria-hidden="true">↑ free, and it never asks for an OTP</p>
         <p class="hero-links"><a href="#how" data-nav="how">How it works</a><span aria-hidden="true"> · </span><a href="#try" data-nav="try">Try a sample case</a></p>
       </div>
 
@@ -65,7 +71,7 @@
         <div class="desk" aria-hidden="true">
           <div class="sheet desk-sms" data-no-tr><small>AX-SAMPLEBK · 2:04 pm</small><p>Rs.25,000.00 debited from A/c XX4521 to UPI ID kyc.update@okbank. Not you? Call 1930.</p></div>
           <div class="sheet desk-cal"><div class="h">Tell your bank within</div><div class="d">3</div><div class="s">working days</div></div>
-          <span class="hand desk-note">PaiseBodyguard, live →</span>
+          <span class="desk-note">PaiseBodyguard, live →</span>
         </div>
         <div class="app-device">
           <iframe id="app-frame" title="Golden Hour Assistant" allow="microphone; autoplay; clipboard-write" data-src="/app/?embed=1"></iframe>
@@ -84,8 +90,9 @@
       </dl>
     </section>
 
-    <!-- 3D story: scroll to play it; swipe, the arrows or the chapter buttons jump between chapters (js/story3d.js) -->
-    <section class="s3" id="story3d" data-view="overview" aria-labelledby="s3-title">
+    <!-- The story: five chapters over the 3D movement. Scroll plays it; swipe, the arrows or the chapter buttons jump (src/stage.js).
+         With "reduce motion" on, or without scripts, the chapters are simply listed one under the other. -->
+    <section class="s3" id="story3d" data-view="overview" data-window aria-labelledby="s3-title">
       <div class="s3-pin" id="s3-pin">
         <div class="s3-progress" id="s3-progress" aria-hidden="true"></div>
         <h2 class="s3-sr" id="s3-title">The app in five short scenes</h2>
@@ -97,96 +104,67 @@
           <li>Talk. Check. Act, in the first hour.</li>
         </ol>
         <p class="s3-hint" aria-hidden="true">Scroll or swipe ↕ ↔</p>
-        <div class="s3-stars" id="s3-stars" aria-hidden="true"></div>
         <div class="s3-stage" id="s3-stage" aria-hidden="true">
-          <div class="s3-world">
-            <div class="s3-scene" id="s3a">
-              <div class="s3-c" id="s3a-clock"><div class="s3-clock"><svg viewBox="0 0 300 300">
-                <rect width="300" height="300" rx="70" fill="#0c0d10" id="s3a-tile" opacity="0"/>
-                <circle cx="150" cy="150" r="96" fill="none" stroke="#ece6da" stroke-width="12"/>
-                <line x1="150" y1="150" x2="150" y2="84" stroke="#ece6da" stroke-width="12" stroke-linecap="round" id="s3a-hand"/>
-                <path id="s3a-arc" class="s3-glow" d="" fill="none" stroke="#f0a24a" stroke-width="22" stroke-linecap="round"/>
-              </svg></div></div>
-              <div class="s3-tag" id="s3a-t" style="top:520px">
-                <p class="s3-eyebrow">After an online payment scam</p>
-                <p class="s3-h1">Golden Hour Assistant</p>
-                <p class="s3-muted">The first hour decides whether the money can be stopped.</p>
-              </div>
-            </div>
-
-            <div class="s3-scene" id="s3b">
-              <div class="s3-tag" id="s3b-t" style="top:70px"><p class="s3-eyebrow">About the app</p><p class="s3-h2"><span class="s3-gold">Talk. Check. Act.</span></p></div>
-              <div class="s3-c">
-                <div class="s3-card" id="s3b-1"><div class="s3-ic b"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-mic"/></svg></div><b>Talk</b><p>Voice or text, in English or Hindi. One short question at a time.</p></div>
-                <div class="s3-card" id="s3b-2"><div class="s3-ic t"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg></div><b>Check</b><p>You confirm every detail. Nothing counts until you say so.</p></div>
-                <div class="s3-card" id="s3b-3"><div class="s3-ic g"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-act"/></svg></div><b>Act</b><p>Next steps, complaint details, a bank letter and your deadlines.</p></div>
-              </div>
-              <div class="s3-c"><div class="s3-badge" id="s3b-sh"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-shield"/></svg><span>Never asks for your OTP, PIN or a fee</span></div></div>
-            </div>
-
-            <div class="s3-scene" id="s3c">
-              <div class="s3-tag" id="s3c-t" style="top:46px"><p class="s3-eyebrow">How to try it</p><p class="s3-h2"><span class="s3-gold">Three steps to help</span></p></div>
-              <div class="s3-c" id="s3c-b">
-                <div class="s3-browser" data-no-tr>
-                  <div class="s3-bar"><span class="s3-dot" style="background:#ff5f57"></span><span class="s3-dot" style="background:#febc2e"></span><span class="s3-dot" style="background:#28c840"></span><span class="s3-url">isp-project-sable.vercel.app</span></div>
-                  <div class="s3-bhero">
-                    <p class="s3-eyebrow">Help after an online payment scam</p>
-                    <h3>The first hour decides if the money can be <em>stopped.</em></h3>
-                    <span class="s3-bbtn s3-bgold">Call 1930 now</span><span class="s3-bbtn s3-bwhite" id="s3c-talk">Talk to PaiseBodyguard →</span>
-                  </div>
-                </div>
-                <div class="s3-cursor" id="s3c-cur">👆</div>
-              </div>
-              <div class="s3-c">
-                <div class="s3-step" id="s3c-1"><div class="s3-num">1</div><div><b>Open the website</b><span>Phone or laptop, nothing to install</span></div></div>
-                <div class="s3-step" id="s3c-2"><div class="s3-num">2</div><div><b>Talk to PaiseBodyguard</b><span>Type, or press Talk and speak</span></div></div>
-                <div class="s3-step" id="s3c-3"><div class="s3-num">3</div><div><b>Check and confirm</b><span>Then follow 7 guided steps</span></div></div>
-              </div>
-              <div class="s3-c"><div class="s3-prog" id="s3c-prog"></div></div>
-            </div>
-
-            <div class="s3-scene" id="s3d">
-              <div class="s3-tag" id="s3d-t" style="top:40px"><p class="s3-eyebrow">A sample case · made-up data</p><p class="s3-h2"><span class="s3-gold">A fake KYC link</span></p></div>
-              <div class="s3-c" id="s3d-p">
-                <div class="s3-phone" data-no-tr><div class="s3-screen">
-                  <div class="s3-ph"><svg width="30" height="30" viewBox="0 0 300 300"><circle cx="150" cy="150" r="96" fill="none" stroke="#ece6da" stroke-width="18"/><line x1="150" y1="150" x2="150" y2="84" stroke="#ece6da" stroke-width="18" stroke-linecap="round"/><path d="M150 54 A96 96 0 0 1 198 67" fill="none" stroke="#f0a24a" stroke-width="30" stroke-linecap="round"/></svg>
-                    <div><b>PaiseBodyguard</b><small id="s3d-status">● Listening…</small></div></div>
-                  <p class="s3-msg s3-bot" id="s3d-m1" style="top:80px">What happened? Tell me in a few words.</p>
-                  <p class="s3-msg s3-me" id="s3d-m2" style="top:150px">I paid ₹25,000 on a KYC link yesterday, by UPI.</p>
-                  <p class="s3-msg s3-bot" id="s3d-m3" style="top:236px">I'm sorry this happened. Noted: ₹25,000, yesterday, UPI. Which bank is it?</p>
-                  <p class="s3-msg s3-me" id="s3d-m4" style="top:336px">Sample Bank.</p>
-                  <p class="s3-msg s3-bot" id="s3d-m5" style="top:392px">Thank you. Please check the summary and confirm.</p>
-                </div></div>
-              </div>
-              <div class="s3-c" data-no-tr>
-                <div class="s3-chip" id="s3d-k1">₹25,000 ✓</div><div class="s3-chip" id="s3d-k2">Yesterday ✓</div>
-                <div class="s3-chip" id="s3d-k3">UPI ✓</div><div class="s3-chip" id="s3d-k4">Fake KYC link ✓</div>
-              </div>
-              <div class="s3-c" data-no-tr>
-                <div class="s3-doc" id="s3d-d1"><div class="h">NCRP COMPLAINT</div><div class="l"></div><div class="l" style="width:70%"></div><div class="l" style="width:85%"></div><div class="l" style="width:60%"></div><span class="s3-stamp">✓ CHECKED</span></div>
-                <div class="s3-doc" id="s3d-d2"><div class="h">BANK DISPUTE LETTER</div><div class="l"></div><div class="l" style="width:80%"></div><div class="l"></div><div class="l" style="width:55%"></div><span class="s3-stamp">✓ CHECKED</span></div>
-                <div class="s3-doc" id="s3d-d3"><div class="h">YOUR DEADLINES</div><div class="dl"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-clock"/></svg> Tell your bank: <b>within 3 working days</b></div><div class="dl"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-letter"/></svg> Bank reply: <b>tracked</b></div><div class="dl"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg> Complaint number: <b>saved</b></div></div>
-              </div>
-            </div>
-
-            <div class="s3-scene" id="s3e">
-              <div class="s3-c" id="s3e-clock"><div class="s3-clock"><svg viewBox="0 0 300 300">
-                <rect width="300" height="300" rx="70" fill="#0c0d10"/>
-                <circle cx="150" cy="150" r="96" fill="none" stroke="#ece6da" stroke-width="12"/>
-                <line x1="150" y1="150" x2="150" y2="84" stroke="#ece6da" stroke-width="12" stroke-linecap="round"/>
-                <path class="s3-glow" d="M150 54 A96 96 0 0 1 198 67" fill="none" stroke="#f0a24a" stroke-width="22" stroke-linecap="round"/>
-              </svg></div></div>
-              <div class="s3-tag" id="s3e-t" style="top:500px">
-                <p class="s3-h1">Golden Hour Assistant</p>
-                <p class="s3-muted">Talk. Check. Act, in the first hour.</p>
-                <p class="s3-small">English · हिंदी · Voice or text · Free</p>
-              </div>
+          <div class="ch ch-intro">
+            <div class="ch-title" data-part="up">
+              <p class="eyebrow">After an online payment scam</p>
+              <p class="ch-h1">Golden Hour Assistant</p>
+              <p class="ch-sub">The first hour decides whether the money can be stopped.</p>
             </div>
           </div>
-          <p class="s3-cap" id="s3-cap1">Calling 1930 is recommended, never required</p>
-          <p class="s3-cap" id="s3-cap2">Drafted, then checked by a separate AI step · deadlines from official rules</p>
-          <p class="s3-cap" id="s3-cap3">Demo with made-up cases</p>
-          <div class="s3-flash" id="s3-flash"></div>
+
+          <div class="ch ch-about">
+            <div class="ch-title" data-part="left"><p class="eyebrow">About the app</p><p class="ch-h2">Talk. Check. Act.</p></div>
+            <div class="ch-cards">
+              <div class="doc-lite" data-part="deep"><span class="ch-ic"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-mic"/></svg></span><b>Talk</b><p>Voice or text, in English or Hindi. One short question at a time.</p></div>
+              <div class="doc-lite" data-part="deep"><span class="ch-ic t"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg></span><b>Check</b><p>You confirm every detail. Nothing counts until you say so.</p></div>
+              <div class="doc-lite" data-part="deep"><span class="ch-ic g"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-act"/></svg></span><b>Act</b><p>Next steps, complaint details, a bank letter and your deadlines.</p></div>
+            </div>
+            <div class="ch-badge" data-part="up"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-shield"/></svg><span>Never asks for your OTP, PIN or a fee</span></div>
+          </div>
+
+          <div class="ch ch-try">
+            <div class="ch-title" data-part="up"><p class="eyebrow">How to try it</p><p class="ch-h2">Three steps to help</p></div>
+            <div class="ch-browser" data-part="left" data-no-tr>
+              <div class="ch-bar"><i></i><i></i><i></i><span>isp-project-sable.vercel.app</span></div>
+              <div class="ch-bhero"><p class="eyebrow">Help after an online payment scam</p><h3>The first hour decides if the money can be <em>stopped.</em></h3><span class="ch-btn g">Call 1930 now</span><span class="ch-btn">Talk to PaiseBodyguard →</span><span class="ch-cursor">👆</span></div>
+            </div>
+            <div class="ch-steps">
+              <div class="ch-step" data-part="right"><span class="ch-num">1</span><div><b>Open the website</b><span>Phone or laptop, nothing to install</span></div></div>
+              <div class="ch-step" data-part="right"><span class="ch-num">2</span><div><b>Talk to PaiseBodyguard</b><span>Type, or press Talk and speak</span></div></div>
+              <div class="ch-step" data-part="right"><span class="ch-num">3</span><div><b>Check and confirm</b><span>Then follow 7 guided steps</span></div></div>
+              <div class="ch-seven" data-part="right"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <p class="ch-cap" data-part="up">Calling 1930 is recommended, never required</p>
+          </div>
+
+          <div class="ch ch-case">
+            <div class="ch-title" data-part="up"><p class="eyebrow">A sample case · made-up data</p><p class="ch-h2">A fake KYC link</p></div>
+            <div class="ch-phone" data-part="left" data-no-tr>
+              <div class="ch-ph"><svg class="ch-mark" viewBox="0 0 300 300"><circle cx="150" cy="150" r="96"/><line x1="150" y1="150" x2="150" y2="84"/><path d="M150 54 A96 96 0 0 1 198 67"/></svg><div><b>PaiseBodyguard</b><small>● Listening…</small></div></div>
+              <p class="ch-msg">What happened? Tell me in a few words.</p>
+              <p class="ch-msg me">I paid ₹25,000 on a KYC link yesterday, by UPI.</p>
+              <p class="ch-msg">I'm sorry this happened. Noted: ₹25,000, yesterday, UPI. Which bank is it?</p>
+              <p class="ch-msg me">Sample Bank.</p>
+              <p class="ch-msg">Thank you. Please check the summary and confirm.</p>
+            </div>
+            <div class="ch-chips" data-part="deep" data-no-tr><span>₹25,000 ✓</span><span>Yesterday ✓</span><span>UPI ✓</span><span>Fake KYC link ✓</span></div>
+            <div class="ch-docs" data-no-tr>
+              <div class="ch-doc" data-part="deep"><div class="h">NCRP COMPLAINT</div><i></i><i style="width:70%"></i><i style="width:85%"></i><i style="width:60%"></i><span class="stamp">✓ CHECKED</span></div>
+              <div class="ch-doc" data-part="deep"><div class="h">BANK DISPUTE LETTER</div><i></i><i style="width:80%"></i><i></i><i style="width:55%"></i><span class="stamp">✓ CHECKED</span></div>
+              <div class="ch-doc" data-part="deep"><div class="h">YOUR DEADLINES</div><p><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-clock"/></svg> Tell your bank: <b>within 3 working days</b></p><p><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-letter"/></svg> Bank reply: <b>tracked</b></p><p><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg> Complaint number: <b>saved</b></p></div>
+            </div>
+            <p class="ch-cap" data-part="up">Drafted, then checked by a separate AI step · deadlines from official rules</p>
+          </div>
+
+          <div class="ch ch-end">
+            <div class="ch-title" data-part="up">
+              <p class="ch-h1">Golden Hour Assistant</p>
+              <p class="ch-sub">Talk. Check. Act, in the first hour.</p>
+              <p class="ch-small">English · हिंदी · Voice or text · Free</p>
+            </div>
+            <p class="ch-cap" data-part="up">Demo with made-up cases</p>
+          </div>
         </div>
         <nav class="s3-nav" id="s3-nav" aria-label="Story chapters">
           <button type="button" class="s3-arrow" data-s3="prev" aria-label="Previous chapter">←</button>
@@ -202,10 +180,11 @@
 
     <!-- ═══════════════ HOW IT WORKS (educate) ═══════════════ -->
     <section class="view page" id="view-how" data-view="how" hidden>
-      <header class="page-head">
+      <header class="page-head" data-window>
         <p class="eyebrow">How it works</p>
         <h1 class="display-sm">You tell us what happened. You get a checked plan for the next 45 days.</h1>
       </header>
+      <div class="sheet-page">
 
       <div class="two-col">
         <div>
@@ -226,9 +205,13 @@
           </dl>
         </aside>
       </div>
+      </div>
 
+      <div class="train" data-window>
+        <div class="train-head">
       <h2 class="h3 mt-xl">The agents, in order</h2>
       <p class="muted">Read left to right. <span class="key key-human">Teal</span> steps wait for the person. <span class="key key-ai">Navy</span> steps are agents, passed the case by a coordinator. Each agent says what it runs on.</p>
+        </div>
       <ol class="flow" id="flow">
         <li class="node human"><span class="n">1</span><b>Talk to PaiseBodyguard</b><span>The person says or types what happened, in English, Hindi or Hinglish. One question at a time; urgent advice comes first.</span><span class="tag">voice or text</span></li>
         <li class="node ai"><span class="n">2</span><b>Intake agent</b><span>Notes only what the person said: amount, time, bank, UTR, where the money went. Answers their questions from fixed text, and hides any OTP.</span><span class="tag">code rules + free local AI (Qwen3) for unclear answers</span></li>
@@ -239,16 +222,18 @@
         <li class="node human"><span class="n">7</span><b>Person reports and reads</b><span>Reports through 1930 or cybercrime.gov.in when ready (the acknowledgement number is optional), and opens both documents before saving.</span><span class="tag">person approves</span></li>
         <li class="node"><span class="n">8</span><b>Case Tracker</b><span>Deadlines, reminders, restoration and escalation letters. Dates are plain code, never AI.</span><span class="tag">plain code</span></li>
       </ol>
+      </div>
 
+      <div class="sheet-page">
       <h2 class="h3 mt-xl">What the person sees</h2>
       <p class="muted">Six of the seven real screens, from one synthetic case. The Continue button on each one stays grey until that step is done.</p>
       <div class="screens" id="screens">
-        <figure class="shot tilt"><img src="assets/app-1.webp" alt="Step 1: PaiseBodyguard notes the details, one question at a time" loading="lazy" width="390" height="844"><figcaption>1 · Talk to PaiseBodyguard</figcaption></figure>
-        <figure class="shot tilt"><img src="assets/app-2.webp" alt="Step 2: the three questions, already answered from the chat" loading="lazy" width="390" height="844"><figcaption>2 · What happened</figcaption></figure>
-        <figure class="shot tilt"><img src="assets/app-4.webp" alt="Step 4: payment details, each confirmed before Continue unlocks" loading="lazy" width="390" height="844"><figcaption>4 · Is this right?</figcaption></figure>
-        <figure class="shot tilt"><img src="assets/app-5.webp" alt="Step 5: the official ways to report, and what to say on a 1930 call" loading="lazy" width="390" height="844"><figcaption>5 · Report it</figcaption></figure>
-        <figure class="shot tilt"><img src="assets/app-6.webp" alt="Step 6: both documents read and confirmed" loading="lazy" width="390" height="844"><figcaption>6 · Documents</figcaption></figure>
-        <figure class="shot tilt"><img src="assets/app-7.webp" alt="Step 7: the case with its deadlines" loading="lazy" width="390" height="844"><figcaption>7 · Your case</figcaption></figure>
+        <figure class="shot"><img src="assets/app-1.webp" alt="Step 1: PaiseBodyguard notes the details, one question at a time" loading="lazy" width="390" height="844"><figcaption>1 · Talk to PaiseBodyguard</figcaption></figure>
+        <figure class="shot"><img src="assets/app-2.webp" alt="Step 2: the three questions, already answered from the chat" loading="lazy" width="390" height="844"><figcaption>2 · What happened</figcaption></figure>
+        <figure class="shot"><img src="assets/app-4.webp" alt="Step 4: payment details, each confirmed before Continue unlocks" loading="lazy" width="390" height="844"><figcaption>4 · Is this right?</figcaption></figure>
+        <figure class="shot"><img src="assets/app-5.webp" alt="Step 5: the official ways to report, and what to say on a 1930 call" loading="lazy" width="390" height="844"><figcaption>5 · Report it</figcaption></figure>
+        <figure class="shot"><img src="assets/app-6.webp" alt="Step 6: both documents read and confirmed" loading="lazy" width="390" height="844"><figcaption>6 · Documents</figcaption></figure>
+        <figure class="shot"><img src="assets/app-7.webp" alt="Step 7: the case with its deadlines" loading="lazy" width="390" height="844"><figcaption>7 · Your case</figcaption></figure>
       </div>
 
       <div class="three-col mt-xl">
@@ -280,14 +265,16 @@
           </ul>
         </div>
       </div>
+      </div>
     </section>
 
     <!-- ═══════════════ TRY IT (advertise + educate) ═══════════════ -->
     <section class="view page" id="view-try" data-view="try" hidden>
-      <header class="page-head">
+      <header class="page-head" data-window>
         <p class="eyebrow">Try it</p>
         <h1 class="display-sm">Run a case on sample data.</h1>
       </header>
+      <div class="sheet-page">
 
       <div class="warning" role="note">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -353,23 +340,25 @@
           <ol class="chapters">
             <li><b>0:02</b> Step 1: PaiseBodyguard asks what happened, one question at a time, and explains what to do now.</li>
             <li><b>0:13</b> The incident summary: unsure items are highlighted; the person checks it and confirms.</li>
-            <li><b>0:15</b> Step 2: already filled in from the conversation, with what to do now.</li>
+            <li><b>0:16</b> Step 2: already filled in from the conversation, with what to do now.</li>
             <li><b>0:17</b> Step 3: an example bank SMS is loaded; documents to keep ready are listed.</li>
             <li><b>0:20</b> Step 4: anything unsure is amber and must be confirmed before Continue unlocks.</li>
-            <li><b>0:21</b> Step 5: the two official ways to report and what to say; the acknowledgement number is optional.</li>
+            <li><b>0:22</b> Step 5: the two official ways to report and what to say; the acknowledgement number is optional.</li>
             <li><b>0:27</b> Step 6: the check runs; both documents are opened and confirmed.</li>
-            <li><b>0:32</b> Step 7: the saved case with deadlines in red, amber and teal.</li>
+            <li><b>0:33</b> Step 7: the saved case with deadlines in red, amber and teal.</li>
           </ol>
         </div>
+      </div>
       </div>
     </section>
 
     <!-- ═══════════════ EVIDENCE (build trust) ═══════════════ -->
     <section class="view page" id="view-evidence" data-view="evidence" hidden>
-      <header class="page-head">
+      <header class="page-head" data-window>
         <p class="eyebrow">Evidence</p>
         <h1 class="display-sm">What we measured, and how.</h1>
       </header>
+      <div class="sheet-page">
 
       <h2 class="h3">How we tested it</h2>
       <div class="three-col four">
@@ -387,11 +376,12 @@
       <div class="disclaimer">
         <p><b>Not financial or legal advice.</b> Golden Hour Assistant helps people understand what happened and prepare their report. It does not give financial, legal or investment advice, and it cannot guarantee that any money will be recovered. If you have lost money to fraud in India, call 1930 and report at cybercrime.gov.in.</p>
       </div>
+      </div>
     </section>
 
     <!-- ═══════════════ TEAM ═══════════════ -->
-    <section class="view page" id="view-team" data-view="team" hidden>
-      <header class="page-head">
+    <section class="view page" id="view-team" data-view="team" data-window hidden>
+      <header class="page-head" data-window>
         <p class="eyebrow">Team</p>
         <h1 class="display-sm">The team</h1>
         <p class="muted team-sub">The people who built Golden Hour Assistant.</p>
@@ -410,7 +400,7 @@
     </section>
   </main>
 
-  <footer class="foot">
+  <footer class="foot" data-window>
     <span><span data-cfg="product"></span> · Not financial or legal advice</span>
     <span>If you have lost money to fraud, call <b>1930</b>.</span>
   </footer>
@@ -424,7 +414,6 @@
   <script src="js/auth.js"></script>
   <script src="js/main.js"></script>
   <script src="js/hero.js"></script>
-  <script src="js/story3d.js"></script>
-  <script src="js/motion.js"></script>
+  <script type="module" src="js/stage.bundle.js"></script>
 </body>
 </html>

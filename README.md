@@ -164,7 +164,7 @@ cp .env.example .env             # then edit VOICE_PROVIDER, ANVEVOICE_EMBED_ID,
 
 The Triage, Drafter and separate Checker run on a free local model when `scripts/local_voice/run.sh` is running
 ([ADR 014](docs/adr/014-local-ai-agents.md)); otherwise fixed templates and code checks stand in. No Anthropic key is
-used by the current code (on the deployed site, `GEMINI_API_KEY` switches the agents to Google Gemini: ADR 023).
+used by the current code (on the deployed site, `GEMINI_API_KEY` switches the agents to Google Gemini: ADR 023; each agent can have its own key, `GEMINI_API_KEY_<AGENT>`: ADR 025).
 Never commit `.env` or any key. If a key leaks, revoke it at once.
 
 ## Run
@@ -184,6 +184,9 @@ python3 -m pytest -q             # 500+ tests, about 15 s, no network or key nee
 Browser tests (need Node.js and Playwright: `npm install -g playwright && npx playwright install chromium`). Start
 `GHA_TEST_NOW=2027-01-06T10:30 python3 server.py` first (or `--port N` and `BASE=http://localhost:N`), then the tests below.
 They expect that fixed date; only `real_date_e2e.js` runs against a plain `python3 server.py`. The hosted site ignores `GHA_TEST_NOW`.
+Started without it, those suites stop at once with `NOT RUN` and say so (exit code 2) instead of failing part-way.
+The voice suites need their own server setting: `VOICE_PROVIDER=openai` for `voice_e2e.js`, `VOICE_PROVIDER=anvevoice ANVEVOICE_EMBED_ID=…` for
+`anvevoice_e2e.js`, and the local engine (`scripts/local_voice/run.sh`, a Mac) for `local_voice_e2e.js`.
 
 | Test | Checks |
 |---|---|
@@ -194,6 +197,7 @@ They expect that fixed date; only `real_date_e2e.js` runs against a plain `pytho
 | `node tests/e2e/chat_screen_e2e.js` | On an emulated phone: the chat stays at the newest message, typing is not interrupted, the keyboard never opens by itself |
 | `node tests/e2e/sarvam_e2e.js` | The optional Sarvam voice with stand-ins: recording, speaking, falling back to the browser |
 | `node tests/e2e/static_site_e2e.js` | The website on GitHub Pages: “Talk to the assistant” goes to the live site, or shows the recorded walkthrough if it is unreachable |
+| `node tests/e2e/site_3d_e2e.js` | The website's 3D design: every page, menu, tab and form, 360 to 1920 px, touch scrolling, with motion off and without WebGL |
 | `node tests/e2e/save_case_e2e.js` | Saving a made-up case on the hosted setup: no call, sign in at the last step, back to the same case (starts its own server and a stand-in Supabase) |
 | `node tests/e2e/real_date_e2e.js` | With the real clock: today's date in India, examples never in the future, a time later today is asked about in the chat |
 | `node tests/e2e/screenshot_e2e.js` | A synthetic screenshot read in the browser (needs internet for tesseract.js) |
@@ -302,7 +306,7 @@ ISP-project/
 │
 ├── site/                  # the website (home page with the live assistant, How it works, Try it, Evidence, Team)
 │   ├── index.html · login.html
-│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/scene.js builds js/scene.bundle.js)
+│   ├── css/ · js/ · assets/ · vendor/ · src/   (src/movement.js + src/stage.js build js/*.bundle.js)
 ├── web/                   # the app itself (the seven steps), served at /app/
 │   ├── index.html · app.js · styles.css · voice.js · voice.css · i18n-hi.js
 │

@@ -158,7 +158,7 @@ def test_no_utr_then_payee():
 
 def test_local_ai_reads_unclear_answers_but_cannot_invent(monkeypatch):
     from agents.shared import llm
-    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "available", lambda *a, **k: True)
     replies = iter([{"value": "Ramesh Gupta"}, {"value": "90000"}])
     monkeypatch.setattr(llm, "json_reply", lambda *a, **k: next(replies))
     msgs = [{"role": "agent", "slot": "name", "text": "?"}, {"role": "user", "text": "uh well people call me Ramesh Gupta usually"}]
@@ -488,3 +488,11 @@ def test_weekdays_and_day_numbers(said, day):
 
 def test_day_numbers_in_short_months():
     assert intake._when("on the 31st", datetime(2027, 3, 5, 10, 0))[0] == "2027-01-31"  # February has no 31st
+
+
+def test_words_containing_other_are_not_the_answer_other():
+    """"mother", "brother", "another" are not "Other" (payment method or scam type)."""
+    r = talk(["I lost 25000 to a fake KYC call yesterday at 2pm from SBI", "my mother paid it for me, is that a problem?"])
+    assert val(r, "payment") != "Other"
+    r = talk(["I lost 25000 to a fake KYC call yesterday at 2pm from SBI", "other"])
+    assert val(r, "payment") == "Other"

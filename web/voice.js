@@ -698,8 +698,18 @@
       else if (name === "go_to_step") out = window.GHA.goToStep(args.step);
       else if (name === "point_to") out = pointTo(args.target);
       else if (name === "open_help_contacts") out = window.GHA.openHelp();
+      else if (name === "ask_knowledge_base") {
+        // The answer comes from the server (/api/ask); it only reads, so it can't fill or move anything.
+        Promise.resolve(window.GHA.ask(args.question))
+          .catch(() => ({ ok: false, reason: "The knowledge base didn't answer. Suggest 1930 or the bank." }))
+          .then((res) => reply(callId, res));
+        return;
+      }
       else out = { ok: false, reason: `Unknown tool ${name}.` };
     } catch (e) { out = { ok: false, reason: "The app couldn't do that." }; }
+    reply(callId, out);
+  }
+  function reply(callId, out) {
     send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify(out) } });
     needsFollowup = true;
     if (!responding) { needsFollowup = false; send({ type: "response.create" }); }

@@ -53,6 +53,7 @@ async function open(b, { stub = {}, answers = [], broken = false } = {}) {
 const users = (p, n) => p.waitForFunction((k) => document.querySelectorAll(".msg.user:not(.live)").length >= k, n, { timeout: 20000 }).then(() => true, () => false);
 
 (async () => {
+  await require("./fixed_date")(BASE); // GHA_TEST_NOW=2027-01-06T10:30
   const b = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${voiceFile()}`, "--autoplay-policy=user-gesture-required"] });
 
   const p = await open(b, { answers: ["I paid 5000 rupees from SBI to a fake refund link", "yesterday at 3 pm"] });

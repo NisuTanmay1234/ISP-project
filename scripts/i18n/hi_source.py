@@ -92,6 +92,16 @@ EXACT = {
 
     # --- help sheet ---
     "Talk to a person": "किसी व्यक्ति से बात करें",
+    # --- ask a question (#109) ---
+    "Ask a question": "सवाल पूछें",
+    "Ask": "पूछें",
+    "Answers come from the official rules and this app's reviewed advice, worded by Google's AI. Any OTP or account number is hidden before your question is sent.": "जवाब आधिकारिक नियमों और इस ऐप की जाँची हुई सलाह से आते हैं, जिन्हें Google का AI शब्दों में लिखता है। सवाल भेजने से पहले कोई भी OTP या खाता नंबर छिपा दिया जाता है।",
+    "Answers come from the official rules and this app's reviewed advice.": "जवाब आधिकारिक नियमों और इस ऐप की जाँची हुई सलाह से आते हैं।",
+    "For example: how many days do I have to tell my bank?": "जैसे: मुझे बैंक को कितने दिनों में बताना है?",
+    "Type a question first.": "पहले सवाल लिखें।",
+    "Couldn't get an answer. Call 1930 or your bank.": "जवाब नहीं मिल सका। 1930 या अपने बैंक को कॉल करें।",
+    "Please type a question (up to 500 characters).": "कृपया सवाल लिखें (500 अक्षरों तक)।",
+    "Too many questions. Please wait a minute.": "बहुत सारे सवाल हो गए। कृपया एक मिनट रुकें।",
     "If PaiseBodyguard can't solve your problem, these people can help.": "अगर PaiseBodyguard आपकी समस्या हल न कर पाए, तो ये लोग मदद कर सकते हैं।",
     "Cyber crime helpline": "साइबर अपराध हेल्पलाइन",
     "1930 · free · 24 hours": "1930 · मुफ़्त · 24 घंटे",
@@ -642,7 +652,7 @@ EXACT = {
     "A 10-digit mobile number starting with 6, 7, 8 or 9.": "6, 7, 8 या 9 से शुरू होने वाला 10 अंकों का मोबाइल नंबर।",
     "Keep it under 1,000 characters.": "1,000 अक्षरों से कम रखें।",
     "Can't reach the app server": "ऐप का सर्वर नहीं मिल रहा",
-    # --- talk mode on laptop speakers (ADR 024) ---
+    # --- talk mode on laptop speakers (ADR 026) ---
     'Tap “Stop speaking” to talk': 'बोलने के लिए “बोलना रोकें” दबाएँ',
     'Using headphones?': 'हेडफ़ोन लगाए हैं?',
     'Headphones: on': 'हेडफ़ोन: चालू',

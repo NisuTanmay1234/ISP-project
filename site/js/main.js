@@ -13,15 +13,20 @@
   const views = $$("[data-view]");
   const viewListeners = [];
   let currentView = "overview";
-  function show(name) {
+  function show(name, instant = false) {
     const toApp = name === "help"; // “Get help” is the assistant on the home page
     if (!views.some((v) => v.dataset.view === name)) name = "overview";
+    const turned = document.body.dataset.view && currentView !== name;
     currentView = name;
-    views.forEach((v) => (v.hidden = v.dataset.view !== name));
-    $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
-    document.body.dataset.view = name;
-    if (name === "try") startRecorded();
-    if (name === "overview") loadApp();
+    const swap = () => {
+      views.forEach((v) => (v.hidden = v.dataset.view !== currentView));
+      document.body.dataset.view = currentView;
+      if (!toApp) window.scrollTo({ top: 0, behavior: "instant" });
+      if (currentView === "try") startRecorded();
+      if (currentView === "overview") loadApp();
+    };
+    // The page change is animated by js/stage.bundle.js; the voice assistant's openSection needs it at once.
+    if (turned && window.GHA_SWAP && !instant) window.GHA_SWAP(swap); else swap();
     $$(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.nav === (toApp ? "help" : name)));
     if (toApp) setTimeout(() => {
       liveSite.then((live) => {
@@ -34,7 +39,6 @@
       });
       try { const box = $("#app-frame").contentDocument.querySelector("#chat-input"); if (box) box.focus({ preventScroll: true }); } catch (e) { /* not loaded yet */ }
     }, 50);
-    else window.scrollTo({ top: 0 });
     viewListeners.forEach((cb) => { try { cb(); } catch (e) { /* never break the page */ } });
   }
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
@@ -65,7 +69,15 @@
     maxBtn.textContent = on ? "Exit full screen" : "Full screen";
   }
   if (maxBtn) maxBtn.addEventListener("click", () => setMax(!document.body.classList.contains("app-max")));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("app-max")) setMax(false); });
+  const escLeaves = (e) => { if (e.key === "Escape" && !e.defaultPrevented && document.body.classList.contains("app-max")) setMax(false); };
+  document.addEventListener("keydown", escLeaves);
+  // The assistant has the keyboard while it is open, so listen there too. Esc first closes a panel that is open inside it.
+  $("#app-frame") && $("#app-frame").addEventListener("load", () => {
+    try {
+      const w = $("#app-frame").contentWindow;
+      w.addEventListener("keydown", (e) => { if (e.key === "Escape" && !w.document.querySelector('[aria-modal="true"]')) escLeaves(e); }, true);
+    } catch (e) { /* another site: the button still works */ }
+  });
 
   // ── Demo media: video if configured ─────────────────────────
   if (cfg.demoVideoUrl && $("#demo-media")) {
@@ -396,7 +408,7 @@ Please record this dispute, take action on the receiving account, and send me a 
   const R = window.RESULTS;
   $("#tested-on").innerHTML = "Tested on: " + fmt(R.tested);
   $("#metrics").innerHTML = R.metrics
-    .map((m) => `<div class="metric"><p class="metric-l">${esc(m.label)}</p><p class="metric-v ${m.measured == null ? "pending" : ""}">${m.measured == null ? "—" : esc(m.measured)}</p><p class="metric-t"><span>Measured ${esc(R.measuredOn || "")}</span> · Target ${esc(m.target)}</p>${m.note ? `<p class="metric-n">${esc(m.note)}</p>` : ""}</div>`)
+    .map((m) => `<div class="metric"><p class="metric-l">${esc(m.label)}</p><p class="metric-v ${m.measured == null || !/\d/.test(m.measured) ? "pending" : ""}">${m.measured == null ? "—" : esc(m.measured)}</p><p class="metric-t"><span>Measured ${esc(R.measuredOn || "")}</span> · Target ${esc(m.target)}</p>${m.note ? `<p class="metric-n">${esc(m.note)}</p>` : ""}</div>`)
     .join("");
 
   // ── Team ───────────────────────────────────────────────────
@@ -443,7 +455,7 @@ Please record this dispute, take action on the receiving account, and send me a 
     page() { return { section: currentView, section_title: TITLES[currentView], sections: Object.keys(TITLES), signed_in: signedIn }; },
     openSection(name) {
       if (!TITLES[name]) return { ok: false, reason: `Tabs are: ${Object.keys(TITLES).join(", ")}.` };
-      if (currentView !== name) { show(name); history.pushState(null, "", `#${name}`); } // at once, so a highlight can follow
+      if (currentView !== name) { show(name, true); history.pushState(null, "", `#${name}`); } // at once, so a highlight can follow
       return { ok: true, now_on: TITLES[name] };
     },
     readSection(name) {

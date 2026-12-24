@@ -1,4 +1,4 @@
-# ADR 024: Interrupting by voice only with headphones
+# ADR 026: Interrupting by voice only with headphones
 
 Date: 23 Dec 2026 · Status: accepted (changes the interruption rule of ADR 021)
 
