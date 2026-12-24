@@ -7,6 +7,8 @@ const fs = require("fs"), path = require("path");
 const BASE = process.env.BASE || "http://localhost:8000", HOST = "https://static.example", SITE = path.join(__dirname, "../../site");
 const LIVE = /liveAppUrl: "([^"]+)"/.exec(fs.readFileSync(path.join(SITE, "js/config.js"), "utf8"))[1];
 const TYPE = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp4": "video/mp4" };
+// The page gives up on the live app after 8 s (liveSite in site/js/main.js); every wait on that decision allows for it.
+const PAGE_GIVES_UP = 8000, WAIT = PAGE_GIVES_UP + 10000;
 let failures = 0;
 const ok = (c, l) => { console.log(`${c ? "PASS" : "FAIL"}  ${l}`); if (!c) failures++; };
 
@@ -40,12 +42,14 @@ async function open(b, up, query = "") {
   await p.goBack(); await p.waitForTimeout(1500);
   ok(p.url() === HOST + "/", "Back returns to the first site and stays there");
   ok(/use “Talk to PaiseBodyguard”/.test(await p.textContent("#app-offline-note")), "its video is marked as a recording");
+  await p.close(); // each page left open keeps its 3D scene running and starves the next one of CPU
 
   const h = await open(b, true, "?lang=hi");
-  await h.waitForURL(LIVE + "/?lang=hi#help", { timeout: 15000 }).then(() => ok(true, "in Hindi, it stays in Hindi"), () => ok(false, `in Hindi, it stays in Hindi: ${h.url()}`));
+  await h.waitForURL(LIVE + "/?lang=hi#help", { timeout: WAIT }).then(() => ok(true, "in Hindi, it stays in Hindi"), () => ok(false, `in Hindi, it stays in Hindi: ${h.url()}`));
+  await h.close();
 
   const d = await open(b, false);
-  ok(await d.waitForSelector("#app-offline-note:not([hidden])", { timeout: 10000 }).then(() => true, () => false) && await d.isVisible("#app-offline"), "live app unreachable: the recorded walkthrough, and a note saying so");
+  ok(await d.waitForSelector("#app-offline-note:not([hidden])", { timeout: WAIT }).then(() => true, () => false) && await d.isVisible("#app-offline"), "live app unreachable: the recorded walkthrough, and a note saying so");
   await b.close();
   console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
   process.exit(failures ? 1 : 0);
